@@ -6,7 +6,7 @@
   <title>꼬룡이 월드 · Thế Giới Kkoryong</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#FF8C42" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=2" />
 </head>
 <body>
   <div class="app-shell">
@@ -162,7 +162,7 @@
           </button>
           <div class="svg-stage" id="svgStageWrap">
             <div id="svgStage"></div>
-            <canvas id="colorFxCanvas" class="color-overlay-canvas" width="500" height="480"></canvas>
+            <canvas id="colorFxCanvas" class="color-overlay-canvas" style="z-index:2;" width="500" height="480"></canvas>
             <img id="colorLineartTop" class="color-overlay-canvas" style="display:none;z-index:3;object-fit:contain;" alt="" />
             <canvas id="colorStickerCanvas" class="color-overlay-canvas" style="z-index:4;" width="500" height="480"></canvas>
           </div>
@@ -234,7 +234,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data.js"></script>
-  <script src="./app.js"></script>
+  <script src="./data.js?v=2"></script>
+  <script src="./app.js?v=2"></script>
 </body>
 </html>

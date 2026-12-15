@@ -979,10 +979,31 @@
       };
     }
 
+    function drawFourPointStar(c, x, y, r, fillCol) {
+      c.save();
+      c.translate(x, y);
+      c.fillStyle = fillCol;
+      c.strokeStyle = "#1E1B4B";
+      c.lineWidth = 1.6;
+      c.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const rad = k % 2 === 0 ? r : r * 0.38;
+        const ang = (Math.PI * k) / 4;
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad;
+        if (k === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
+    }
+
     function paintAt(pt, prev) {
       if (colorTool === "brush") {
         ctx.strokeStyle = selectedColor.hex;
-        ctx.lineWidth = 26;
+        ctx.lineWidth = 28;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         ctx.globalAlpha = 0.92;
@@ -993,25 +1014,51 @@
         ctx.globalAlpha = 1.0;
         applyStayInLinesClip(ctx);
       } else if (colorTool === "glitter") {
-        const hues = [selectedColor.hex, "#FDE047", "#FFFFFF", "#F472B6", "#38BDF8"];
-        for (let i = 0; i < 7; i++) {
-          const ox = pt.x + (Math.random() * 38 - 19);
-          const oy = pt.y + (Math.random() * 38 - 19);
-          const r = 3 + Math.random() * 6;
+        // Rich Crayola/Bluey Shimmer Ribbon + Vivid Outlined 4-Point Magic Stars (high contrast on white & colored fills!)
+        ctx.save();
+        ctx.strokeStyle = selectedColor.hex;
+        ctx.lineWidth = 24;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.globalAlpha = 0.45;
+        ctx.beginPath();
+        ctx.moveTo(prev ? prev.x : pt.x, prev ? prev.y : pt.y);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+        ctx.restore();
+
+        const hues = [selectedColor.hex, "#FACC15", "#EC4899", "#38BDF8", "#A855F7", "#4ADE80", "#FFFFFF"];
+        for (let i = 0; i < 8; i++) {
+          const ox = pt.x + (Math.random() * 44 - 22);
+          const oy = pt.y + (Math.random() * 44 - 22);
+          const r = 3.5 + Math.random() * 5.5;
           ctx.fillStyle = hues[Math.floor(Math.random() * hues.length)];
           ctx.beginPath();
           ctx.arc(ox, oy, r, 0, Math.PI * 2);
           ctx.fill();
+          ctx.strokeStyle = "rgba(30, 27, 75, 0.35)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
         }
-        if (Math.random() < 0.32) {
-          ctx.font = "22px 'Segoe UI Emoji', sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("✨", pt.x + (Math.random() * 20 - 10), pt.y + (Math.random() * 20 - 10));
-        }
+        // Crisp 4-point magic stars on every tap/drag!
+        drawFourPointStar(
+          ctx,
+          pt.x + (Math.random() * 24 - 12),
+          pt.y + (Math.random() * 24 - 12),
+          10 + Math.random() * 7,
+          Math.random() < 0.5 ? "#FDE047" : "#FFFFFF"
+        );
         applyStayInLinesClip(ctx);
       }
     }
+
+    // Prevent mobile Safari/Android page scrolling while painting!
+    cv.addEventListener("touchstart", (ev) => {
+      if (colorTool !== "fill" || (currentWord && currentWord.kind === "lineart")) ev.preventDefault();
+    }, { passive: false });
+    cv.addEventListener("touchmove", (ev) => {
+      if (isDrawingStroke) ev.preventDefault();
+    }, { passive: false });
 
     cv.addEventListener("pointerdown", (ev) => {
       const pt = getPt(cv, ev);
@@ -1032,11 +1079,12 @@
         return;
       }
       if (colorTool !== "brush" && colorTool !== "glitter") return;
+      ev.preventDefault();
       isDrawingStroke = true;
       lastDrawPt = pt;
-      cv.setPointerCapture(ev.pointerId);
+      try { cv.setPointerCapture(ev.pointerId); } catch {}
       paintAt(pt, null);
-      playSfx(colorTool === "glitter" ? "sparkle" : "paint", 0.48, 1.0 + Math.random() * 0.14);
+      playSfx(colorTool === "glitter" ? "sparkle" : "paint", 0.55, 1.0 + Math.random() * 0.14);
       if (currentWord && currentWord.kind === "lineart") {
         lineartStrokeCount += 1;
         markLineartWordCompleted();
@@ -1045,6 +1093,7 @@
 
     cv.addEventListener("pointermove", (ev) => {
       if (!isDrawingStroke) return;
+      ev.preventDefault();
       const pt = getPt(cv, ev);
       paintAt(pt, lastDrawPt);
       lastDrawPt = pt;
