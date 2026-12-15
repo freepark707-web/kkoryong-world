@@ -4,6 +4,24 @@
   const DATA = window.KKORYONG_DATA;
   const STORAGE_KEY = "kkoryong_world_v1_state";
 
+  function defaultRoomState() {
+    return {
+      wallHex: "#FFF7ED",
+      floorHex: "#FDE68A",
+      ownedFurniture: ["furn_bed", "furn_plant"],
+      placed: [
+        { id: "furn_bed", x: 20, y: 70 },
+        { id: "furn_plant", x: 84, y: 68 },
+      ],
+      friendPos: {
+        kkoryong: { x: 50, y: 74 },
+        ttungryong: { x: 35, y: 76 },
+        gwiryeong: { x: 66, y: 76 },
+        naryong: { x: 78, y: 78 },
+      },
+    };
+  }
+
   // ==================== Persistent Local-Only State (COPPA Safe) ====================
   function defaultState() {
     return {
@@ -25,6 +43,7 @@
       heroXp: 0,
       hatchedTowers: [], // ["ttungryong", ...] unlocked via Magic Egg (earned paint only!)
       petCare: { kkoryong: 0, ttungryong: 0, gwiryeong: 0, naryong: 0 }, // Affection XP -> Lv.1/2/3 evolution!
+      room: defaultRoomState(), // Step 3: Toca Boca / Animal Crossing Treehouse Room Decorator!
       stats: {
         numbersAnswered: 0,
         wordsHeard: 0,
@@ -39,11 +58,20 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
+      const defRoom = defaultRoomState();
+      const parsedRoom = parsed.room || {};
       return Object.assign(defaultState(), parsed, {
         stageStickers: Object.assign({}, parsed.stageStickers || {}),
         streak: Object.assign({ count: 0, lastDate: "" }, parsed.streak || {}),
         petCare: Object.assign({ kkoryong: 0, ttungryong: 0, gwiryeong: 0, naryong: 0 }, parsed.petCare || {}),
         hatchedTowers: Array.isArray(parsed.hatchedTowers) ? parsed.hatchedTowers : [],
+        room: {
+          wallHex: parsedRoom.wallHex || defRoom.wallHex,
+          floorHex: parsedRoom.floorHex || defRoom.floorHex,
+          ownedFurniture: Array.isArray(parsedRoom.ownedFurniture) ? parsedRoom.ownedFurniture : defRoom.ownedFurniture,
+          placed: Array.isArray(parsedRoom.placed) ? parsedRoom.placed : defRoom.placed,
+          friendPos: Object.assign({}, defRoom.friendPos, parsedRoom.friendPos || {}),
+        },
         stats: Object.assign(defaultState().stats, parsed.stats || {}),
       });
     } catch {
@@ -1863,7 +1891,7 @@
         ctx.arc(worldState.x, worldState.y, 95, 0, Math.PI * 2);
         // Home always starts warmly restored!
         const locRadii = {
-          home: (state.memoryWins || 0) >= 1 ? 175 : 125,
+          home: (state.memoryWins || 0) >= 1 || ((state.room && state.room.ownedFurniture.length) || 0) >= 3 ? 185 : 125,
           forest: state.clearedStages.length > 0 ? Math.min(240, 125 + state.clearedStages.length * 24) : 0,
           pond: (state.bubbleWins || 0) > 0 ? 185 : 0,
           studio: state.completedWords.length > 0 ? Math.min(240, 130 + state.completedWords.length * 22) : 0,
@@ -2655,10 +2683,382 @@
     }
   }
 
+  // ==================== STEP 3: MY TREEHOUSE ROOM DECORATOR (Toca Boca / Animal Crossing) ====================
+  let currentRoomTab = "furniture";
+
+  function spawnRoomFx(emojis, xPct = 50, yPct = 55, count = 6) {
+    const layer = document.getElementById("roomFxLayer");
+    if (!layer) return;
+    for (let i = 0; i < count; i++) {
+      const span = document.createElement("div");
+      span.className = "pet-float-fx";
+      span.textContent = emojis[i % emojis.length];
+      span.style.left = `${Math.max(8, Math.min(92, xPct + (Math.random() - 0.5) * 18))}%`;
+      span.style.top = `${Math.max(12, Math.min(86, yPct + (Math.random() - 0.5) * 14))}%`;
+      span.style.animationDelay = `${i * 0.05}s`;
+      layer.appendChild(span);
+      setTimeout(() => span.remove(), 1200);
+    }
+  }
+
+  function setRoomSpeech(text) {
+    const el = document.getElementById("roomSpeech");
+    if (el) el.textContent = text;
+  }
+
+  function openRoomDeco() {
+    showView("viewRoomDeco");
+    setRoomTab(currentRoomTab);
+    renderRoomStage();
+    renderRoomTray();
+  }
+
+  function setRoomTab(tab) {
+    currentRoomTab = tab === "paint" ? "paint" : "furniture";
+    const furnBtn = document.getElementById("btnRoomTabFurniture");
+    const paintBtn = document.getElementById("btnRoomTabPaint");
+    const furnPanel = document.getElementById("roomFurniturePanel");
+    const paintPanel = document.getElementById("roomPaintPanel");
+    if (furnBtn) furnBtn.classList.toggle("active", currentRoomTab === "furniture");
+    if (paintBtn) paintBtn.classList.toggle("active", currentRoomTab === "paint");
+    if (furnPanel) furnPanel.style.display = currentRoomTab === "furniture" ? "block" : "none";
+    if (paintPanel) paintPanel.style.display = currentRoomTab === "paint" ? "block" : "none";
+  }
+
+  function renderRoomWindow() {
+    const skyEl = document.getElementById("roomWindowSky");
+    if (!skyEl) return;
+    const sky = state.skyMode || "day";
+    skyEl.className = `room-window-sky ${sky}`;
+    if (sky === "night") {
+      skyEl.innerHTML = `<span>🌙</span><span>✨</span>`;
+    } else if (sky === "sunset") {
+      skyEl.innerHTML = `<span>🌅</span><span>☁️</span>`;
+    } else {
+      skyEl.innerHTML = `<span>☀️</span><span>☁️</span>`;
+    }
+  }
+
+  function bindRoomDraggable(el, getPos, onMovePct, onDropPct, onTap) {
+    let dragging = false;
+    let moved = false;
+    let startClientX = 0;
+    let startClientY = 0;
+    let activePid = null;
+
+    function clientToPct(clientX, clientY) {
+      const stage = document.getElementById("roomStage");
+      const rect = stage.getBoundingClientRect();
+      const x = Math.max(8, Math.min(92, ((clientX - rect.left) / rect.width) * 100));
+      const y = Math.max(18, Math.min(88, ((clientY - rect.top) / rect.height) * 100));
+      return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+    }
+
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dragging = true;
+      moved = false;
+      activePid = e.pointerId;
+      startClientX = e.clientX;
+      startClientY = e.clientY;
+      el.classList.add("dragging");
+      try { el.setPointerCapture(e.pointerId); } catch {}
+    });
+
+    el.addEventListener("pointermove", (e) => {
+      if (!dragging || (activePid !== null && e.pointerId !== activePid)) return;
+      e.preventDefault();
+      const dist = Math.hypot(e.clientX - startClientX, e.clientY - startClientY);
+      if (dist > 6) moved = true;
+      if (!moved) return;
+      const pos = clientToPct(e.clientX, e.clientY);
+      el.style.left = `${pos.x}%`;
+      el.style.top = `${pos.y}%`;
+      onMovePct(pos.x, pos.y);
+    });
+
+    function finishDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      el.classList.remove("dragging");
+      try { if (activePid !== null) el.releasePointerCapture(activePid); } catch {}
+      activePid = null;
+      if (moved) {
+        const pos = clientToPct(e.clientX, e.clientY);
+        onDropPct(pos.x, pos.y);
+        playSfx("pop", 0.45, 1.08);
+        spawnRoomFx(["✨", "⭐"], pos.x, pos.y, 4);
+      } else if (onTap) {
+        const cur = getPos();
+        onTap(cur.x, cur.y);
+      }
+    }
+
+    el.addEventListener("pointerup", finishDrag);
+    el.addEventListener("pointercancel", finishDrag);
+    el.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+    el.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+  }
+
+  function renderRoomStage() {
+    const room = state.room || defaultRoomState();
+    const wallEl = document.getElementById("roomWall");
+    const floorEl = document.getElementById("roomFloor");
+    if (wallEl) wallEl.style.backgroundColor = room.wallHex || "#FFF7ED";
+    if (floorEl) floorEl.style.backgroundColor = room.floorHex || "#FDE68A";
+    renderRoomWindow();
+
+    // 1. Render Draggable Placed Furniture
+    const itemsLayer = document.getElementById("roomItemsLayer");
+    if (itemsLayer) {
+      itemsLayer.innerHTML = "";
+      (room.placed || []).forEach((placedObj) => {
+        const def = DATA.roomFurniture.find((f) => f.id === placedObj.id);
+        if (!def) return;
+        const itemEl = document.createElement("div");
+        itemEl.className = "room-placed-item";
+        itemEl.style.left = `${placedObj.x}%`;
+        itemEl.style.top = `${placedObj.y}%`;
+        itemEl.title = `${def.ko} · ${def.vi} (드래그해서 옮기기)`;
+        itemEl.innerHTML = `
+          <div class="room-item-emoji" style="font-size:${def.size || 58}px;">${def.emoji}</div>
+          <div class="room-item-shadow"></div>
+        `;
+        bindRoomDraggable(
+          itemEl,
+          () => ({ x: placedObj.x, y: placedObj.y }),
+          (nx, ny) => {
+            placedObj.x = nx;
+            placedObj.y = ny;
+          },
+          (nx, ny) => {
+            placedObj.x = nx;
+            placedObj.y = ny;
+            saveState();
+            setRoomSpeech(`${def.emoji} ${def.ko} 자리를 예쁘게 옮겼어요! ✨`);
+          },
+          (cx, cy) => {
+            playSfx(def.sfx || "sparkle", 0.62, 0.96 + Math.random() * 0.14);
+            spawnRoomFx([def.emoji, "✨", "💖"], cx, cy, 5);
+            setRoomSpeech(def.react || `${def.ko}!`);
+          }
+        );
+        itemsLayer.appendChild(itemEl);
+      });
+    }
+
+    // 2. Render Unlocked Kkoryong Brothers inside the Room (Rule 17 Official Art + Lv.2 Aura + Lv.3 Crown + Draggable!)
+    const friendsLayer = document.getElementById("roomFriendsLayer");
+    if (friendsLayer) {
+      friendsLayer.innerHTML = "";
+      const unlocked = getUnlockedTowers();
+      room.friendPos = room.friendPos || defaultRoomState().friendPos;
+      unlocked.forEach((t, idx) => {
+        if (!room.friendPos[t.id]) {
+          room.friendPos[t.id] = { x: 35 + idx * 14, y: 74 };
+        }
+        const fPos = room.friendPos[t.id];
+        const evo = getPetEvolutionStage(t.id);
+        const token = document.createElement("div");
+        token.className = "room-friend-token";
+        token.style.left = `${fPos.x}%`;
+        token.style.top = `${fPos.y}%`;
+        token.title = `${t.nameKo} · ${t.nameVi}`;
+        token.innerHTML = `
+          ${evo.hasAura ? '<div class="room-friend-aura"></div>' : ""}
+          ${evo.hasCrown ? '<div class="room-friend-crown">👑</div>' : ""}
+          <img src="${t.img}" alt="${t.nameKo}" />
+        `;
+        bindRoomDraggable(
+          token,
+          () => ({ x: fPos.x, y: fPos.y }),
+          (nx, ny) => {
+            fPos.x = nx;
+            fPos.y = ny;
+          },
+          (nx, ny) => {
+            fPos.x = nx;
+            fPos.y = ny;
+            saveState();
+            playSfx("giggle", 0.55);
+            setRoomSpeech(`${t.nameKo}: 여기 자리 너무 포근해요! 💖`);
+          },
+          (cx, cy) => {
+            playSfx("giggle", 0.65, 0.96 + Math.random() * 0.12);
+            speakWord(t.id);
+            spawnRoomFx(["💖", "✨", "🎵"], cx, cy, 6);
+            setRoomSpeech(`${t.nameKo}: 우리 집 정말 멋지게 꾸며졌어요! 🏠✨`);
+          }
+        );
+        friendsLayer.appendChild(token);
+      });
+    }
+  }
+
+  function renderRoomTray() {
+    const room = state.room || defaultRoomState();
+
+    // 1. Furniture Grid
+    const fGrid = document.getElementById("roomFurnitureGrid");
+    if (fGrid) {
+      fGrid.innerHTML = "";
+      DATA.roomFurniture.forEach((f) => {
+        const owned = (room.ownedFurniture || []).includes(f.id);
+        const placed = (room.placed || []).some((p) => p.id === f.id);
+        const card = document.createElement("button");
+        card.className = `room-furn-card ${placed ? "placed" : !owned ? "locked" : ""}`;
+        card.innerHTML = `
+          <div style="font-size:34px;line-height:1.1;">${f.emoji}</div>
+          <div style="font-size:13px;">${f.ko}</div>
+          <div style="font-size:11px;color:#64608A;font-weight:700;">${f.vi}</div>
+          <div class="room-furn-badge">${placed ? "✅ 놓여있음 (빼기)" : owned ? "➕ 방에 놓기" : `🎨 ${f.cost} 물감`}</div>
+        `;
+        card.onclick = () => onClickRoomFurniture(f);
+        fGrid.appendChild(card);
+      });
+    }
+
+    // 2. Wall Colors
+    const wGrid = document.getElementById("roomWallColorGrid");
+    if (wGrid) {
+      wGrid.innerHTML = "";
+      DATA.roomWallColors.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.className = `room-color-btn ${room.wallHex === c.hex ? "active" : ""}`;
+        btn.innerHTML = `<div class="room-color-dot" style="background:${c.hex};"></div><span>${c.ko}</span>`;
+        btn.onclick = () => {
+          state.room.wallHex = c.hex;
+          saveState();
+          playSfx("paint", 0.65, 1.05);
+          renderRoomStage();
+          renderRoomTray();
+          spawnRoomFx(["🎨", "✨"], 50, 32, 6);
+          setRoomSpeech(`벽지를 ${c.ko}(${c.vi}) 색으로 예쁘게 칠했어요! 🎨`);
+        };
+        wGrid.appendChild(btn);
+      });
+    }
+
+    // 3. Floor Colors
+    const flGrid = document.getElementById("roomFloorColorGrid");
+    if (flGrid) {
+      flGrid.innerHTML = "";
+      DATA.roomFloorColors.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.className = `room-color-btn ${room.floorHex === c.hex ? "active" : ""}`;
+        btn.innerHTML = `<div class="room-color-dot" style="background:${c.hex};"></div><span>${c.ko}</span>`;
+        btn.onclick = () => {
+          state.room.floorHex = c.hex;
+          saveState();
+          playSfx("paint", 0.65, 0.94);
+          renderRoomStage();
+          renderRoomTray();
+          spawnRoomFx(["🪵", "✨"], 50, 78, 6);
+          setRoomSpeech(`바닥을 ${c.ko}(${c.vi}) 색으로 변신시켰어요! ✨`);
+        };
+        flGrid.appendChild(btn);
+      });
+    }
+  }
+
+  function onClickRoomFurniture(f) {
+    const room = state.room;
+    const owned = room.ownedFurniture.includes(f.id);
+
+    if (!owned) {
+      if (state.paint < f.cost) {
+        playSfx("pop", 0.38);
+        openRewardModal({
+          img: "./assets/kkoryong.png",
+          title: `물감이 ${f.cost - state.paint}개 더 필요해요! 🎨`,
+          desc: `${f.emoji} ${f.ko}을(를) 열려면 숫자 숲이나 방울 연못에서 마법 물감을 모아오세요!\n(광고·현금 결제 0% · 오직 놀이 물감으로만!)`,
+          buttons: [
+            { label: "🌳 숫자 숲으로 물감 모으기!", cls: "candy-btn candy-green", onClick: () => openDefenseMenu() },
+            { label: "🫧 방울 연못 놀러가기!", cls: "candy-btn candy-blue", onClick: () => openBubbleGame() },
+          ],
+        });
+        return;
+      }
+      state.paint -= f.cost;
+      room.ownedFurniture.push(f.id);
+      room.placed.push({ id: f.id, x: f.dx, y: f.dy });
+      saveState();
+      refreshHUD();
+      playSfx("fanfare", 0.68);
+      renderRoomStage();
+      renderRoomTray();
+      spawnRoomFx([f.emoji, "✨", "🎉", "💖"], f.dx, f.dy, 10);
+      setRoomSpeech(`짠! ${f.emoji} ${f.ko}이(가) 우리 집에 도착했어요! 끌어서 옮겨보세요!`);
+      return;
+    }
+
+    const idx = room.placed.findIndex((p) => p.id === f.id);
+    if (idx >= 0) {
+      room.placed.splice(idx, 1);
+      playSfx("pop", 0.45, 0.85);
+      setRoomSpeech(`${f.emoji} ${f.ko}을(를) 보관함에 잠깐 넣어뒀어요!`);
+    } else {
+      room.placed.push({ id: f.id, x: f.dx, y: f.dy });
+      playSfx("sparkle", 0.6);
+      spawnRoomFx([f.emoji, "✨"], f.dx, f.dy, 6);
+      setRoomSpeech(`${f.emoji} ${f.ko}을(를) 방에 짠! 놓았어요!`);
+    }
+    saveState();
+    renderRoomStage();
+    renderRoomTray();
+  }
+
+  function resetRoomLayout() {
+    const owned = state.room.ownedFurniture.slice();
+    state.room.placed = owned.slice(0, 4).map((id) => {
+      const def = DATA.roomFurniture.find((f) => f.id === id) || { dx: 50, dy: 70 };
+      return { id, x: def.dx, y: def.dy };
+    });
+    state.room.friendPos = defaultRoomState().friendPos;
+    saveState();
+    playSfx("sparkle", 0.55);
+    renderRoomStage();
+    renderRoomTray();
+    setRoomSpeech("방을 깔끔하게 기본 배치로 정리했어요! ✨");
+  }
+
   // ==================== Wire Global Events ====================
   document.getElementById("btnGoHome").onclick = () => showView("viewHome");
   document.getElementById("btnEnterNearby").onclick = () => enterLocation(worldState.nearbyLoc);
   document.getElementById("btnQuitDefense").onclick = () => openDefenseMenu();
+  const roomDecoBtn = document.getElementById("btnOpenRoomDeco");
+  if (roomDecoBtn) roomDecoBtn.onclick = () => { playSfx("door", 0.55); openRoomDeco(); };
+  const switchToRoomBtn = document.getElementById("btnSwitchToRoom");
+  if (switchToRoomBtn) switchToRoomBtn.onclick = () => { playSfx("pop", 0.5); openRoomDeco(); };
+  const switchToMemoryBtn = document.getElementById("btnSwitchToMemory");
+  if (switchToMemoryBtn) switchToMemoryBtn.onclick = () => { playSfx("pop", 0.5); openMemoryGame(4); };
+  const resetRoomBtn = document.getElementById("btnResetRoomLayout");
+  if (resetRoomBtn) resetRoomBtn.onclick = resetRoomLayout;
+  const roomWinBtn = document.getElementById("roomWindow");
+  if (roomWinBtn) {
+    roomWinBtn.onclick = () => {
+      const order = ["day", "sunset", "night"];
+      state.skyMode = order[(order.indexOf(state.skyMode || "day") + 1) % order.length];
+      saveState();
+      refreshHUD();
+      renderRoomWindow();
+      playSfx("chime", 0.55, state.skyMode === "night" ? 0.9 : 1.12);
+      setRoomSpeech(
+        state.skyMode === "night"
+          ? "🌙 창밖에 반짝이는 별밤이 찾아왔어요!"
+          : state.skyMode === "sunset"
+          ? "🌇 창밖이 따뜻한 노을빛으로 물들었어요!"
+          : "☀️ 상쾌한 동화 마을 아침이에요!"
+      );
+    };
+  }
+  document.querySelectorAll("[data-roomtab]").forEach((btn) => {
+    btn.onclick = () => {
+      playSfx("pop", 0.45);
+      setRoomTab(btn.getAttribute("data-roomtab"));
+    };
+  });
   const petRoomBtn = document.getElementById("btnOpenPetRoom");
   if (petRoomBtn) petRoomBtn.onclick = () => { playSfx("pop", 0.5); openPetRoom("kkoryong"); };
   const petStageEl = document.getElementById("petStageArea");

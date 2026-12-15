@@ -6,7 +6,7 @@
   <title>꼬룡이 월드 · Thế Giới Kkoryong</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#FF8C42" />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <div class="app-shell">
@@ -50,7 +50,10 @@
       <section class="squad-panel">
         <div class="section-head">
           <h3 class="section-title">🦕 나의 꼬룡이 도감 & 돌보기 · Chăm Sóc & Bộ Sưu Tập</h3>
-          <button class="lang-btn" id="btnOpenPetRoom" style="background:#FCE7F3;border-color:#F472B6;color:#9D174D;">💖 꼬룡이 돌보기 & 알 부화</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="lang-btn" id="btnOpenRoomDeco" style="background:#FEF3C7;border-color:#F59E0B;color:#92400E;">🛋️ 내 방 꾸미기</button>
+            <button class="lang-btn" id="btnOpenPetRoom" style="background:#FCE7F3;border-color:#F472B6;color:#9D174D;">💖 꼬룡이 돌보기 & 알 부화</button>
+          </div>
         </div>
         <div class="tower-grid" id="homeTowerGrid"></div>
       </section>
@@ -134,6 +137,7 @@
       <div class="sub-header">
         <button class="back-btn" data-nav="home">⬅ 동화 마을 · Bản đồ</button>
         <div style="font-size:19px;font-weight:900;">🏠 우리 집 · 꼬룡이 짝꿍 카드 뒤집기! (Lật Thẻ Nhớ)</div>
+        <button class="lang-btn" id="btnSwitchToRoom" style="background:#FEF3C7;border-color:#F59E0B;color:#92400E;">🛋️ 내 방 꾸미기로 가기!</button>
       </div>
       <div class="arena-wrap">
         <div class="memory-controls">
@@ -145,6 +149,61 @@
           <div class="arena-status" id="memoryProgressInfo">🃏 짝꿍 0 / 4</div>
         </div>
         <div class="memory-grid" id="memoryGrid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 10: MY TREEHOUSE ROOM DECORATOR (토카보카 · 동물의 숲 우리 집 방 꾸미기!) -->
+    <section id="viewRoomDeco" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="home">⬅ 동화 마을 · Bản đồ</button>
+        <div style="font-size:19px;font-weight:900;">🛋️ 우리 집 방 꾸미기 · Trang Trí Nhà Cây (드래그해서 옮겨요!)</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="lang-btn" id="btnSwitchToMemory" style="background:#E0F2FE;border-color:#38BDF8;color:#0369A1;">🃏 짝꿍 카드 놀이</button>
+          <button class="lang-btn" id="btnResetRoomLayout">🧹 기본 배치</button>
+        </div>
+      </div>
+
+      <div class="room-layout">
+        <div class="room-stage-card">
+          <div class="room-stage" id="roomStage">
+            <div class="room-wall" id="roomWall">
+              <div class="room-crown-beam"></div>
+              <div class="room-garland">🚩 ✨ 🎈 ✨ 🚩</div>
+              <button class="room-window" id="roomWindow" title="창문을 누르면 낮·노을·밤이 바뀌어요!">
+                <div class="room-window-sky" id="roomWindowSky"></div>
+                <div class="room-window-sash-v"></div>
+                <div class="room-window-sash-h"></div>
+              </button>
+              <div class="room-wainscot"></div>
+            </div>
+            <div class="room-floor" id="roomFloor"></div>
+            <div class="room-speech" id="roomSpeech">가구와 꼬룡이를 손가락으로 쭉 옮겨보세요! 🛋️✨</div>
+            <div class="room-items-layer" id="roomItemsLayer"></div>
+            <div class="room-friends-layer" id="roomFriendsLayer"></div>
+            <div class="room-fx-layer" id="roomFxLayer"></div>
+          </div>
+        </div>
+
+        <aside class="room-tray-card">
+          <div class="room-tray-tabs">
+            <button class="tool-btn active" id="btnRoomTabFurniture" data-roomtab="furniture">🛋️ 가구 놓기</button>
+            <button class="tool-btn" id="btnRoomTabPaint" data-roomtab="paint">🎨 벽·바닥 색칠</button>
+          </div>
+
+          <div id="roomFurniturePanel">
+            <div style="font-size:13px;font-weight:800;color:#64608A;margin-bottom:8px;">
+              ✨ 모은 물감(🎨)으로 가구를 열고, 방 안에서 마음대로 끌어서 배치해요!
+            </div>
+            <div class="room-furn-grid" id="roomFurnitureGrid"></div>
+          </div>
+
+          <div id="roomPaintPanel" style="display:none;">
+            <div style="font-size:15px;font-weight:900;margin-bottom:6px;">🖌️ 벽지 색칠 · Sơn Tường</div>
+            <div class="room-color-grid" id="roomWallColorGrid"></div>
+            <div style="font-size:15px;font-weight:900;margin:14px 0 6px;">🪵 바닥 색칠 · Sơn Sàn Nhà</div>
+            <div class="room-color-grid" id="roomFloorColorGrid"></div>
+          </div>
+        </aside>
       </div>
     </section>
 
@@ -280,7 +339,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data.js?v=4"></script>
-  <script src="./app.js?v=4"></script>
+  <script src="./data.js?v=5"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>

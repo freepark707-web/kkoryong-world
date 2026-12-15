@@ -274,7 +274,7 @@ window.KKORYONG_DATA = {
 
   // Fairytale Village World Map (6 Handcrafted Storybook Landmarks aligned to bg_village.jpg!)
   mapLocations: [
-    { id: "home", x: 138, y: 312, emoji: "🏠", img: "./assets/bldg_house.png", ko: "우리 집 (카드)", vi: "Lật Thẻ Nhớ", color: "#FB923C", action: "memory" },
+    { id: "home", x: 138, y: 312, emoji: "🏠", img: "./assets/bldg_house.png", ko: "우리 집 (방꾸미기·카드)", vi: "Nhà Cây & Thẻ Nhớ", color: "#FB923C", action: "memory" },
     { id: "forest", x: 240, y: 122, emoji: "🌳", img: "./assets/bldg_forest.png", ko: "숫자 숲 (디펜스)", vi: "Rừng Số Đếm", color: "#22C55E", action: "defense" },
     { id: "pond", x: 432, y: 242, emoji: "🫧", img: "./assets/bldg_pond.png", ko: "방울 연못 (듣기)", vi: "Bong Bóng Từ", color: "#06B6D4", action: "bubble" },
     { id: "studio", x: 448, y: 392, emoji: "🎨", img: "./assets/bldg_studio.png", ko: "색칠 공방 (색칠)", vi: "Xưởng Tô Màu", color: "#F472B6", action: "coloring" },
@@ -290,5 +290,37 @@ window.KKORYONG_DATA = {
     { id: "deco_fountain", emoji: "⛲", ko: "반짝 분수대", vi: "Đài Phun Nước", cost: 5, mx: 555, my: 245 },
     { id: "deco_butterfly", emoji: "🦋", ko: "황금 나비떼", vi: "Đàn Bướm Vàng", cost: 5, mx: 635, my: 160 },
     { id: "deco_rainbow", emoji: "🌈", ko: "하늘 무지개", vi: "Cầu Vồng", cost: 6, mx: 480, my: 85 },
+  ],
+
+  // STEP 3: Toca Boca / Animal Crossing Treehouse Room Decorator (100% Earned Paint Only, Zero Failure!)
+  roomWallColors: [
+    { id: "cream", hex: "#FFF7ED", ko: "크림", vi: "Kem" },
+    { id: "peach", hex: "#FFE4E6", ko: "딸기우유", vi: "Hồng sữa" },
+    { id: "lemon", hex: "#FEF9C3", ko: "레몬", vi: "Vàng chanh" },
+    { id: "mint", hex: "#DCFCE7", ko: "민트숲", vi: "Xanh bạc hà" },
+    { id: "sky", hex: "#E0F2FE", ko: "하늘구름", vi: "Xanh trời" },
+    { id: "lavender", hex: "#F3E8FF", ko: "라벤더", vi: "Tím nhạt" },
+    { id: "apricot", hex: "#FFEDD5", ko: "살구빛", vi: "Cam đào" },
+    { id: "aqua", hex: "#CCFBF1", ko: "바다빛", vi: "Xanh biển" },
+  ],
+  roomFloorColors: [
+    { id: "oak", hex: "#FDE68A", ko: "꿀원목", vi: "Gỗ mật ong" },
+    { id: "walnut", hex: "#D6B08C", ko: "코코아나무", vi: "Gỗ nâu" },
+    { id: "pinkrug", hex: "#FBCFE8", ko: "분홍러그", vi: "Thảm hồng" },
+    { id: "skyrug", hex: "#BAE6FD", ko: "하늘러그", vi: "Thảm xanh" },
+    { id: "grassrug", hex: "#BBF7D0", ko: "잔디러그", vi: "Thảm cỏ" },
+    { id: "lilacrug", hex: "#E9D5FF", ko: "보라러그", vi: "Thảm tím" },
+  ],
+  roomFurniture: [
+    { id: "furn_bed", emoji: "🛏️", ko: "폭신 침대", vi: "Giường êm", cost: 0, dx: 20, dy: 70, size: 68, sfx: "boing", react: "푹신푹신 잠이 솔솔 와요! 🛏️" },
+    { id: "furn_plant", emoji: "🪴", ko: "반짝 화분", vi: "Chậu cây", cost: 0, dx: 84, dy: 68, size: 58, sfx: "sparkle", react: "초록 화분이 방긋 웃어요! 🪴" },
+    { id: "furn_donut_tbl", emoji: "🍩", ko: "도넛 간식상", vi: "Bàn donut", cost: 2, dx: 38, dy: 80, size: 54, sfx: "crunch", react: "냠냠! 달콤한 도넛 파티! 🍩" },
+    { id: "furn_sofa", emoji: "🛋️", ko: "푹신 소파", vi: "Ghế sofa", cost: 2, dx: 70, dy: 72, size: 68, sfx: "boing", react: "소파에서 통통 점프해요! 🛋️" },
+    { id: "furn_teddy", emoji: "🧸", ko: "곰돌이 인형", vi: "Gấu bông", cost: 2, dx: 33, dy: 78, size: 54, sfx: "giggle", react: "곰돌이 친구 안아줄래요! 🧸" },
+    { id: "furn_lamp", emoji: "💡", ko: "별빛 스탠드", vi: "Đèn sao", cost: 2, dx: 12, dy: 54, size: 52, sfx: "chime", react: "반짝반짝 따뜻한 별빛이 켜졌어요! 💡" },
+    { id: "furn_balloon", emoji: "🎈", ko: "무지개 풍선", vi: "Bóng bay", cost: 2, dx: 86, dy: 34, size: 56, sfx: "pop", react: "둥실둥실 생일 파티 같아요! 🎈" },
+    { id: "furn_bookshelf", emoji: "📚", ko: "동화책장", vi: "Kệ sách", cost: 3, dx: 16, dy: 44, size: 58, sfx: "sparkle", react: "재미있는 그림책이 가득해요! 📚" },
+    { id: "furn_piano", emoji: "🎹", ko: "미니 피아노", vi: "Đàn piano", cost: 3, dx: 63, dy: 78, size: 60, sfx: "chime", react: "딩동댕동~ 신나는 피아노 연주! 🎹" },
+    { id: "furn_tent", emoji: "⛺", ko: "별빛 텐트", vi: "Lều sao", cost: 3, dx: 37, dy: 64, size: 68, sfx: "sparkle", react: "비밀 아지트 텐트 완성! ⛺" },
   ],
 };
