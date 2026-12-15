@@ -1,0 +1,2359 @@
+(() => {
+  "use strict";
+
+  const DATA = window.KKORYONG_DATA;
+  const STORAGE_KEY = "kkoryong_world_v1_state";
+
+  // ==================== Persistent Local-Only State (COPPA Safe) ====================
+  function defaultState() {
+    return {
+      paint: 6, // Starter paint so child can immediately play BOTH modes!
+      langMode: "both", // "both" | "ko" | "vi"
+      clearedStages: [], // [1, 2, ...]
+      unlockedWords: ["kkoryong", "ttungryong", "apple", "butterfly"], // 2 Kkoryong Brothers + 2 Words free!
+      completedWords: [], // ["apple", ...]
+      ownedDecos: [], // ["deco_flowers", ...]
+      savedColors: {}, // { apple: { z1: "#EF4444", ... } }
+      showNumberHints: true,
+      bgmEnabled: true,
+      skyMode: "day", // "day" | "sunset" | "night" (Toca/Sago World!)
+      heroLevel: 1,
+      heroXp: 0,
+      stats: {
+        numbersAnswered: 0,
+        wordsHeard: 0,
+        stagesCleared: 0,
+      },
+    };
+  }
+
+  let state = loadState();
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      return Object.assign(defaultState(), parsed, {
+        stats: Object.assign(defaultState().stats, parsed.stats || {}),
+      });
+    } catch {
+      return defaultState();
+    }
+  }
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {}
+  }
+
+  function getUnlockedTowers() {
+    const done = state.completedWords.length;
+    return DATA.towers.filter((t) => done >= t.unlockAtColored);
+  }
+
+  // ==================== Studio Game Audio Engine (2-Track BGM + Voice Ducking + Pitch-Varied Foley SFX!) ====================
+  let activeVoice = null;
+  let voiceQueueToken = 0;
+  let bgmAudio = null;
+  let bgmMode = "village"; // "village" | "defense"
+  let audioUnlocked = false;
+  let voiceDucking = false;
+
+  const BGM_VOL_NORMAL = 0.62;
+  const BGM_VOL_DUCKED = 0.22;
+
+  function applyBgmVolume() {
+    if (!bgmAudio) return;
+    if (!state.bgmEnabled) {
+      bgmAudio.pause();
+      return;
+    }
+    bgmAudio.volume = voiceDucking ? BGM_VOL_DUCKED : BGM_VOL_NORMAL;
+    if (audioUnlocked && bgmAudio.paused) {
+      bgmAudio.play().catch(() => {});
+    }
+  }
+
+  function switchBgm(mode) {
+    if (bgmMode === mode && bgmAudio) {
+      applyBgmVolume();
+      return;
+    }
+    bgmMode = mode;
+    if (bgmAudio) {
+      try { bgmAudio.pause(); } catch {}
+      bgmAudio = null;
+    }
+    const src = mode === "defense" ? "./audio/bgm_defense.mp3" : "./audio/bgm_village.mp3";
+    bgmAudio = new Audio(src);
+    bgmAudio.loop = true;
+    bgmAudio.preload = "auto";
+    bgmAudio.volume = voiceDucking ? BGM_VOL_DUCKED : BGM_VOL_NORMAL;
+    if (audioUnlocked && state.bgmEnabled) {
+      bgmAudio.play().catch(() => {});
+    }
+  }
+
+  function ensureBgmPlaying() {
+    audioUnlocked = true;
+    if (!state.bgmEnabled) return;
+    if (!bgmAudio) {
+      switchBgm(bgmMode);
+    } else if (bgmAudio.paused) {
+      bgmAudio.volume = voiceDucking ? BGM_VOL_DUCKED : BGM_VOL_NORMAL;
+      bgmAudio.play().catch(() => {});
+    }
+  }
+  // Retry safely on every user gesture until browser audio unlocks (fixes Chrome/iOS pointerdown block!)
+  ["click", "pointerdown", "touchend", "keydown"].forEach((evName) => {
+    window.addEventListener(evName, ensureBgmPlaying, { passive: true });
+  });
+
+  function playSfx(name, vol = 0.62, pitchRate = 1.0) {
+    try {
+      const a = new Audio(`./audio/sfx_${name}.mp3`);
+      a.volume = Math.max(0.05, Math.min(1.0, vol));
+      if (pitchRate && pitchRate !== 1.0) {
+        a.preservesPitch = false;
+        a.playbackRate = Math.max(0.7, Math.min(1.45, pitchRate));
+      }
+      a.play().catch(() => {});
+    } catch {}
+  }
+
+  function playVoiceSequence(files) {
+    voiceQueueToken += 1;
+    const myToken = voiceQueueToken;
+    if (activeVoice) {
+      try { activeVoice.pause(); } catch {}
+      activeVoice = null;
+    }
+    if (!files.length) return;
+    voiceDucking = true;
+    applyBgmVolume();
+    let idx = 0;
+    function finishDuck() {
+      if (myToken === voiceQueueToken) {
+        voiceDucking = false;
+        applyBgmVolume();
+      }
+    }
+    function next() {
+      if (myToken !== voiceQueueToken) return;
+      if (idx >= files.length) {
+        finishDuck();
+        return;
+      }
+      const a = new Audio(files[idx]);
+      a.volume = 0.98;
+      activeVoice = a;
+      idx += 1;
+      a.onended = () => setTimeout(next, 120);
+      a.onerror = () => setTimeout(next, 60);
+      a.play().catch(() => finishDuck());
+    }
+    next();
+  }
+
+  function speakNumber(n) {
+    const num = Math.max(1, Math.min(10, Number(n) || 1));
+    const seq = [];
+    if (state.langMode === "both" || state.langMode === "ko") seq.push(`./audio/num_${num}_ko.mp3`);
+    if (state.langMode === "both" || state.langMode === "vi") seq.push(`./audio/num_${num}_vi.mp3`);
+    playVoiceSequence(seq);
+  }
+
+  function speakWord(wordId) {
+    const seq = [];
+    if (state.langMode === "both" || state.langMode === "ko") seq.push(`./audio/word_${wordId}_ko.mp3`);
+    if (state.langMode === "both" || state.langMode === "vi") seq.push(`./audio/word_${wordId}_vi.mp3`);
+    state.stats.wordsHeard += 1;
+    saveState();
+    playVoiceSequence(seq);
+  }
+
+  function speakPraise(isUnlock = false) {
+    const base = isUnlock ? "unlock" : "praise";
+    const seq = [];
+    if (state.langMode === "both" || state.langMode === "ko") seq.push(`./audio/${base}_ko.mp3`);
+    if (state.langMode === "both" || state.langMode === "vi") seq.push(`./audio/${base}_vi.mp3`);
+    playVoiceSequence(seq);
+  }
+
+  // ==================== Toast & Modal Helpers ====================
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function openRewardModal({ img, title, desc, buttons }) {
+    document.getElementById("rewardModalImg").src = img || "./assets/kkoryong.png";
+    document.getElementById("rewardModalTitle").textContent = title;
+    document.getElementById("rewardModalDesc").textContent = desc;
+    const act = document.getElementById("rewardModalActions");
+    act.innerHTML = "";
+    buttons.forEach((b) => {
+      const btn = document.createElement("button");
+      btn.className = b.cls || "candy-btn";
+      btn.textContent = b.label;
+      btn.onclick = () => {
+        closeRewardModal();
+        if (b.onClick) b.onClick();
+      };
+      act.appendChild(btn);
+    });
+    document.getElementById("rewardModal").classList.add("open");
+  }
+
+  function closeRewardModal() {
+    document.getElementById("rewardModal").classList.remove("open");
+  }
+
+  // ==================== View Router & HUD ====================
+  function showView(id) {
+    stopDefenseLoop();
+    stopWorldMapLoop();
+    stopBubbleLoop();
+    document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+    const target = document.getElementById(id);
+    if (target) target.classList.add("active");
+    switchBgm(id === "viewDefensePlay" || id === "viewBubblePlay" ? "defense" : "village");
+    refreshHUD();
+    if (id === "viewHome") startWorldMapLoop();
+  }
+
+  function refreshHUD() {
+    const unlocked = getUnlockedTowers();
+    document.getElementById("hudPaint").textContent = `🎨 물감 ${state.paint}`;
+    document.getElementById("hudTowers").textContent = `🛡️ ${unlocked.length}/${DATA.towers.length}`;
+    const bgmBtn = document.getElementById("btnBgmToggle");
+    if (bgmBtn) bgmBtn.textContent = state.bgmEnabled ? "🎵 BGM ON" : "🔇 BGM OFF";
+    const skyBtn = document.getElementById("btnSkyToggle");
+    const skyLabels = { day: "☀️ 낮 · Ngày", sunset: "🌇 노을 · Hoàng hôn", night: "🌙 밤 · Đêm" };
+    if (skyBtn) skyBtn.textContent = skyLabels[state.skyMode || "day"] || "☀️ 낮 · Ngày";
+    const langLabels = { both: "🇰🇷+🇻🇳 한·베", ko: "🇰🇷 한국어", vi: "🇻🇳 Tiếng Việt" };
+    document.getElementById("btnLangToggle").textContent = langLabels[state.langMode] || "🇰🇷+🇻🇳 한·베";
+
+    const wp = document.getElementById("homeWorldProgress");
+    if (wp) {
+      wp.textContent = `🛡️ 숲 ${state.clearedStages.length}/10 · 🎨 공방 ${state.completedWords.length}/10 · 🏪 장식 ${state.ownedDecos.length}/${DATA.shopItems.length}`;
+    }
+
+    renderTowerSquad();
+    renderMapShortcuts();
+  }
+
+  function renderTowerSquad() {
+    const grid = document.getElementById("homeTowerGrid");
+    grid.innerHTML = "";
+    const done = state.completedWords.length;
+    DATA.towers.forEach((t) => {
+      const isUnlocked = done >= t.unlockAtColored;
+      const card = document.createElement("div");
+      card.className = `tower-card ${isUnlocked ? "unlocked" : "locked"}`;
+      card.innerHTML = `
+        <img src="${t.img}" alt="${t.nameKo}" />
+        <div class="tower-name">${t.nameKo} · ${t.nameVi}</div>
+        <div class="tower-role">${
+          isUnlocked
+            ? `✅ ${t.roleKo}`
+            : `🔒 색칠 ${t.unlockAtColored}개 완성 시 합류`
+        }</div>
+      `;
+      if (isUnlocked) {
+        card.onclick = () => {
+          playSfx("giggle", 0.5);
+          showToast(`${t.nameKo}: ${t.roleKo}!`);
+        };
+      }
+      grid.appendChild(card);
+    });
+  }
+
+  // ==================== DEFENSE MENU ====================
+  function openDefenseMenu() {
+    const grid = document.getElementById("defenseStageGrid");
+    grid.innerHTML = "";
+    DATA.defenseStages.forEach((st) => {
+      const cleared = state.clearedStages.includes(st.id);
+      const card = document.createElement("button");
+      card.className = `stage-card ${cleared ? "cleared" : ""}`;
+      card.innerHTML = `
+        <div class="stage-emoji">${st.icon}</div>
+        <div class="stage-num">STAGE ${st.id} ${cleared ? "⭐" : ""}</div>
+        <div class="stage-ko">${st.titleKo}</div>
+        <div class="stage-vi">${st.titleVi}</div>
+        <div class="stage-reward">🎨 +${st.rewardPaint}</div>
+      `;
+      card.onclick = () => {
+        playSfx("pop");
+        startDefenseStage(st);
+      };
+      grid.appendChild(card);
+    });
+    showView("viewDefenseMenu");
+  }
+
+  // ==================== DEFENSE GAMEPLAY (60fps Canvas, Counting + Addition = Shooting!) ====================
+  const NUM_VI_LABELS = ["", "Một", "Hai", "Ba", "Bốn", "Năm", "Sáu", "Bảy", "Tám", "Chín", "Mười"];
+  const towerImgs = {};
+  DATA.towers.forEach((t) => {
+    const im = new Image();
+    im.src = t.img;
+    towerImgs[t.id] = im;
+  });
+
+  // Preload Illustrated Storybook Worlds & 6 Transparent Storybook Building Sprites!
+  const bgImgs = {};
+  [["village", "./assets/bg_village.jpg"], ["defense", "./assets/bg_defense.jpg"], ["pond", "./assets/bg_pond.jpg"]].forEach(([k, src]) => {
+    const im = new Image();
+    im.src = src;
+    bgImgs[k] = im;
+  });
+  const bldgImgs = {};
+  DATA.mapLocations.forEach((loc) => {
+    if (loc.img) {
+      const im = new Image();
+      im.src = loc.img;
+      bldgImgs[loc.id] = im;
+    }
+  });
+
+  let defRaf = null;
+  let defGame = null;
+
+  function stopDefenseLoop() {
+    if (defRaf) cancelAnimationFrame(defRaf);
+    defRaf = null;
+  }
+
+  function makeWaveEnemy(stage, waveIdx) {
+    const icons = ["🍎", "🍩", "⭐", "🍓", "🎈", "🧁"];
+    const icon = icons[waveIdx % icons.length];
+    let answer = 1;
+    let mode = stage.type;
+    let a = 0;
+    let b = 0;
+
+    if (mode === "count") {
+      answer = stage.min + Math.floor(Math.random() * (stage.max - stage.min + 1));
+    } else {
+      const target = Math.max(2, Math.min(stage.maxSum, stage.choices[Math.floor(Math.random() * stage.choices.length)]));
+      a = 1 + Math.floor(Math.random() * (target - 1));
+      b = target - a;
+      answer = target;
+    }
+
+    const slimeColors = ["#FB7185", "#A78BFA", "#38BDF8", "#FBBF24", "#34D399"];
+    const isBoss = (stage.id === 5 || stage.id === 10) && waveIdx === stage.waves - 1;
+    const maxHp = isBoss ? 2 : 1;
+    return {
+      x: 860,
+      y: 230 + (Math.random() * 40 - 20),
+      speed: isBoss ? stage.speed * 0.78 : stage.speed,
+      answer,
+      mode,
+      a,
+      b,
+      icon,
+      color: isBoss ? "#9333EA" : slimeColors[waveIdx % slimeColors.length],
+      isBoss,
+      hp: maxHp,
+      maxHp,
+      pendingHit: false,
+      hitFlash: 0,
+      pulse: 0,
+      hintPulse: 0,
+    };
+  }
+
+  let selectedSpell = "bubble"; // "bubble" | "donut" | "rainbow" (Prodigy-Style Spell Casting!)
+  const SPELL_META = {
+    bubble: { emoji: "🫧", color: "#38BDF8", dmg: 35, label: "물방울 팡!" },
+    donut: { emoji: "🍩", color: "#F472B6", dmg: 45, label: "도넛 폭탄!" },
+    rainbow: { emoji: "🌈", color: "#FACC15", dmg: 60, label: "무지개 필살기!" },
+  };
+
+  function grantHeroXp(amount) {
+    state.heroXp = (state.heroXp || 0) + amount;
+    while (state.heroXp >= 100) {
+      state.heroXp -= 100;
+      state.heroLevel = (state.heroLevel || 1) + 1;
+      playSfx("fanfare", 0.65);
+      showToast(`✨ 꼬룡이 LEVEL UP! → Lv.${state.heroLevel}!`);
+    }
+    saveState();
+  }
+
+  function startDefenseStage(stage) {
+    showView("viewDefensePlay");
+    document.getElementById("defenseStageTitle").textContent =
+      `STAGE ${stage.id} · ${stage.titleKo} (${stage.titleVi})`;
+
+    const unlockedTowers = getUnlockedTowers();
+    const hasNaryong = unlockedTowers.some((t) => t.id === "naryong");
+
+    defGame = {
+      stage,
+      towers: unlockedTowers,
+      slowFactor: hasNaryong ? 0.82 : 1.0,
+      waveIdx: 0,
+      totalWaves: stage.waves,
+      hearts: 5,
+      earnedPaint: 0,
+      shake: 0,
+      enemy: makeWaveEnemy(stage, 0),
+      bolts: [],
+      particles: [],
+      floats: [],
+      t: 0,
+      finished: false,
+      lastTs: performance.now(),
+    };
+
+    // Build big kid-friendly 5-button number pad
+    const pad = document.getElementById("defenseNumPad");
+    pad.innerHTML = "";
+    stage.choices.forEach((num) => {
+      const btn = document.createElement("button");
+      btn.className = "num-btn";
+      btn.innerHTML = `<span>${num}</span><span class="num-sub">${NUM_VI_LABELS[num] || ""}</span>`;
+      btn.onclick = () => onDefenseTapNumber(num, btn);
+      pad.appendChild(btn);
+    });
+
+    updateDefenseHud();
+    defRaf = requestAnimationFrame(defenseTick);
+  }
+
+  function updateDefenseHud() {
+    if (!defGame) return;
+    document.getElementById("defenseWaveInfo").textContent =
+      `🌊 ${Math.min(defGame.waveIdx + 1, defGame.totalWaves)} / ${defGame.totalWaves}`;
+    const lvEl = document.getElementById("defenseHeroLv");
+    if (lvEl) lvEl.textContent = `⭐ Lv.${state.heroLevel || 1} · XP ${state.heroXp || 0}/100`;
+    document.getElementById("defenseHearts").textContent = "💖".repeat(Math.max(1, defGame.hearts));
+    document.getElementById("defenseEarnedPaint").textContent = `🎨 +${defGame.earnedPaint}`;
+  }
+
+  function spawnParticles(x, y, color, count = 18) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 2.2 + Math.random() * 4.5;
+      defGame.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 1.5,
+        r: 5 + Math.random() * 6,
+        color,
+        life: 1.0,
+      });
+    }
+  }
+
+  function onDefenseTapNumber(num, btnEl) {
+    if (!defGame || defGame.finished || !defGame.enemy || defGame.enemy.pendingHit) return;
+    const en = defGame.enemy;
+
+    if (num === en.answer) {
+      state.stats.numbersAnswered += 1;
+      saveState();
+      const sp = SPELL_META[selectedSpell] || SPELL_META.bubble;
+      playSfx("boing", 0.58, 0.96 + (num % 5) * 0.04);
+      setTimeout(() => playSfx("shoot", 0.5, 1.05), 60);
+      speakNumber(num);
+
+      const tIdx = defGame.waveIdx % defGame.towers.length;
+      const sx = 128;
+      const tStartY = Math.max(54, 212 - (defGame.towers.length * 84) / 2);
+      const sy = tStartY + tIdx * 84 + 46;
+
+      defGame.bolts.push({
+        x: sx,
+        y: sy,
+        tx: en.x,
+        ty: en.y,
+        color: sp.color,
+        emoji: sp.emoji,
+        dmg: sp.dmg,
+        answer: num,
+        progress: 0,
+      });
+      en.pendingHit = true;
+    } else {
+      playSfx("pop", 0.35);
+      btnEl.classList.remove("wobble");
+      void btnEl.offsetWidth;
+      btnEl.classList.add("wobble");
+      en.hintPulse = 1.0;
+    }
+  }
+
+  function finishDefenseStage() {
+    if (!defGame || defGame.finished) return;
+    defGame.finished = true;
+    const st = defGame.stage;
+    const totalBonus = st.rewardPaint;
+    state.paint += totalBonus;
+    state.stats.stagesCleared += 1;
+    if (!state.clearedStages.includes(st.id)) state.clearedStages.push(st.id);
+    saveState();
+    refreshHUD();
+
+    playSfx("fanfare", 0.72);
+    setTimeout(() => speakPraise(false), 550);
+
+    openRewardModal({
+      img: "./assets/kkoryong.png",
+      title: `STAGE ${st.id} 클리어! 🎉`,
+      desc: `마법 물감 🎨 +${totalBonus}개를 모았어요! (현재 물감: ${state.paint}개)\n이제 물감으로 한·베 단어를 색칠해 볼까요?`,
+      buttons: [
+        {
+          label: "🎨 물감으로 색칠하러 가기! (Đi tô màu!)",
+          cls: "candy-btn candy-pink",
+          onClick: () => openColorMenu(),
+        },
+        {
+          label: st.id < DATA.defenseStages.length ? `🛡️ 다음 스테이지 (${st.id + 1})` : "🛡️ 스테이지 목록",
+          cls: "candy-btn candy-green",
+          onClick: () => {
+            if (st.id < DATA.defenseStages.length) {
+              startDefenseStage(DATA.defenseStages[st.id]);
+            } else {
+              openDefenseMenu();
+            }
+          },
+        },
+      ],
+    });
+  }
+
+  function defenseTick(ts) {
+    if (!defGame) return;
+    const dt = Math.min(0.05, (ts - defGame.lastTs) / 1000);
+    defGame.lastTs = ts;
+    defGame.t += dt;
+
+    const canvas = document.getElementById("defenseCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+
+    // 1. Background (Illustrated Storybook Treehouse Forest + Prodigy Screen Shake!)
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    if (defGame.shake > 0) {
+      defGame.shake = Math.max(0, defGame.shake - dt * 3.5);
+      ctx.translate((Math.random() - 0.5) * 14 * defGame.shake, (Math.random() - 0.5) * 10 * defGame.shake);
+    }
+    if (bgImgs.defense && bgImgs.defense.complete && bgImgs.defense.naturalWidth > 0) {
+      ctx.drawImage(bgImgs.defense, 0, 0, W, H);
+    } else {
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#BAE6FD");
+      sky.addColorStop(0.52, "#E0F2FE");
+      sky.addColorStop(0.53, "#BBF7D0");
+      sky.addColorStop(1, "#86EFAC");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Draw unlocked Kkoryong towers right in front of the Storybook Treehouse Fort!
+    const tStep = 74;
+    const tStartY = Math.max(96, 265 - (defGame.towers.length * tStep) / 2);
+    defGame.towers.forEach((tw, idx) => {
+      const im = towerImgs[tw.id];
+      const by = tStartY + idx * tStep + Math.sin(defGame.t * 4 + idx) * 4;
+      // Soft ground shadow
+      ctx.fillStyle = "rgba(0,0,0,0.18)";
+      ctx.beginPath();
+      ctx.ellipse(152, by + 84, 34, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (im && im.complete) {
+        ctx.drawImage(im, 106, by, 92, 92);
+      }
+    });
+
+    // 2. Update & draw enemy
+    const en = defGame.enemy;
+    if (en && en.hp > 0) {
+      en.x -= en.speed * defGame.slowFactor * 95 * dt;
+      en.pulse = Math.sin(defGame.t * 6) * 5;
+      if (en.hintPulse > 0) en.hintPulse = Math.max(0, en.hintPulse - dt * 2.2);
+
+      // Gentle bounce back if enemy reaches castle (never scary loss for 4~7yo!)
+      if (en.x < 195) {
+        playSfx("pop", 0.45);
+        defGame.hearts = Math.max(1, defGame.hearts - 1);
+        en.x = 760;
+        en.hintPulse = 1.0;
+        updateDefenseHud();
+      }
+    }
+
+    if (en) {
+      const ey = en.y + en.pulse;
+      // Shadow
+      ctx.fillStyle = "rgba(0,0,0,0.14)";
+      ctx.beginPath();
+      ctx.ellipse(en.x, ey + 64, 52, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cute bouncy slime body
+      ctx.fillStyle = en.color;
+      ctx.beginPath();
+      ctx.arc(en.x, ey + 18, 48, Math.PI, 0);
+      ctx.lineTo(en.x + 48, ey + 55);
+      ctx.quadraticCurveTo(en.x, ey + 68, en.x - 48, ey + 55);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      // Cute eyes & Boss Crown + Prodigy HP Bar!
+      if (en.isBoss) {
+        ctx.font = "34px 'Segoe UI Emoji', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("👑", en.x, ey - 32);
+      }
+      ctx.fillStyle = "#1E1B4B";
+      ctx.beginPath();
+      ctx.arc(en.x - 16, ey + 18, 6, 0, Math.PI * 2);
+      ctx.arc(en.x + 16, ey + 18, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.arc(en.x - 14, ey + 16, 2.2, 0, Math.PI * 2);
+      ctx.arc(en.x + 18, ey + 16, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp HP Bar under monster
+      const hpRatio = Math.max(0, en.hp / Math.max(1, en.maxHp));
+      ctx.fillStyle = "rgba(15,23,42,0.22)";
+      ctx.beginPath();
+      ctx.roundRect(en.x - 42, ey + 68, 84, 12, 6);
+      ctx.fill();
+      ctx.fillStyle = en.isBoss ? "#A855F7" : "#22C55E";
+      ctx.beginPath();
+      ctx.roundRect(en.x - 42, ey + 68, 84 * hpRatio, 12, 6);
+      ctx.fill();
+
+      // Countable Visual Bubble above slime (Counting OR Visual Addition!)
+      const scaleHint = 1 + en.hintPulse * 0.16;
+      ctx.save();
+      ctx.translate(en.x, ey - 86);
+      ctx.scale(scaleHint, scaleHint);
+
+      const bw = en.mode === "add" ? 210 : Math.max(140, Math.min(240, en.answer * 34 + 34));
+      const bh = en.answer > 5 && en.mode === "count" ? 102 : 76;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 24);
+      ctx.fill();
+      ctx.strokeStyle = en.hintPulse > 0.1 ? "#F97316" : "#38BDF8";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (en.mode === "count") {
+        ctx.font = "30px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+        const topRow = Math.min(5, en.answer);
+        const botRow = Math.max(0, en.answer - 5);
+        const row1 = en.icon.repeat(topRow);
+        if (botRow > 0) {
+          ctx.fillText(row1, 0, -18);
+          ctx.fillText(en.icon.repeat(botRow), 0, 20);
+        } else {
+          ctx.fillText(row1, 0, 2);
+        }
+      } else {
+        ctx.font = "900 32px 'Nunito', 'Malgun Gothic', sans-serif";
+        ctx.fillStyle = "#1E1B4B";
+        ctx.fillText(`${en.a}  +  ${en.b}  =  ?`, 0, -14);
+        ctx.font = "22px 'Segoe UI Emoji', sans-serif";
+        ctx.fillText(`${en.icon.repeat(en.a)} + ${en.icon.repeat(en.b)}`, 0, 20);
+      }
+      ctx.restore();
+    }
+
+    // 3. Bolts
+    for (let i = defGame.bolts.length - 1; i >= 0; i--) {
+      const b = defGame.bolts[i];
+      b.progress += dt * 3.4;
+      const cx = b.x + (b.tx - b.x) * Math.min(1, b.progress);
+      const cy = b.y + (b.ty - b.y) * Math.min(1, b.progress) - Math.sin(Math.min(1, b.progress) * Math.PI) * 70;
+
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.font = "28px 'Segoe UI Emoji', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(b.emoji || "🫧", cx, cy + 1);
+
+      if (b.progress >= 1) {
+        defGame.bolts.splice(i, 1);
+        defGame.shake = 1.0;
+        playSfx("hit", 0.65, 1.05);
+        playSfx("sparkle", 0.62);
+        setTimeout(() => playSfx("coin", 0.5, 1.08), 110);
+        spawnParticles(b.tx, b.ty, b.color, 26);
+
+        const enNow = defGame.enemy;
+        if (enNow && enNow.hp > 1) {
+          // Boss took 1st hit! Refresh math bubble for 2nd decisive hit!
+          enNow.hp -= 1;
+          enNow.pendingHit = false;
+          enNow.x = Math.min(820, enNow.x + 90);
+          const refreshed = makeWaveEnemy(defGame.stage, defGame.waveIdx);
+          enNow.answer = refreshed.answer;
+          enNow.a = refreshed.a;
+          enNow.b = refreshed.b;
+          grantHeroXp(15);
+          defGame.floats.push({ x: b.tx, y: b.ty - 24, text: `💥 -${b.dmg} XP+15`, life: 1.1 });
+          updateDefenseHud();
+        } else {
+          const drop = enNow && enNow.isBoss ? 3 : 1;
+          defGame.earnedPaint += drop;
+          state.paint += drop;
+          grantHeroXp(enNow && enNow.isBoss ? 35 : 20);
+          defGame.floats.push({ x: b.tx, y: b.ty - 22, text: `💥 -${b.dmg}  🎨+${drop}`, life: 1.1 });
+
+          defGame.waveIdx += 1;
+          if (defGame.waveIdx >= defGame.totalWaves) {
+            defGame.enemy = null;
+            updateDefenseHud();
+            setTimeout(finishDefenseStage, 520);
+          } else {
+            defGame.enemy = makeWaveEnemy(defGame.stage, defGame.waveIdx);
+            updateDefenseHud();
+          }
+        }
+        refreshHUD();
+      }
+    }
+
+    // 4. Particles & Floating Paint Text
+    for (let i = defGame.particles.length - 1; i >= 0; i--) {
+      const p = defGame.particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.18;
+      p.life -= dt * 1.6;
+      if (p.life <= 0) {
+        defGame.particles.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    for (let i = defGame.floats.length - 1; i >= 0; i--) {
+      const f = defGame.floats[i];
+      f.y -= 45 * dt;
+      f.life -= dt * 1.1;
+      if (f.life <= 0) {
+        defGame.floats.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = f.life;
+      ctx.font = "900 28px sans-serif";
+      ctx.fillStyle = "#BE185D";
+      ctx.textAlign = "center";
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+    if (!defGame.finished) {
+      defRaf = requestAnimationFrame(defenseTick);
+    }
+  }
+
+  // ==================== COLORING MENU & STUDIO (Coloring = Bilingual Vocabulary + Tower Unlocks!) ====================
+  let currentWord = null;
+  let selectedColor = DATA.colors[0];
+
+  function openColorMenu() {
+    const grid = document.getElementById("coloringWordGrid");
+    grid.innerHTML = "";
+    DATA.coloringWords.forEach((w) => {
+      const isUnlocked = state.unlockedWords.includes(w.id) || w.cost === 0;
+      const isDone = state.completedWords.includes(w.id);
+      const card = document.createElement("button");
+      card.className = `stage-card ${isDone ? "cleared" : ""}`;
+      const visual = w.thumbImg
+        ? `<img src="${w.thumbImg}" alt="${w.ko}" style="width:54px;height:54px;object-fit:contain;" />`
+        : `<div class="stage-emoji">${w.emoji}</div>`;
+      card.innerHTML = `
+        ${visual}
+        <div class="stage-num">${isDone ? "⭐ 완성!" : isUnlocked ? "🎨 열림" : `🔒 물감 ${w.cost}개`}</div>
+        <div class="stage-ko">${w.ko}</div>
+        <div class="stage-vi">${w.vi}</div>
+      `;
+      card.onclick = () => {
+        if (isUnlocked) {
+          playSfx("pop");
+          openColorStudio(w);
+        } else if (state.paint >= w.cost) {
+          state.paint -= w.cost;
+          state.unlockedWords.push(w.id);
+          saveState();
+          refreshHUD();
+          playSfx("sparkle", 0.65);
+          showToast(`🎨 물감 ${w.cost}개로 '${w.ko}' 열었어요!`);
+          openColorStudio(w);
+        } else {
+          playSfx("pop", 0.35);
+          openRewardModal({
+            img: "./assets/kkoryong.png",
+            title: `물감이 ${w.cost - state.paint}개 더 필요해요! 🎨`,
+            desc: "숫자 디펜스를 한 판 놀면 마법 물감을 5개 이상 받을 수 있어요!",
+            buttons: [
+              { label: "🛡️ 숫자 디펜스로 물감 모으기!", cls: "candy-btn candy-green", onClick: () => openDefenseMenu() },
+              { label: "닫기", cls: "back-btn", onClick: null },
+            ],
+          });
+        }
+      };
+      grid.appendChild(card);
+    });
+    showView("viewColorMenu");
+  }
+
+  // ==================== CRAYOLA / PAW PATROL / BLUEY 4-TOOL COLORING STUDIO (STAY-IN-THE-LINES MAGIC!) ====================
+  let colorTool = "fill"; // "fill" | "brush" | "glitter" | "sticker"
+  const COLOR_STICKERS = ["👑", "💖", "⭐", "🌈", "🦋", "🍓", "🎀", "🦕"];
+  let selectedSticker = COLOR_STICKERS[0];
+  let isDrawingStroke = false;
+  let lastDrawPt = null;
+  let maskCanvas = document.createElement("canvas");
+  maskCanvas.width = 500;
+  maskCanvas.height = 480;
+  let maskReady = false;
+  let lineartStrokeCount = 0;
+
+  function buildStayInLinesMask(word) {
+    const mctx = maskCanvas.getContext("2d");
+    mctx.clearRect(0, 0, 500, 480);
+    maskReady = false;
+    if (!word) return;
+    if (word.kind === "lineart" && word.mask) {
+      const im = new Image();
+      im.onload = () => {
+        mctx.clearRect(0, 0, 500, 480);
+        mctx.drawImage(im, 0, 0, 500, 480);
+        maskReady = true;
+      };
+      im.src = word.mask;
+      return;
+    }
+    // Build exact silhouette union mask for SVG zones (so brush & glitter NEVER spill outside the lines!)
+    mctx.fillStyle = "#FFFFFF";
+    (word.zones || []).forEach((z) => {
+      mctx.beginPath();
+      if (z.tag === "path" && z.d) {
+        mctx.fill(new Path2D(z.d));
+      } else if (z.tag === "circle") {
+        mctx.arc(z.cx, z.cy, z.r, 0, Math.PI * 2);
+        mctx.fill();
+      } else if (z.tag === "ellipse") {
+        mctx.ellipse(z.cx, z.cy, z.rx, z.ry, 0, 0, Math.PI * 2);
+        mctx.fill();
+      }
+    });
+    maskReady = true;
+  }
+
+  function applyStayInLinesClip(ctx) {
+    if (!maskReady) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.drawImage(maskCanvas, 0, 0);
+    ctx.restore();
+  }
+
+  function clearColorFxCanvas() {
+    const cv = document.getElementById("colorFxCanvas");
+    if (cv) cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
+    const scv = document.getElementById("colorStickerCanvas");
+    if (scv) scv.getContext("2d").clearRect(0, 0, scv.width, scv.height);
+    lineartStrokeCount = 0;
+  }
+
+  function renderStickerTray() {
+    const tray = document.getElementById("stickerTray");
+    if (!tray) return;
+    tray.innerHTML = "";
+    COLOR_STICKERS.forEach((st) => {
+      const b = document.createElement("button");
+      b.className = `sticker-pick ${selectedSticker === st ? "active" : ""}`;
+      b.textContent = st;
+      b.onclick = () => {
+        selectedSticker = st;
+        playSfx("pop", 0.5, 1.15);
+        renderStickerTray();
+      };
+      tray.appendChild(b);
+    });
+  }
+
+  function setColorTool(tool) {
+    colorTool = tool;
+    document.querySelectorAll("[data-ctool]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-ctool") === tool);
+    });
+    const fxCv = document.getElementById("colorFxCanvas");
+    const stCv = document.getElementById("colorStickerCanvas");
+    const isLineart = Boolean(currentWord && currentWord.kind === "lineart");
+    if (fxCv) fxCv.classList.toggle("drawing-active", tool === "brush" || tool === "glitter" || (tool === "fill" && isLineart));
+    if (stCv) stCv.classList.toggle("drawing-active", tool === "sticker");
+    const palSec = document.getElementById("colorPaletteSection");
+    const stSec = document.getElementById("stickerTraySection");
+    if (palSec) palSec.style.display = tool === "sticker" ? "none" : "block";
+    if (stSec) stSec.style.display = tool === "sticker" ? "block" : "none";
+    if (tool === "sticker") renderStickerTray();
+  }
+
+  function markLineartWordCompleted() {
+    if (!currentWord || currentWord.kind !== "lineart") return;
+    const pct = Math.min(100, Math.round((lineartStrokeCount / 6) * 100));
+    document.getElementById("colorProgressFill").style.width = `${pct}%`;
+    document.getElementById("colorProgressText").textContent = `${pct}% 색칠했어요! (선 밖으로 안 나가요 ✨)`;
+    if (pct >= 100 && !state.completedWords.includes(currentWord.id)) {
+      const prevTowers = getUnlockedTowers().length;
+      state.completedWords.push(currentWord.id);
+      saveState();
+      refreshHUD();
+      const newTowers = getUnlockedTowers();
+      const unlockedNew = newTowers.length > prevTowers ? newTowers[newTowers.length - 1] : null;
+      setTimeout(() => {
+        playSfx("fanfare", 0.72);
+        if (unlockedNew) {
+          setTimeout(() => speakPraise(true), 520);
+          openRewardModal({
+            img: unlockedNew.img,
+            title: `🎉 새 친구 합류: ${unlockedNew.nameKo}!`,
+            desc: `'${currentWord.ko}' 작품 완성!\n${unlockedNew.nameKo}(${unlockedNew.roleKo})가 이제 동화 마을과 디펜스를 함께해요!`,
+            buttons: [
+              { label: `🛡️ ${unlockedNew.nameKo}랑 숫자 숲 가기!`, cls: "candy-btn candy-green", onClick: () => openDefenseMenu() },
+              { label: "🎨 다른 그림 색칠하기", cls: "candy-btn candy-pink", onClick: () => openColorMenu() },
+            ],
+          });
+        } else {
+          setTimeout(() => speakPraise(false), 520);
+          showToast(`⭐ '${currentWord.ko}' 완성! 정말 멋져요!`);
+        }
+      }, 500);
+    }
+  }
+
+  function initColorFxDrawing() {
+    const cv = document.getElementById("colorFxCanvas");
+    const stCv = document.getElementById("colorStickerCanvas");
+    if (!cv || cv.dataset.wired) return;
+    cv.dataset.wired = "1";
+    const ctx = cv.getContext("2d");
+    const sctx = stCv ? stCv.getContext("2d") : null;
+
+    function getPt(el, ev) {
+      const r = el.getBoundingClientRect();
+      return {
+        x: ((ev.clientX - r.left) / r.width) * el.width,
+        y: ((ev.clientY - r.top) / r.height) * el.height,
+      };
+    }
+
+    function paintAt(pt, prev) {
+      if (colorTool === "brush") {
+        ctx.strokeStyle = selectedColor.hex;
+        ctx.lineWidth = 26;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.globalAlpha = 0.92;
+        ctx.beginPath();
+        ctx.moveTo(prev ? prev.x : pt.x, prev ? prev.y : pt.y);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+        ctx.globalAlpha = 1.0;
+        applyStayInLinesClip(ctx);
+      } else if (colorTool === "glitter") {
+        const hues = [selectedColor.hex, "#FDE047", "#FFFFFF", "#F472B6", "#38BDF8"];
+        for (let i = 0; i < 7; i++) {
+          const ox = pt.x + (Math.random() * 38 - 19);
+          const oy = pt.y + (Math.random() * 38 - 19);
+          const r = 3 + Math.random() * 6;
+          ctx.fillStyle = hues[Math.floor(Math.random() * hues.length)];
+          ctx.beginPath();
+          ctx.arc(ox, oy, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (Math.random() < 0.32) {
+          ctx.font = "22px 'Segoe UI Emoji', sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("✨", pt.x + (Math.random() * 20 - 10), pt.y + (Math.random() * 20 - 10));
+        }
+        applyStayInLinesClip(ctx);
+      }
+    }
+
+    cv.addEventListener("pointerdown", (ev) => {
+      const pt = getPt(cv, ev);
+      // Soft magic paint splash fill inside Official Kkoryong lineart!
+      if (colorTool === "fill" && currentWord && currentWord.kind === "lineart") {
+        const grad = ctx.createRadialGradient(pt.x, pt.y, 12, pt.x, pt.y, 130);
+        grad.addColorStop(0, selectedColor.hex);
+        grad.addColorStop(1, selectedColor.hex);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 115, 0, Math.PI * 2);
+        ctx.fill();
+        applyStayInLinesClip(ctx);
+        lineartStrokeCount += 2;
+        playSfx("paint", 0.65, 0.96 + Math.random() * 0.12);
+        speakWord(currentWord.id);
+        markLineartWordCompleted();
+        return;
+      }
+      if (colorTool !== "brush" && colorTool !== "glitter") return;
+      isDrawingStroke = true;
+      lastDrawPt = pt;
+      cv.setPointerCapture(ev.pointerId);
+      paintAt(pt, null);
+      playSfx(colorTool === "glitter" ? "sparkle" : "paint", 0.48, 1.0 + Math.random() * 0.14);
+      if (currentWord && currentWord.kind === "lineart") {
+        lineartStrokeCount += 1;
+        markLineartWordCompleted();
+      }
+    });
+
+    cv.addEventListener("pointermove", (ev) => {
+      if (!isDrawingStroke) return;
+      const pt = getPt(cv, ev);
+      paintAt(pt, lastDrawPt);
+      lastDrawPt = pt;
+    });
+
+    const endDraw = () => {
+      isDrawingStroke = false;
+      lastDrawPt = null;
+    };
+    cv.addEventListener("pointerup", endDraw);
+    cv.addEventListener("pointercancel", endDraw);
+
+    if (stCv && sctx) {
+      stCv.addEventListener("pointerdown", (ev) => {
+        if (colorTool !== "sticker") return;
+        const pt = getPt(stCv, ev);
+        sctx.font = "56px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+        sctx.textAlign = "center";
+        sctx.textBaseline = "middle";
+        sctx.fillText(selectedSticker, pt.x, pt.y);
+        playSfx("sparkle", 0.62, 1.08);
+        if (currentWord) speakWord(currentWord.id);
+      });
+    }
+  }
+
+  function saveColoringArtworkPng() {
+    if (!currentWord) return;
+    const fxCv = document.getElementById("colorFxCanvas");
+    const stCv = document.getElementById("colorStickerCanvas");
+    const out = document.createElement("canvas");
+    out.width = 500;
+    out.height = 480;
+    const octx = out.getContext("2d");
+    octx.fillStyle = "#FFFCF5";
+    octx.fillRect(0, 0, 500, 480);
+
+    function finishExport() {
+      if (stCv) octx.drawImage(stCv, 0, 0, 500, 480);
+      const a = document.createElement("a");
+      a.download = `kkoryong_${currentWord.id}.png`;
+      a.href = out.toDataURL("image/png");
+      a.click();
+      playSfx("chime", 0.6);
+      showToast(`📸 '${currentWord.ko}' 작품이 저장되었어요!`);
+    }
+
+    if (currentWord.kind === "lineart") {
+      if (fxCv) octx.drawImage(fxCv, 0, 0, 500, 480);
+      const lineImg = new Image();
+      lineImg.onload = () => {
+        octx.drawImage(lineImg, 0, 0, 500, 480);
+        finishExport();
+      };
+      lineImg.src = currentWord.lineart;
+      return;
+    }
+
+    const svgEl = document.querySelector("#svgStage svg");
+    if (!svgEl) return;
+    const xml = new XMLSerializer().serializeToString(svgEl);
+    const img = new Image();
+    img.onload = () => {
+      octx.drawImage(img, 0, 0, 500, 480);
+      if (fxCv) octx.drawImage(fxCv, 0, 0, 500, 480);
+      finishExport();
+    };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+  }
+
+  function openColorStudio(word) {
+    currentWord = word;
+    showView("viewColorPlay");
+    document.getElementById("colorWordKo").textContent = `${word.emoji} ${word.ko}`;
+    document.getElementById("colorWordVi").textContent = word.vi;
+    document.getElementById("btnToggleHint").textContent =
+      state.showNumberHints ? "🔢 숫자 힌트 ON" : "🔢 숫자 힌트 OFF";
+
+    clearColorFxCanvas();
+    initColorFxDrawing();
+    buildStayInLinesMask(word);
+
+    const lineTop = document.getElementById("colorLineartTop");
+    const svgStage = document.getElementById("svgStage");
+    if (word.kind === "lineart") {
+      svgStage.innerHTML = `<svg viewBox="0 0 500 480"><rect width="500" height="480" fill="#FFFCF5"/></svg>`;
+      if (lineTop) {
+        lineTop.src = word.lineart;
+        lineTop.style.display = "block";
+      }
+      document.getElementById("colorProgressFill").style.width = "0%";
+      document.getElementById("colorProgressText").textContent = "선 밖으로 안 나가는 마법 색칠! 자유롭게 칠해보세요 ✨";
+      setColorTool("brush");
+    } else {
+      if (lineTop) lineTop.style.display = "none";
+      setColorTool("fill");
+      renderColorSvg();
+    }
+    renderColorSwatches();
+    speakWord(word.id);
+  }
+
+  function renderColorSwatches() {
+    const grid = document.getElementById("colorSwatchGrid");
+    grid.innerHTML = "";
+    DATA.colors.forEach((c, cIdx) => {
+      const btn = document.createElement("button");
+      btn.className = `swatch-btn ${selectedColor.id === c.id ? "selected" : ""}`;
+      btn.style.background = c.hex;
+      btn.innerHTML = `<span class="swatch-label">${c.ko}</span>`;
+      btn.onclick = () => {
+        selectedColor = c;
+        // Musical ascending xylophone pitch across the 12 crayon colors!
+        playSfx("pop", 0.55, 0.84 + cIdx * 0.045);
+        renderColorSwatches();
+      };
+      grid.appendChild(btn);
+    });
+  }
+
+  function renderColorSvg() {
+    const stage = document.getElementById("svgStage");
+    const saved = (state.savedColors[currentWord.id] = state.savedColors[currentWord.id] || {});
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 500 480");
+
+    currentWord.zones.forEach((z) => {
+      const el = document.createElementNS(ns, z.tag);
+      el.setAttribute("class", "color-zone");
+      if (z.tag === "path") el.setAttribute("d", z.d);
+      if (z.tag === "circle") {
+        el.setAttribute("cx", z.cx);
+        el.setAttribute("cy", z.cy);
+        el.setAttribute("r", z.r);
+      }
+      if (z.tag === "ellipse") {
+        el.setAttribute("cx", z.cx);
+        el.setAttribute("cy", z.cy);
+        el.setAttribute("rx", z.rx);
+        el.setAttribute("ry", z.ry);
+      }
+      el.setAttribute("fill", saved[z.id] || "#FFFFFF");
+      el.onclick = () => onFillZone(z, el);
+      svg.appendChild(el);
+
+      if (state.showNumberHints && !saved[z.id]) {
+        const txt = document.createElementNS(ns, "text");
+        txt.setAttribute("x", z.cx);
+        txt.setAttribute("y", z.cy);
+        txt.setAttribute("class", "hint-num");
+        txt.textContent = String(z.hint);
+        svg.appendChild(txt);
+      }
+    });
+
+    stage.innerHTML = "";
+    stage.appendChild(svg);
+    updateColorProgress();
+  }
+
+  function updateColorProgress() {
+    const saved = state.savedColors[currentWord.id] || {};
+    const total = currentWord.zones.length;
+    const filled = currentWord.zones.filter((z) => Boolean(saved[z.id])).length;
+    const pct = Math.round((filled / total) * 100);
+    document.getElementById("colorProgressFill").style.width = `${pct}%`;
+    document.getElementById("colorProgressText").textContent = `${filled} / ${total} 칠했어요! (${pct}%)`;
+  }
+
+  function onFillZone(zone, svgEl) {
+    const saved = (state.savedColors[currentWord.id] = state.savedColors[currentWord.id] || {});
+    const wasAllDone = state.completedWords.includes(currentWord.id);
+    const prevTowers = getUnlockedTowers().length;
+
+    saved[zone.id] = selectedColor.hex;
+    saveState();
+    playSfx("paint", 0.68, 0.94 + Math.random() * 0.14);
+    speakWord(currentWord.id);
+    renderColorSvg();
+
+    const allFilled = currentWord.zones.every((z) => Boolean(saved[z.id]));
+    if (allFilled && !wasAllDone) {
+      state.completedWords.push(currentWord.id);
+      saveState();
+      refreshHUD();
+
+      const newTowers = getUnlockedTowers();
+      const unlockedNew = newTowers.length > prevTowers ? newTowers[newTowers.length - 1] : null;
+
+      setTimeout(() => {
+        playSfx("fanfare", 0.72);
+        if (unlockedNew) {
+          setTimeout(() => speakPraise(true), 520);
+          openRewardModal({
+            img: unlockedNew.img,
+            title: `🎉 새 친구 합류: ${unlockedNew.nameKo}!`,
+            desc: `'${currentWord.ko} (${currentWord.vi})' 색칠 완성!\n${unlockedNew.nameKo}(${unlockedNew.roleKo})가 이제 디펜스를 도와줘요!`,
+            buttons: [
+              { label: `🛡️ ${unlockedNew.nameKo}랑 디펜스 가기!`, cls: "candy-btn candy-green", onClick: () => openDefenseMenu() },
+              { label: "🎨 다른 그림 색칠하기", cls: "candy-btn candy-pink", onClick: () => openColorMenu() },
+            ],
+          });
+        } else {
+          speakPraise(false);
+          const nextTower = DATA.towers.find((t) => state.completedWords.length < t.unlockAtColored);
+          const remainTxt = nextTower
+            ? `\n앞으로 ${nextTower.unlockAtColored - state.completedWords.length}개 더 색칠하면 '${nextTower.nameKo}'가 합류해요!`
+            : "\n꼬룡이 4형제가 모두 모였어요! 최고예요!";
+          openRewardModal({
+            img: "./assets/ttungryong.png",
+            title: `${currentWord.emoji} ${currentWord.ko} · ${currentWord.vi} 완성!`,
+            desc: `정말 멋지게 칠했어요!${remainTxt}`,
+            buttons: [
+              { label: "🎨 다음 단어 색칠하기", cls: "candy-btn candy-pink", onClick: () => openColorMenu() },
+              { label: "🛡️ 숫자 디펜스로 물감 모으기", cls: "candy-btn candy-green", onClick: () => openDefenseMenu() },
+            ],
+          });
+        }
+      }, 650);
+    }
+  }
+
+  // ==================== COPPA-SAFE PARENT GATE ====================
+  let parentAns = 22;
+
+  function openParentGate() {
+    const a = 11 + Math.floor(Math.random() * 9);
+    const b = 6 + Math.floor(Math.random() * 9);
+    parentAns = a + b;
+    document.getElementById("parentMathQuestion").textContent = `어른 확인 문제: ${a} + ${b} = ?`;
+    document.getElementById("parentMathInput").value = "";
+    document.getElementById("parentGateChallenge").style.display = "block";
+    document.getElementById("parentDashboard").style.display = "none";
+    document.getElementById("parentModal").classList.add("open");
+  }
+
+  function renderParentDashboard() {
+    const g = document.getElementById("parentStatsGrid");
+    g.innerHTML = `
+      <div class="pstat"><div class="pstat-k">맞춘 숫자 문제</div><div class="pstat-v">${state.stats.numbersAnswered}회</div></div>
+      <div class="pstat"><div class="pstat-k">들은 한·베 단어</div><div class="pstat-v">${state.stats.wordsHeard}회</div></div>
+      <div class="pstat"><div class="pstat-k">클리어한 디펜스</div><div class="pstat-v">${state.clearedStages.length} / ${DATA.defenseStages.length}</div></div>
+      <div class="pstat"><div class="pstat-k">완성한 색칠 단어</div><div class="pstat-v">${state.completedWords.length} / ${DATA.coloringWords.length}</div></div>
+    `;
+  }
+
+  // ==================== FAIRYTALE VILLAGE OPEN-WORLD MAP (Kid-Safe Storybook GTA!) ====================
+  let worldRaf = null;
+  const keysHeld = new Set();
+  const worldState = {
+    x: 260,
+    y: 340,
+    tx: 260,
+    ty: 340,
+    targetLoc: null,
+    nearbyLoc: DATA.mapLocations[0],
+    trail: [], // position history so unlocked buddies walk behind Kkoryong!
+    t: 0,
+    lastTs: performance.now(),
+    ripples: [],
+    stepTimer: 0,
+    stepAlt: 0,
+    puffs: [],
+    // Toca Boca / Sago Mini Living World Toys!
+    speechText: "",
+    speechTimer: 0,
+    jumpingFish: [],
+    rainDrops: [],
+    treeShakes: {},
+    hiddenStars: [
+      { x: 345, y: 295, active: true, respawn: 0 },
+      { x: 690, y: 235, active: true, respawn: 0 },
+      { x: 350, y: 112, active: true, respawn: 0 },
+    ],
+  };
+
+  function stopWorldMapLoop() {
+    if (worldRaf) cancelAnimationFrame(worldRaf);
+    worldRaf = null;
+  }
+
+  function startWorldMapLoop() {
+    stopWorldMapLoop();
+    worldState.lastTs = performance.now();
+    worldRaf = requestAnimationFrame(worldMapTick);
+  }
+
+  function isCastleUnlocked() {
+    return state.clearedStages.length >= 3 && state.completedWords.length >= 3;
+  }
+
+  function enterLocation(loc) {
+    if (!loc) return;
+    playSfx("door", 0.68);
+    if (loc.action === "defense") {
+      openDefenseMenu();
+    } else if (loc.action === "coloring") {
+      openColorMenu();
+    } else if (loc.action === "bubble") {
+      startBubbleGame();
+    } else if (loc.action === "memory") {
+      openMemoryGame(4);
+    } else if (loc.action === "shop") {
+      openShop();
+    } else if (loc.action === "house") {
+      openHouse();
+    } else if (loc.action === "castle") {
+      openCastle();
+    }
+  }
+
+  function openHouse() {
+    const friends = getUnlockedTowers();
+    playSfx("giggle", 0.55);
+    openRewardModal({
+      img: "./assets/kkoryong.png",
+      title: "🏠 꼬룡이네 우리 집 · Nhà Của Bé",
+      desc: `지금 함께 사는 친구: ${friends.map((f) => f.nameKo).join(", ")} (${friends.length}/4명)\n보유 물감: 🎨 ${state.paint}개 · 마을 장식: ${state.ownedDecos.length}/${DATA.shopItems.length}개\n오늘도 동화 마을에서 신나게 놀아 볼까요?`,
+      buttons: [
+        { label: "🌳 숫자 숲으로 출발! (Đi Rừng Số Đếm)", cls: "candy-btn candy-green", onClick: () => openDefenseMenu() },
+        { label: "🎨 색칠 공방으로 출발! (Đi Xưởng Tô Màu)", cls: "candy-btn candy-pink", onClick: () => openColorMenu() },
+        { label: "🗺️ 마을 계속 구경하기", cls: "back-btn", onClick: null },
+      ],
+    });
+  }
+
+  function openShop() {
+    const grid = document.getElementById("shopGrid");
+    grid.innerHTML = "";
+    DATA.shopItems.forEach((it) => {
+      const owned = state.ownedDecos.includes(it.id);
+      const card = document.createElement("button");
+      card.className = `stage-card ${owned ? "cleared" : ""}`;
+      card.innerHTML = `
+        <div class="stage-emoji">${it.emoji}</div>
+        <div class="stage-num">${owned ? "✅ 마을에 설치됨!" : `🎨 물감 ${it.cost}개`}</div>
+        <div class="stage-ko">${it.ko}</div>
+        <div class="stage-vi">${it.vi}</div>
+      `;
+      card.onclick = () => {
+        if (owned) {
+          playSfx("sparkle", 0.45);
+          showToast(`✨ '${it.ko}'가 동화 마을 지도에 반짝이고 있어요!`);
+          return;
+        }
+        if (state.paint >= it.cost) {
+          state.paint -= it.cost;
+          state.ownedDecos.push(it.id);
+          saveState();
+          refreshHUD();
+          playSfx("chime", 0.65);
+          speakPraise(false);
+          showToast(`🎉 '${it.ko}' 구매 완료! 마을 지도에 바로 놓였어요!`);
+          openShop();
+        } else {
+          playSfx("pop", 0.35);
+          openRewardModal({
+            img: "./assets/kkoryong.png",
+            title: `물감이 ${it.cost - state.paint}개 더 필요해요! 🎨`,
+            desc: "숫자 숲에서 디펜스 한 판만 놀면 물감을 금방 모을 수 있어요!",
+            buttons: [
+              { label: "🌳 숫자 숲 가기!", cls: "candy-btn candy-green", onClick: () => openDefenseMenu() },
+              { label: "닫기", cls: "back-btn", onClick: null },
+            ],
+          });
+        }
+      };
+      grid.appendChild(card);
+    });
+    showView("viewShop");
+  }
+
+  function openCastle() {
+    const defDone = state.clearedStages.length;
+    const colDone = state.completedWords.length;
+    if (!isCastleUnlocked()) {
+      playSfx("pop", 0.45);
+      openRewardModal({
+        img: "./assets/gwiryeong.png",
+        title: "🏰 반짝 보물성 · Lâu Đài Kho Báu",
+        desc: `보물성 문을 열려면 열쇠가 필요해요!\n🛡️ 숫자 숲 클리어: ${Math.min(defDone, 3)} / 3\n🎨 색칠 공방 완성: ${Math.min(colDone, 3)} / 3\n조금만 더 놀면 신비한 보물성이 열려요!`,
+        buttons: [
+          { label: "🌳 숫자 숲으로 가기!", cls: "candy-btn candy-green", onClick: () => openDefenseMenu() },
+          { label: "🎨 색칠 공방으로 가기!", cls: "candy-btn candy-pink", onClick: () => openColorMenu() },
+          { label: "🗺️ 마을로 돌아가기", cls: "back-btn", onClick: null },
+        ],
+      });
+      return;
+    }
+    playSfx("chime", 0.75);
+    speakPraise(true);
+    openRewardModal({
+      img: "./assets/naryong.png",
+      title: "👑 축하해요! 보물성 대모험 성공! 🎉",
+      desc: "World 1 동화 마을의 꼬룡이 챔피언이에요!\n보너스 마법 물감 🎨 +10개를 드려요!\n(World 2 바다 마을 · 영어 모험도 곧 열려요!)",
+      buttons: [
+        {
+          label: "🎁 보물 물감 +10 받고 상점 가기!",
+          cls: "candy-btn candy-pink",
+          onClick: () => {
+            state.paint += 10;
+            saveState();
+            refreshHUD();
+            openShop();
+          },
+        },
+        { label: "🗺️ 마을에서 계속 놀기", cls: "candy-btn candy-green", onClick: null },
+      ],
+    });
+  }
+
+  function walkToLocation(loc, autoEnter = true) {
+    worldState.tx = loc.x;
+    worldState.ty = loc.y + 38;
+    worldState.targetLoc = autoEnter ? loc : null;
+    worldState.ripples.push({ x: loc.x, y: loc.y + 20, r: 10, life: 1.0 });
+    playSfx("pop", 0.35);
+  }
+
+  function renderMapShortcuts() {
+    const wrap = document.getElementById("mapShortcuts");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    DATA.mapLocations.forEach((loc) => {
+      const isNear = worldState.nearbyLoc && worldState.nearbyLoc.id === loc.id;
+      const btn = document.createElement("button");
+      btn.className = `loc-chip ${isNear ? "near" : ""}`;
+      btn.textContent = `${loc.emoji} ${loc.ko}`;
+      btn.onclick = () => walkToLocation(loc, true);
+      wrap.appendChild(btn);
+    });
+    const enterBtn = document.getElementById("btnEnterNearby");
+    if (enterBtn && worldState.nearbyLoc) {
+      enterBtn.textContent = `🚪 ${worldState.nearbyLoc.emoji} ${worldState.nearbyLoc.ko} 들어가기!`;
+    }
+  }
+
+  function drawStorybookBuilding(ctx, loc, t, isNear) {
+    const bx = loc.x;
+    const by = loc.y;
+    const bob = isNear ? Math.sin(t * 6) * 4 : 0;
+
+    ctx.save();
+    ctx.translate(bx, by + bob);
+
+    // Warm glow halo if Kkoryong is nearby
+    if (isNear) {
+      ctx.fillStyle = "rgba(253, 224, 71, 0.42)";
+      ctx.beginPath();
+      ctx.ellipse(0, 32, 66, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Soft ground shadow
+    ctx.fillStyle = "rgba(24, 20, 52, 0.22)";
+    ctx.beginPath();
+    ctx.ellipse(0, 32, 52, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Render dedicated transparent Storybook Building sprite!
+    const locked = loc.id === "castle" && !isCastleUnlocked();
+    const bImg = bldgImgs[loc.id];
+    ctx.globalAlpha = locked ? 0.72 : 1.0;
+    if (bImg && bImg.complete && bImg.naturalWidth > 0) {
+      const sz = isNear ? 124 : 114;
+      const ratio = bImg.naturalWidth / Math.max(1, bImg.naturalHeight);
+      const dw = ratio >= 1 ? sz : sz * ratio;
+      const dh = ratio >= 1 ? sz / ratio : sz;
+      ctx.drawImage(bImg, -dw / 2, 34 - dh, dw, dh);
+    } else {
+      ctx.font = "48px 'Segoe UI Emoji', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(loc.emoji, 0, -4);
+    }
+    ctx.globalAlpha = 1.0;
+
+    if (locked) {
+      ctx.font = "24px 'Segoe UI Emoji', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🔒", 36, -34);
+    }
+
+    // Crisp Bilingual Signpost Pill right beneath the building
+    ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+    ctx.beginPath();
+    ctx.roundRect(-68, 36, 136, 38, 16);
+    ctx.fill();
+    ctx.strokeStyle = loc.color;
+    ctx.lineWidth = isNear ? 4 : 3;
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#1E1B4B";
+    ctx.font = "900 13.5px 'Nunito', 'Malgun Gothic', sans-serif";
+    ctx.fillText(loc.ko, 0, 49);
+    ctx.fillStyle = "#64608A";
+    ctx.font = "800 10.5px 'Nunito', sans-serif";
+    ctx.fillText(loc.vi, 0, 64);
+
+    ctx.restore();
+  }
+
+  function worldMapTick(ts) {
+    const dt = Math.min(0.05, (ts - worldState.lastTs) / 1000);
+    worldState.lastTs = ts;
+    worldState.t += dt;
+
+    const canvas = document.getElementById("worldMapCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+
+    // 1. Movement (Keyboard OR Tap-to-Walk)
+    let vx = 0;
+    let vy = 0;
+    if (keysHeld.has("ArrowLeft") || keysHeld.has("KeyA")) vx -= 1;
+    if (keysHeld.has("ArrowRight") || keysHeld.has("KeyD")) vx += 1;
+    if (keysHeld.has("ArrowUp") || keysHeld.has("KeyW")) vy -= 1;
+    if (keysHeld.has("ArrowDown") || keysHeld.has("KeyS")) vy += 1;
+
+    let moving = false;
+    const speed = 260;
+    if (vx !== 0 || vy !== 0) {
+      const len = Math.hypot(vx, vy);
+      worldState.x = Math.max(48, Math.min(W - 48, worldState.x + (vx / len) * speed * dt));
+      worldState.y = Math.max(58, Math.min(H - 54, worldState.y + (vy / len) * speed * dt));
+      worldState.tx = worldState.x;
+      worldState.ty = worldState.y;
+      worldState.targetLoc = null;
+      moving = true;
+    } else {
+      const dx = worldState.tx - worldState.x;
+      const dy = worldState.ty - worldState.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 6) {
+        const step = Math.min(dist, speed * dt);
+        worldState.x += (dx / dist) * step;
+        worldState.y += (dy / dist) * step;
+        moving = true;
+      } else if (worldState.targetLoc) {
+        const arrived = worldState.targetLoc;
+        worldState.targetLoc = null;
+        enterLocation(arrived);
+        return;
+      }
+    }
+
+    if (moving || worldState.trail.length === 0) {
+      worldState.trail.unshift({ x: worldState.x, y: worldState.y });
+      if (worldState.trail.length > 90) worldState.trail.pop();
+    }
+
+    // Playful footstep SFX (grass pop vs wooden bridge xylophone knock!) + cute walking puffs
+    if (moving) {
+      worldState.stepTimer -= dt;
+      if (worldState.stepTimer <= 0) {
+        worldState.stepTimer = 0.21;
+        worldState.stepAlt = (worldState.stepAlt + 1) % 2;
+        const onBridge = worldState.x >= 592 && worldState.x <= 684;
+        if (onBridge) {
+          playSfx("bridge", 0.95, worldState.stepAlt === 0 ? 0.96 : 1.12);
+        } else {
+          playSfx("step", 0.90, (worldState.stepAlt === 0 ? 0.94 : 1.08) + Math.random() * 0.06);
+        }
+        worldState.puffs.push({
+          x: worldState.x + (Math.random() * 14 - 7),
+          y: worldState.y + 22,
+          r: 6,
+          life: 1.0,
+          color: onBridge ? "#FDE68A" : "#FFFFFF",
+        });
+      }
+    } else {
+      worldState.stepTimer = 0.04;
+    }
+
+    // Nearest building check
+    let nearest = DATA.mapLocations[0];
+    let bestD = Infinity;
+    DATA.mapLocations.forEach((loc) => {
+      const d = Math.hypot(worldState.x - loc.x, worldState.y - (loc.y + 18));
+      if (d < bestD) {
+        bestD = d;
+        nearest = loc;
+      }
+    });
+    if (!worldState.nearbyLoc || worldState.nearbyLoc.id !== nearest.id) {
+      worldState.nearbyLoc = nearest;
+      renderMapShortcuts();
+    }
+
+    // 2. Draw Illustrated Storybook Fairytale Village Map (Toca/Sago Day · Sunset · Starry Night!)
+    const sky = state.skyMode || "day";
+    if (bgImgs.village && bgImgs.village.complete && bgImgs.village.naturalWidth > 0) {
+      ctx.drawImage(bgImgs.village, 0, 0, W, H);
+      if (sky === "sunset") {
+        ctx.fillStyle = "rgba(251, 146, 60, 0.24)";
+        ctx.fillRect(0, 0, W, H);
+      } else if (sky === "night") {
+        ctx.fillStyle = "rgba(24, 22, 74, 0.56)";
+        ctx.fillRect(0, 0, W, H);
+      }
+    } else {
+      ctx.fillStyle = "#BBF7D0";
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Glowing fireflies & twinkling stars at night!
+    if (sky === "night") {
+      for (let fi = 0; fi < 22; fi++) {
+        const fx = ((fi * 73 + worldState.t * 14) % (W - 40)) + 20;
+        const fy = ((fi * 47 + Math.sin(worldState.t * 2 + fi) * 18) % (H - 40)) + 20;
+        const glow = 0.45 + 0.5 * Math.sin(worldState.t * 4 + fi);
+        ctx.fillStyle = `rgba(253, 224, 71, ${glow})`;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Collectible hidden exploration stars (walk into them for 🎨 +1!)
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    worldState.hiddenStars.forEach((st, si) => {
+      if (!st.active) {
+        st.respawn -= dt;
+        if (st.respawn <= 0) st.active = true;
+        return;
+      }
+      const distStar = Math.hypot(worldState.x - st.x, worldState.y - st.y);
+      if (distStar < 44) {
+        st.active = false;
+        st.respawn = 18.0;
+        state.paint += 1;
+        saveState();
+        refreshHUD();
+        playSfx("coin", 0.6, 1.15);
+        playSfx("sparkle", 0.55);
+        showToast("⭐ 숨은 별 발견! 물감 🎨 +1!");
+        return;
+      }
+      const bobS = Math.sin(worldState.t * 4.5 + si) * 5;
+      ctx.fillStyle = "rgba(250, 204, 21, 0.38)";
+      ctx.beginPath();
+      ctx.arc(st.x, st.y + bobS, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "28px 'Segoe UI Emoji', sans-serif";
+      ctx.fillText("⭐", st.x, st.y + bobS);
+    });
+
+    // Jumping river fish (triggered by tapping the sparkling brook!)
+    for (let i = worldState.jumpingFish.length - 1; i >= 0; i--) {
+      const jf = worldState.jumpingFish[i];
+      jf.p += dt * 1.6;
+      if (jf.p >= 1) {
+        worldState.jumpingFish.splice(i, 1);
+        continue;
+      }
+      const fx = jf.x + jf.p * 42 - 21;
+      const fy = jf.y - Math.sin(jf.p * Math.PI) * 75;
+      ctx.font = "34px 'Segoe UI Emoji', sans-serif";
+      ctx.fillText("🐟", fx, fy);
+    }
+
+    // Rainbow rain from tapped clouds!
+    for (let i = worldState.rainDrops.length - 1; i >= 0; i--) {
+      const rd = worldState.rainDrops[i];
+      rd.y += 140 * dt;
+      rd.life -= dt * 1.4;
+      if (rd.life <= 0) {
+        worldState.rainDrops.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = rd.life;
+      ctx.fillStyle = rd.color;
+      ctx.beginPath();
+      ctx.arc(rd.x, rd.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // Purchased Shop Decorations appear LIVE on the Fairytale Village Map!!
+    DATA.shopItems.forEach((it, i) => {
+      if (!state.ownedDecos.includes(it.id)) return;
+      const dy = Math.sin(worldState.t * 3 + i) * 4;
+      ctx.font = "40px 'Segoe UI Emoji', sans-serif";
+      ctx.fillText(it.emoji, it.mx, it.my + dy);
+    });
+
+    // 3. Draw 5 Fairytale Landmarks
+    DATA.mapLocations.forEach((loc) => {
+      drawStorybookBuilding(ctx, loc, worldState.t, worldState.nearbyLoc && worldState.nearbyLoc.id === loc.id);
+    });
+
+    // Tap ripples & walking dust puffs
+    for (let i = worldState.puffs.length - 1; i >= 0; i--) {
+      const pf = worldState.puffs[i];
+      pf.y -= 14 * dt;
+      pf.r += 10 * dt;
+      pf.life -= dt * 2.2;
+      if (pf.life <= 0) {
+        worldState.puffs.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = pf.life * 0.65;
+      ctx.fillStyle = pf.color;
+      ctx.beginPath();
+      ctx.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    for (let i = worldState.ripples.length - 1; i >= 0; i--) {
+      const rp = worldState.ripples[i];
+      rp.r += 75 * dt;
+      rp.life -= dt * 1.8;
+      if (rp.life <= 0) {
+        worldState.ripples.splice(i, 1);
+        continue;
+      }
+      ctx.strokeStyle = `rgba(249, 115, 22, ${rp.life})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 4. Draw Kkoryong + Unlocked Buddies walking in a cute conga line!
+    const squad = getUnlockedTowers();
+    for (let idx = squad.length - 1; idx >= 0; idx--) {
+      const tw = squad[idx];
+      const pt = worldState.trail[Math.min(worldState.trail.length - 1, idx * 14)] || { x: worldState.x, y: worldState.y };
+      const hop = moving ? Math.abs(Math.sin(worldState.t * 14 - idx)) * 9 : Math.sin(worldState.t * 3.5 + idx) * 2.5;
+      const sz = idx === 0 ? 74 : 58;
+      // Ground shadow
+      ctx.fillStyle = "rgba(0,0,0,0.18)";
+      ctx.beginPath();
+      ctx.ellipse(pt.x, pt.y + sz * 0.36, sz * 0.34, sz * 0.12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const im = towerImgs[tw.id];
+      if (im && im.complete) {
+        ctx.drawImage(im, pt.x - sz / 2, pt.y - sz * 0.62 - hop, sz, sz);
+      }
+    }
+
+    // Cute Kkoryong bilingual speech bubble when tapped (Toca/Sago toy feel!)
+    if (worldState.speechTimer > 0 && worldState.speechText) {
+      worldState.speechTimer = Math.max(0, worldState.speechTimer - dt);
+      const sx = Math.max(110, Math.min(W - 110, worldState.x));
+      const sy = Math.max(46, worldState.y - 72);
+      ctx.fillStyle = "rgba(255,255,255,0.96)";
+      ctx.beginPath();
+      ctx.roundRect(sx - 96, sy - 20, 192, 38, 18);
+      ctx.fill();
+      ctx.strokeStyle = "#FB923C";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = "#1E1B4B";
+      ctx.font = "900 14px 'Nunito', 'Malgun Gothic', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(worldState.speechText, sx, sy);
+    }
+
+    // Drifting clouds on top
+    ctx.fillStyle = "rgba(255,255,255,0.68)";
+    [160, 560].forEach((cx, i) => {
+      const ox = ((cx + worldState.t * (12 + i * 5)) % (W + 140)) - 70;
+      ctx.beginPath();
+      ctx.arc(ox, 34 + i * 14, 18, 0, Math.PI * 2);
+      ctx.arc(ox + 20, 30 + i * 14, 22, 0, Math.PI * 2);
+      ctx.arc(ox + 40, 34 + i * 14, 16, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    worldRaf = requestAnimationFrame(worldMapTick);
+  }
+
+  // Canvas tap-to-walk / tap-building handler
+  const mapCanvas = document.getElementById("worldMapCanvas");
+  if (mapCanvas) {
+    mapCanvas.addEventListener("pointerdown", (ev) => {
+      const rect = mapCanvas.getBoundingClientRect();
+      const x = ((ev.clientX - rect.left) / rect.width) * mapCanvas.width;
+      const y = ((ev.clientY - rect.top) / rect.height) * mapCanvas.height;
+
+      // 1. Tap Kkoryong -> bilingual speech bubble + giggle!
+      if (Math.hypot(x - worldState.x, y - (worldState.y - 16)) <= 46) {
+        const lines = ["안녕! Xin chào! 🦕", "같이 놀자! Chơi nào! ✨", "도넛 맛있어! 🍩", "물감 모으자! 🎨"];
+        worldState.speechText = lines[Math.floor(Math.random() * lines.length)];
+        worldState.speechTimer = 2.6;
+        playSfx("giggle", 0.6);
+        return;
+      }
+
+      // 2. Tap any living tree -> shakes & drops sparkles!
+      const trees = [[72, 110], [885, 240], [880, 425], [385, 90], [90, 445]];
+      const hitTree = trees.findIndex(([tx, ty]) => Math.hypot(x - tx, y - ty) <= 36);
+      if (hitTree >= 0) {
+        worldState.treeShakes[hitTree] = 1.0;
+        playSfx("sparkle", 0.52, 1.15);
+        worldState.ripples.push({ x: trees[hitTree][0], y: trees[hitTree][1], r: 8, life: 1.0 });
+        return;
+      }
+
+      // 3. Tap top sky clouds -> rainbow raindrops!
+      if (y < 68) {
+        const cols = ["#EF4444", "#FACC15", "#22C55E", "#38BDF8", "#A855F7"];
+        for (let ri = 0; ri < 12; ri++) {
+          worldState.rainDrops.push({ x: x + (Math.random() * 80 - 40), y: y + Math.random() * 16, color: cols[ri % cols.length], life: 1.0 });
+        }
+        playSfx("chime", 0.5, 1.15);
+        return;
+      }
+
+      // 4. Tap the sparkling river -> jumping fish splash!
+      if (x >= 605 && x <= 670 && !(y >= 118 && y <= 178) && !(y >= 336 && y <= 394)) {
+        worldState.jumpingFish.push({ x, y, p: 0 });
+        playSfx("bubble", 0.65, 1.05);
+        return;
+      }
+
+      // 5. Did the child tap directly on one of the 6 buildings?
+      const hitLoc = DATA.mapLocations.find((loc) => Math.hypot(x - loc.x, y - (loc.y + 10)) <= 68);
+      if (hitLoc) {
+        walkToLocation(hitLoc, true);
+      } else {
+        worldState.tx = Math.max(48, Math.min(mapCanvas.width - 48, x));
+        worldState.ty = Math.max(58, Math.min(mapCanvas.height - 54, y));
+        worldState.targetLoc = null;
+        worldState.ripples.push({ x, y, r: 8, life: 1.0 });
+        playSfx("pop", 0.25);
+      }
+    });
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) {
+      if (document.getElementById("viewHome").classList.contains("active")) {
+        e.preventDefault();
+        keysHeld.add(e.code);
+      }
+    } else if (e.code === "Enter" || e.code === "Space") {
+      if (document.getElementById("viewHome").classList.contains("active") && worldState.nearbyLoc) {
+        e.preventDefault();
+        enterLocation(worldState.nearbyLoc);
+      }
+    }
+  });
+  window.addEventListener("keyup", (e) => keysHeld.delete(e.code));
+
+  // ==================== MINI-GAME 3: BUBBLE POP LISTENING GAME (방울 연못 · 한·베 단어 팡팡!) ====================
+  let bubbleRaf = null;
+  let bubbleGame = null;
+
+  function stopBubbleLoop() {
+    if (bubbleRaf) cancelAnimationFrame(bubbleRaf);
+    bubbleRaf = null;
+  }
+
+  function pickBubbleRound() {
+    const pool = [...DATA.coloringWords].sort(() => Math.random() - 0.5);
+    const target = pool[0];
+    const distractors = pool.slice(1, 5);
+    const choices = [target, ...distractors].sort(() => Math.random() - 0.5);
+
+    bubbleGame.target = target;
+    document.getElementById("bubbleTargetLabel").textContent = `${target.ko} · ${target.vi}`;
+
+    // Spawn 5 giant floating iridescent bubbles spaced nicely across canvas
+    const xs = [135, 305, 480, 655, 825];
+    bubbleGame.bubbles = choices.map((w, i) => ({
+      word: w,
+      x: xs[i] + (Math.random() * 24 - 12),
+      y: 340 + Math.random() * 95,
+      r: 58,
+      vy: 24 + Math.random() * 16,
+      phase: Math.random() * Math.PI * 2,
+      wobble: 0,
+      hue: [195, 330, 45, 145, 270][i % 5],
+    }));
+    speakWord(target.id);
+  }
+
+  function startBubbleGame() {
+    showView("viewBubblePlay");
+    bubbleGame = {
+      score: 0,
+      goal: 8,
+      earnedPaint: 0,
+      target: null,
+      bubbles: [],
+      pops: [],
+      t: 0,
+      lastTs: performance.now(),
+      finished: false,
+    };
+    document.getElementById("bubbleScoreInfo").textContent = `⭐ 0 / ${bubbleGame.goal}`;
+    document.getElementById("bubblePaintInfo").textContent = "🎨 +0";
+    pickBubbleRound();
+    bubbleRaf = requestAnimationFrame(bubbleTick);
+  }
+
+  function bubbleTick(ts) {
+    if (!bubbleGame) return;
+    const dt = Math.min(0.05, (ts - bubbleGame.lastTs) / 1000);
+    bubbleGame.lastTs = ts;
+    bubbleGame.t += dt;
+
+    const canvas = document.getElementById("bubbleCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+
+    // Illustrated Fairytale Lotus Pond Background!
+    if (bgImgs.pond && bgImgs.pond.complete && bgImgs.pond.naturalWidth > 0) {
+      ctx.drawImage(bgImgs.pond, 0, 0, W, H);
+    } else {
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#E0F2FE");
+      bg.addColorStop(0.65, "#BAE6FD");
+      bg.addColorStop(1, "#38BDF8");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Cute Kkoryong peeking in bottom-left cheering
+    const kim = towerImgs["kkoryong"];
+    if (kim && kim.complete) {
+      const bob = Math.sin(bubbleGame.t * 4) * 5;
+      ctx.drawImage(kim, 16, H - 122 + bob, 108, 108);
+    }
+
+    // Float bubbles gently upward (wrap seamlessly at top so kid NEVER loses a bubble!)
+    bubbleGame.bubbles.forEach((b) => {
+      b.y -= b.vy * dt;
+      if (b.y < -b.r) b.y = H + b.r * 0.7;
+      if (b.wobble > 0) b.wobble = Math.max(0, b.wobble - dt * 3);
+      const bx = b.x + Math.sin(bubbleGame.t * 2.2 + b.phase) * 16 + Math.sin(b.wobble * 24) * b.wobble * 10;
+      const by = b.y;
+      b.drawX = bx;
+      b.drawY = by;
+
+      // Translucent iridescent soap bubble
+      const grad = ctx.createRadialGradient(bx - 18, by - 18, 8, bx, by, b.r);
+      grad.addColorStop(0, "rgba(255,255,255,0.92)");
+      grad.addColorStop(0.65, `hsla(${b.hue}, 85%, 78%, 0.48)`);
+      grad.addColorStop(1, `hsla(${b.hue}, 90%, 62%, 0.78)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Gloss highlight
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.beginPath();
+      ctx.ellipse(bx - 22, by - 22, 13, 8, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Official Kkoryong PNG OR crisp picture emoji inside bubble!
+      const charBubbleImg = b.word.thumbImg ? towerImgs[b.word.id] : null;
+      if (charBubbleImg && charBubbleImg.complete && charBubbleImg.naturalWidth > 0) {
+        ctx.drawImage(charBubbleImg, bx - 40, by - 40, 80, 80);
+      } else {
+        ctx.font = "52px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(b.word.emoji, bx, by + 4);
+      }
+    });
+
+    // Pop sparkle particles
+    for (let i = bubbleGame.pops.length - 1; i >= 0; i--) {
+      const p = bubbleGame.pops[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= dt * 2.0;
+      if (p.life <= 0) {
+        bubbleGame.pops.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    if (!bubbleGame.finished) bubbleRaf = requestAnimationFrame(bubbleTick);
+  }
+
+  const bubbleCanvasEl = document.getElementById("bubbleCanvas");
+  if (bubbleCanvasEl) {
+    bubbleCanvasEl.addEventListener("pointerdown", (ev) => {
+      if (!bubbleGame || bubbleGame.finished) return;
+      const rect = bubbleCanvasEl.getBoundingClientRect();
+      const x = ((ev.clientX - rect.left) / rect.width) * bubbleCanvasEl.width;
+      const y = ((ev.clientY - rect.top) / rect.height) * bubbleCanvasEl.height;
+
+      const hit = bubbleGame.bubbles.find((b) => Math.hypot(x - (b.drawX || b.x), y - (b.drawY || b.y)) <= b.r + 10);
+      if (!hit) return;
+
+      if (hit.word.id === bubbleGame.target.id) {
+        playSfx("bubble", 0.65, 1.05);
+        playSfx("sparkle", 0.6);
+        for (let k = 0; k < 20; k++) {
+          const ang = (Math.PI * 2 * k) / 20;
+          bubbleGame.pops.push({
+            x: hit.drawX,
+            y: hit.drawY,
+            vx: Math.cos(ang) * (2.5 + Math.random() * 4),
+            vy: Math.sin(ang) * (2.5 + Math.random() * 4),
+            r: 5 + Math.random() * 5,
+            color: `hsl(${(k * 24) % 360}, 90%, 62%)`,
+            life: 1.0,
+          });
+        }
+        bubbleGame.score += 1;
+        bubbleGame.earnedPaint += 1;
+        state.paint += 1;
+        saveState();
+        refreshHUD();
+        document.getElementById("bubbleScoreInfo").textContent = `⭐ ${bubbleGame.score} / ${bubbleGame.goal}`;
+        document.getElementById("bubblePaintInfo").textContent = `🎨 +${bubbleGame.earnedPaint}`;
+
+        if (bubbleGame.score >= bubbleGame.goal) {
+          bubbleGame.finished = true;
+          state.paint += 4;
+          saveState();
+          refreshHUD();
+          playSfx("fanfare", 0.72);
+          setTimeout(() => speakPraise(false), 520);
+          openRewardModal({
+            img: "./assets/gwiryeong.png",
+            title: "🫧 방울 연못 대성공! 🎉",
+            desc: `한·베 단어 ${bubbleGame.goal}개를 척척 맞췄어요!\n보너스 물감 🎨 +4개까지 총 +${bubbleGame.earnedPaint + 4}개 획득!`,
+            buttons: [
+              { label: "🫧 한 판 더 하기!", cls: "candy-btn candy-blue", onClick: () => startBubbleGame() },
+              { label: "🎨 색칠 공방 가기!", cls: "candy-btn candy-pink", onClick: () => openColorMenu() },
+              { label: "🗺️ 동화 마을로", cls: "back-btn", onClick: () => showView("viewHome") },
+            ],
+          });
+        } else {
+          setTimeout(pickBubbleRound, 380);
+        }
+      } else {
+        // Gentle bounce + speak tapped bubble word so kid learns even from wrong taps!
+        hit.wobble = 1.0;
+        playSfx("pop", 0.4, 0.85);
+        speakWord(hit.word.id);
+      }
+    });
+  }
+
+  // ==================== MINI-GAME 4: MEMORY PAIR FLIP CARDS (우리 집 · 짝꿍 카드 뒤집기!) ====================
+  let memState = null;
+
+  function openMemoryGame(pairCount = 4) {
+    showView("viewMemoryPlay");
+    const chosen = [...DATA.coloringWords].sort(() => Math.random() - 0.5).slice(0, pairCount);
+    const deck = [];
+    chosen.forEach((w, idx) => {
+      deck.push({ uid: `${w.id}_a`, word: w, flipped: false, matched: false });
+      deck.push({ uid: `${w.id}_b`, word: w, flipped: false, matched: false });
+    });
+    deck.sort(() => Math.random() - 0.5);
+
+    memState = {
+      pairCount,
+      deck,
+      picked: [],
+      matchedPairs: 0,
+      locked: false,
+    };
+    renderMemoryBoard();
+  }
+
+  function renderMemoryBoard() {
+    if (!memState) return;
+    document.getElementById("memoryProgressInfo").textContent =
+      `🃏 짝꿍 ${memState.matchedPairs} / ${memState.pairCount}`;
+    const grid = document.getElementById("memoryGrid");
+    grid.style.gridTemplateColumns = memState.pairCount === 3 ? "repeat(3, 1fr)" : "repeat(4, 1fr)";
+    grid.innerHTML = "";
+
+    memState.deck.forEach((card, idx) => {
+      const btn = document.createElement("button");
+      const showFace = card.flipped || card.matched;
+      btn.className = `mem-card ${card.matched ? "matched" : showFace ? "flipped" : ""}`;
+      if (showFace) {
+        const faceVisual = card.word.thumbImg
+          ? `<img src="${card.word.thumbImg}" alt="${card.word.ko}" style="width:68px;height:68px;object-fit:contain;" />`
+          : `<div class="mem-emoji">${card.word.emoji}</div>`;
+        btn.innerHTML = `
+          ${faceVisual}
+          <div class="mem-ko">${card.word.ko}</div>
+          <div class="mem-vi">${card.word.vi}</div>
+        `;
+      } else {
+        btn.innerHTML = `<div class="mem-back-icon">🦕</div>`;
+      }
+      btn.onclick = () => onFlipMemoryCard(idx);
+      grid.appendChild(btn);
+    });
+  }
+
+  function onFlipMemoryCard(idx) {
+    if (!memState || memState.locked) return;
+    const card = memState.deck[idx];
+    if (card.flipped || card.matched) return;
+
+    card.flipped = true;
+    playSfx("pop", 0.52, 1.05);
+    speakWord(card.word.id);
+    memState.picked.push(idx);
+    renderMemoryBoard();
+
+    if (memState.picked.length === 2) {
+      memState.locked = true;
+      const [i1, i2] = memState.picked;
+      const c1 = memState.deck[i1];
+      const c2 = memState.deck[i2];
+
+      if (c1.word.id === c2.word.id) {
+        setTimeout(() => {
+          c1.matched = true;
+          c2.matched = true;
+          memState.matchedPairs += 1;
+          memState.picked = [];
+          memState.locked = false;
+          playSfx("sparkle", 0.65);
+          playSfx("coin", 0.5);
+          renderMemoryBoard();
+
+          if (memState.matchedPairs >= memState.pairCount) {
+            const reward = memState.pairCount + 2;
+            state.paint += reward;
+            saveState();
+            refreshHUD();
+            setTimeout(() => {
+              playSfx("fanfare", 0.72);
+              setTimeout(() => speakPraise(false), 520);
+              openRewardModal({
+                img: "./assets/ttungryong.png",
+                title: "🃏 짝꿍 카드 모두 찾았어요! 🎉",
+                desc: `기억력 최고! 마법 물감 🎨 +${reward}개를 선물로 드려요!`,
+                buttons: [
+                  { label: "🃏 한 판 더 뒤집기!", cls: "candy-btn", onClick: () => openMemoryGame(memState.pairCount) },
+                  { label: "🎨 색칠 공방 가기!", cls: "candy-btn candy-pink", onClick: () => openColorMenu() },
+                  { label: "🗺️ 동화 마을로", cls: "back-btn", onClick: () => showView("viewHome") },
+                ],
+              });
+            }, 420);
+          }
+        }, 320);
+      } else {
+        setTimeout(() => {
+          c1.flipped = false;
+          c2.flipped = false;
+          memState.picked = [];
+          memState.locked = false;
+          playSfx("pop", 0.32, 0.82);
+          renderMemoryBoard();
+        }, 850);
+      }
+    }
+  }
+
+  // ==================== Wire Global Events ====================
+  document.getElementById("btnGoHome").onclick = () => showView("viewHome");
+  document.getElementById("btnEnterNearby").onclick = () => enterLocation(worldState.nearbyLoc);
+  document.getElementById("btnQuitDefense").onclick = () => openDefenseMenu();
+  document.getElementById("btnReplayBubbleWord").onclick = () => {
+    if (bubbleGame && bubbleGame.target) speakWord(bubbleGame.target.id);
+  };
+  document.querySelectorAll("[data-memlevel]").forEach((btn) => {
+    btn.onclick = () => {
+      playSfx("pop", 0.5);
+      openMemoryGame(Number(btn.getAttribute("data-memlevel")) || 4);
+    };
+  });
+
+  document.querySelectorAll("[data-nav]").forEach((el) => {
+    el.onclick = () => {
+      const dest = el.getAttribute("data-nav");
+      if (dest === "home") showView("viewHome");
+      if (dest === "colorMenu") openColorMenu();
+    };
+  });
+
+  document.getElementById("btnBgmToggle").onclick = () => {
+    state.bgmEnabled = !state.bgmEnabled;
+    saveState();
+    applyBgmVolume();
+    refreshHUD();
+    playSfx("pop", 0.5);
+  };
+
+  document.getElementById("btnLangToggle").onclick = () => {
+    const order = ["both", "ko", "vi"];
+    state.langMode = order[(order.indexOf(state.langMode) + 1) % order.length];
+    saveState();
+    refreshHUD();
+    playSfx("pop", 0.45);
+  };
+
+  document.getElementById("btnSpeakCurrentWord").onclick = () => {
+    if (currentWord) speakWord(currentWord.id);
+  };
+
+  document.getElementById("btnToggleHint").onclick = () => {
+    state.showNumberHints = !state.showNumberHints;
+    saveState();
+    document.getElementById("btnToggleHint").textContent =
+      state.showNumberHints ? "🔢 숫자 힌트 ON" : "🔢 숫자 힌트 OFF";
+    if (currentWord) renderColorSvg();
+  };
+
+  document.getElementById("btnResetColor").onclick = () => {
+    if (!currentWord) return;
+    state.savedColors[currentWord.id] = {};
+    saveState();
+    clearColorFxCanvas();
+    renderColorSvg();
+    playSfx("pop", 0.4);
+  };
+
+  document.getElementById("btnSaveArt").onclick = saveColoringArtworkPng;
+
+  document.querySelectorAll("[data-ctool]").forEach((btn) => {
+    btn.onclick = () => {
+      playSfx("pop", 0.48, 1.1);
+      setColorTool(btn.getAttribute("data-ctool") || "fill");
+    };
+  });
+
+  document.querySelectorAll("[data-spell]").forEach((btn) => {
+    btn.onclick = () => {
+      selectedSpell = btn.getAttribute("data-spell") || "bubble";
+      document.querySelectorAll("[data-spell]").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-spell") === selectedSpell);
+      });
+      playSfx("sparkle", 0.5, 1.1);
+    };
+  });
+
+  const skyBtnEl = document.getElementById("btnSkyToggle");
+  if (skyBtnEl) {
+    skyBtnEl.onclick = () => {
+      const order = ["day", "sunset", "night"];
+      state.skyMode = order[(order.indexOf(state.skyMode || "day") + 1) % order.length];
+      saveState();
+      refreshHUD();
+      playSfx("chime", 0.55, state.skyMode === "night" ? 0.9 : 1.12);
+    };
+  }
+
+  // Parent Gate Events
+  document.getElementById("btnParentGate").onclick = openParentGate;
+  document.getElementById("btnCloseParent1").onclick = () => document.getElementById("parentModal").classList.remove("open");
+  document.getElementById("btnCloseParent2").onclick = () => document.getElementById("parentModal").classList.remove("open");
+
+  document.getElementById("btnVerifyParent").onclick = () => {
+    const val = Number(document.getElementById("parentMathInput").value);
+    if (val === parentAns) {
+      document.getElementById("parentGateChallenge").style.display = "none";
+      document.getElementById("parentDashboard").style.display = "block";
+      renderParentDashboard();
+    } else {
+      showToast("정답이 아니에요!");
+    }
+  };
+
+  document.querySelectorAll("[data-setlang]").forEach((btn) => {
+    btn.onclick = () => {
+      state.langMode = btn.getAttribute("data-setlang");
+      saveState();
+      refreshHUD();
+      showToast("언어 모드가 변경되었습니다!");
+    };
+  });
+
+  document.getElementById("btnGiveParentPaint").onclick = () => {
+    state.paint += 10;
+    saveState();
+    refreshHUD();
+    showToast("🎨 마법 물감 +10 선물 완료!");
+  };
+
+  document.getElementById("btnResetAllProgress").onclick = () => {
+    if (!confirm("모든 학습 기록과 색칠을 초기화할까요?")) return;
+    state = defaultState();
+    saveState();
+    refreshHUD();
+    renderParentDashboard();
+    showToast("초기화되었습니다!");
+  };
+
+  // Boot into Fairytale Village Open-World Map!
+  refreshHUD();
+  startWorldMapLoop();
+})();

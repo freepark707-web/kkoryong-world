@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>꼬룡이 월드 · Thế Giới Kkoryong</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#FF8C42" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="topbar">
+      <button class="brand-btn" id="btnGoHome" title="홈으로">
+        <img src="./assets/kkoryong.png" alt="꼬룡이" />
+        <div>
+          <div class="brand-title">꼬룡이 월드</div>
+          <div class="brand-sub">Thế Giới Kkoryong · World 1</div>
+        </div>
+      </button>
+
+      <div class="hud-pills">
+        <div class="pill pill-paint" id="hudPaint">🎨 물감 6</div>
+        <div class="pill pill-tower" id="hudTowers">🛡️ 1/4</div>
+        <button class="lang-btn" id="btnBgmToggle" title="배경음악 켜기/끄기">🎵 BGM ON</button>
+        <button class="lang-btn" id="btnLangToggle">🇰🇷+🇻🇳 한·베</button>
+        <button class="parent-btn" id="btnParentGate">🔒 부모</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: FAIRYTALE VILLAGE OPEN-WORLD MAP -->
+    <main id="viewHome" class="view active">
+      <section class="world-card">
+        <div class="world-hint-bar">
+          <div class="world-hint-text">🗺️ 나무·구름·강·친구를 만져보세요! (Toca/Sago 살아있는 동화 마을 · Chạm mọi thứ!)</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button class="sky-toggle-btn" id="btnSkyToggle" title="낮·노을·밤 바꾸기">☀️ 낮 · Ngày</button>
+            <div style="font-size:13px;font-weight:900;color:#92400E;" id="homeWorldProgress">🛡️ 0/10 · 🎨 0/10</div>
+          </div>
+        </div>
+        <canvas id="worldMapCanvas" width="960" height="490"></canvas>
+        <div class="map-dock">
+          <div class="map-shortcuts" id="mapShortcuts"></div>
+          <button class="candy-btn candy-green enter-loc-btn" id="btnEnterNearby">🚪 들어가기!</button>
+        </div>
+      </section>
+
+      <section class="squad-panel">
+        <div class="section-head">
+          <h3 class="section-title">🦕 나의 꼬룡이 수호대 · Đội Khủng Long Của Bé (마을을 함께 걸어다녀요!)</h3>
+          <span style="font-size:13px;font-weight:800;color:#64608A;">색칠 2 / 4 / 6개 완성 시 자동 합류!</span>
+        </div>
+        <div class="tower-grid" id="homeTowerGrid"></div>
+      </section>
+    </main>
+
+    <!-- VIEW 6: PAINT & STICKER SHOP -->
+    <section id="viewShop" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="home">⬅ 동화 마을 · Bản đồ</button>
+        <div style="font-size:20px;font-weight:900;">🏪 물감 상점 · Cửa Hàng Trang Trí (사면 마을 지도에 바로 놓여요!)</div>
+      </div>
+      <div class="stage-grid" id="shopGrid" style="grid-template-columns:repeat(3,1fr);"></div>
+    </section>
+
+    <!-- VIEW 7: BUBBLE POP LISTENING GAME (방울 연못) -->
+    <section id="viewBubblePlay" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="home">⬅ 동화 마을 · Bản đồ</button>
+        <div style="font-size:19px;font-weight:900;">🫧 방울 연못 · 한·베 단어 팡팡! (Nghe & Bấm Bong Bóng!)</div>
+      </div>
+      <div class="arena-wrap">
+        <div class="bubble-prompt-bar">
+          <button class="bubble-target-pill" id="btnReplayBubbleWord" title="다시 듣기">
+            <span>🔊</span>
+            <span id="bubbleTargetLabel">사과 · Quả táo</span>
+          </button>
+          <div class="arena-status" id="bubbleScoreInfo">⭐ 0 / 8</div>
+          <div class="arena-status" id="bubblePaintInfo" style="color:#BE185D;">🎨 +0</div>
+        </div>
+        <canvas id="bubbleCanvas" width="960" height="470"></canvas>
+      </div>
+    </section>
+
+    <!-- VIEW 8: MEMORY PAIR MATCH GAME (우리 집 카드 뒤집기) -->
+    <section id="viewMemoryPlay" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="home">⬅ 동화 마을 · Bản đồ</button>
+        <div style="font-size:19px;font-weight:900;">🏠 우리 집 · 꼬룡이 짝꿍 카드 뒤집기! (Lật Thẻ Nhớ)</div>
+      </div>
+      <div class="arena-wrap">
+        <div class="memory-controls">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="lang-btn" data-memlevel="3">🌱 쉬움 (6장)</button>
+            <button class="lang-btn" data-memlevel="4">🌼 보통 (8장)</button>
+            <button class="lang-btn" data-memlevel="6">👑 도전 (12장)</button>
+          </div>
+          <div class="arena-status" id="memoryProgressInfo">🃏 짝꿍 0 / 4</div>
+        </div>
+        <div class="memory-grid" id="memoryGrid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: DEFENSE STAGE SELECT -->
+    <section id="viewDefenseMenu" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="home">⬅ 홈 · Trang chủ</button>
+        <div style="font-size:20px;font-weight:900;">🛡️ 숫자 디펜스 스테이지 · Chọn Màn</div>
+      </div>
+      <div class="stage-grid" id="defenseStageGrid"></div>
+    </section>
+
+    <!-- VIEW 3: DEFENSE ARENA -->
+    <section id="viewDefensePlay" class="view">
+      <div class="sub-header">
+        <button class="back-btn" id="btnQuitDefense">⬅ 스테이지</button>
+        <div style="font-size:18px;font-weight:900;" id="defenseStageTitle">Stage 1</div>
+      </div>
+      <div class="arena-wrap">
+        <div class="arena-hud">
+          <div class="arena-status" id="defenseWaveInfo">🌊 1 / 5</div>
+          <div class="xp-pill" id="defenseHeroLv">⭐ Lv.1 · XP 0/100</div>
+          <div class="arena-status" id="defenseHearts">💖💖💖💖💖</div>
+          <div class="arena-status" id="defenseEarnedPaint" style="color:#BE185D;">🎨 +0</div>
+        </div>
+        <canvas id="defenseCanvas" width="960" height="420"></canvas>
+        <div class="spell-bar" id="defenseSpellBar">
+          <button class="spell-btn active" data-spell="bubble">🫧 물방울 마법</button>
+          <button class="spell-btn" data-spell="donut">🍩 도넛 폭탄</button>
+          <button class="spell-btn" data-spell="rainbow">🌈 무지개 필살기</button>
+        </div>
+        <div class="num-pad" id="defenseNumPad"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: COLORING WORD SELECT -->
+    <section id="viewColorMenu" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="home">⬅ 홈 · Trang chủ</button>
+        <div style="font-size:20px;font-weight:900;">🎨 한·베 단어 색칠 · Chọn Tranh</div>
+      </div>
+      <div class="stage-grid" id="coloringWordGrid"></div>
+    </section>
+
+    <!-- VIEW 5: COLORING STUDIO -->
+    <section id="viewColorPlay" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="colorMenu">⬅ 그림 목록</button>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button class="lang-btn" id="btnToggleHint">🔢 숫자 힌트 ON</button>
+          <button class="lang-btn" id="btnSaveArt">📸 그림 저장</button>
+          <button class="lang-btn" id="btnResetColor">🧹 다시 칠하기</button>
+        </div>
+      </div>
+      <div class="coloring-layout">
+        <div class="canvas-card">
+          <button class="word-banner" id="btnSpeakCurrentWord" title="소리 듣기">
+            <span style="font-size:30px;">🔊</span>
+            <span class="word-ko" id="colorWordKo">사과</span>
+            <span class="word-vi" id="colorWordVi">Quả táo</span>
+          </button>
+          <div class="svg-stage" id="svgStageWrap">
+            <div id="svgStage"></div>
+            <canvas id="colorFxCanvas" class="color-overlay-canvas" width="500" height="480"></canvas>
+            <img id="colorLineartTop" class="color-overlay-canvas" style="display:none;z-index:3;object-fit:contain;" alt="" />
+            <canvas id="colorStickerCanvas" class="color-overlay-canvas" style="z-index:4;" width="500" height="480"></canvas>
+          </div>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" id="colorProgressFill"></div></div>
+          <div style="font-size:14px;font-weight:900;color:#64608A;margin-top:6px;" id="colorProgressText">0 / 4 칠했어요!</div>
+        </div>
+
+        <aside class="palette-card">
+          <div style="font-size:17px;font-weight:900;margin-bottom:8px;">✨ 도구 고르기 · Dụng Cụ (Crayola/Bluey)</div>
+          <div class="tool-strip" id="colorToolStrip">
+            <button class="tool-btn active" data-ctool="fill">🪣 톡! 채우기</button>
+            <button class="tool-btn" data-ctool="brush">🖌️ 자유 붓칠</button>
+            <button class="tool-btn" data-ctool="glitter">✨ 반짝이</button>
+            <button class="tool-btn" data-ctool="sticker">🌟 스티커</button>
+          </div>
+          <div id="colorPaletteSection">
+            <div style="font-size:15px;font-weight:900;">🖍️ 색깔 · Chọn Màu</div>
+            <div class="swatch-grid" id="colorSwatchGrid"></div>
+          </div>
+          <div id="stickerTraySection" style="display:none;">
+            <div style="font-size:15px;font-weight:900;">🌟 스티커 도장 · Dán Sticker</div>
+            <div class="sticker-tray" id="stickerTray"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <!-- Celebration / Reward Modal -->
+  <div class="modal-backdrop" id="rewardModal">
+    <div class="modal-box">
+      <img class="modal-img" id="rewardModalImg" src="./assets/kkoryong.png" alt="축하" />
+      <h3 class="modal-title" id="rewardModalTitle">우와! 잘했어요!</h3>
+      <p class="modal-desc" id="rewardModalDesc"></p>
+      <div class="modal-actions" id="rewardModalActions"></div>
+    </div>
+  </div>
+
+  <!-- COPPA-Safe Parent Gate & Dashboard Modal -->
+  <div class="modal-backdrop" id="parentModal">
+    <div class="modal-box" style="border-color:#CBD5E1;">
+      <div id="parentGateChallenge">
+        <h3 class="modal-title">🔒 부모님 확인 · Khu Vực Phụ Huynh</h3>
+        <p class="modal-desc" id="parentMathQuestion">어른 확인 문제: 14 + 8 = ?</p>
+        <input type="number" inputmode="numeric" id="parentMathInput" class="gate-input" placeholder="?" />
+        <div class="modal-actions">
+          <button class="candy-btn candy-blue" id="btnVerifyParent">확인</button>
+          <button class="back-btn" id="btnCloseParent1" style="justify-content:center;">닫기</button>
+        </div>
+      </div>
+
+      <div id="parentDashboard" style="display:none;">
+        <h3 class="modal-title">👨‍👩‍👧 부모님 학습 리포트</h3>
+        <p class="modal-desc" style="margin-bottom:8px;">광고 0% · 개인정보 수집 0% · 100% 기기 내 저장</p>
+        <div class="parent-stat-grid" id="parentStatsGrid"></div>
+        <div style="margin:10px 0 14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button class="lang-btn" data-setlang="both">🇰🇷+🇻🇳 한·베 동시</button>
+          <button class="lang-btn" data-setlang="ko">🇰🇷 한국어만</button>
+          <button class="lang-btn" data-setlang="vi">🇻🇳 Tiếng Việt만</button>
+        </div>
+        <div class="modal-actions">
+          <button class="candy-btn candy-green" id="btnGiveParentPaint">🎨 테스트용 물감 +10 선물</button>
+          <button class="back-btn" id="btnResetAllProgress" style="justify-content:center;color:#DC2626;">🗑️ 학습 기록 초기화</button>
+          <button class="back-btn" id="btnCloseParent2" style="justify-content:center;">닫기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

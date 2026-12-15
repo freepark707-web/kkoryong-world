@@ -1,0 +1,17 @@
+{
+  "name": "꼬룡이 월드 · Thế Giới Kkoryong",
+  "short_name": "꼬룡이 월드",
+  "description": "4~7세 한·베 이중언어 놀이 학습 — 디펜스로 숫자를, 색칠로 단어를!",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFF7E8",
+  "theme_color": "#FF8C42",
+  "icons": [
+    {
+      "src": "./assets/kkoryong.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
