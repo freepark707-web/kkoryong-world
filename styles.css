@@ -1886,3 +1886,161 @@ button {
   60% { transform: scale(0.95, 1.07); }
   100% { transform: scale(1); }
 }
+
+/* ==================== PHASE 2: WORLD 3 PATTERN TRAIN & WORLD 4 CLOCK OBSERVATORY ==================== */
+.pattern-arena {
+  background: linear-gradient(180deg, #FDF2F8 0%, #FEF3C7 60%, #FFEDD5 100%);
+  border: 4px solid #F9A8D4;
+  border-radius: 28px;
+  padding: 16px;
+}
+
+.pattern-train-track {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 14px;
+  margin-top: 14px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 4px dashed #FDBA74;
+  overflow-x: auto;
+}
+
+.train-engine {
+  font-size: 56px;
+  line-height: 1;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.16));
+  flex-shrink: 0;
+}
+
+.train-cars-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.train-car {
+  width: 78px;
+  height: 78px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF7ED 100%);
+  border: 4px solid #FB923C;
+  box-shadow: 0 6px 0 #EA580C;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 42px;
+  position: relative;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.train-car.missing {
+  background: linear-gradient(135deg, #FEF9C3, #FDE68A);
+  border-color: #EAB308;
+  border-style: dashed;
+  color: #B45309;
+  font-weight: 900;
+  animation: pulseAura 1.5s ease-in-out infinite;
+}
+
+.train-car.hint-lit {
+  background: #FEF08A;
+  border-color: #EC4899;
+  transform: scale(1.14) translateY(-4px);
+  box-shadow: 0 0 18px rgba(236, 72, 153, 0.55);
+}
+
+.train-car.solved {
+  background: #DCFCE7;
+  border-color: #22C55E;
+  box-shadow: 0 6px 0 #16A34A;
+  animation: jellyPop 0.45s ease;
+}
+
+.pattern-choices-row {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+.pattern-choice-btn {
+  width: 112px;
+  height: 98px;
+  border-radius: 24px;
+  background: #FFFFFF;
+  border: 4px solid #F472B6;
+  box-shadow: 0 7px 0 #DB2777;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 42px;
+  color: var(--ink);
+  transition: transform 0.12s ease;
+}
+
+.pattern-choice-btn:hover { transform: translateY(-3px) scale(1.04); }
+.pattern-choice-btn span { font-size: 13px; font-weight: 900; color: #9D174D; }
+
+/* World 4 Starlight Clock Observatory */
+.clock-arena {
+  background: linear-gradient(180deg, #EEF2FF 0%, #E0E7FF 52%, #FCE7F3 100%);
+  border: 4px solid #818CF8;
+  border-radius: 28px;
+  padding: 16px;
+}
+
+.clock-stage-row {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 18px;
+  align-items: center;
+  margin-top: 14px;
+}
+
+@media (max-width: 740px) {
+  .clock-stage-row { grid-template-columns: 1fr; justify-items: center; }
+}
+
+.clock-canvas-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #FFFFFF 0%, #FEF3C7 100%);
+  box-shadow: 0 12px 28px rgba(99, 102, 241, 0.22);
+}
+
+.clock-choices-col {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  width: 100%;
+}
+
+.clock-choice-btn {
+  padding: 18px 12px;
+  border-radius: 22px;
+  background: #FFFFFF;
+  border: 4px solid #6366F1;
+  box-shadow: 0 6px 0 #4F46E5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink);
+  transition: transform 0.12s ease;
+}
+
+.clock-choice-btn:hover { transform: translateY(-3px); }
+.clock-choice-ko { font-size: 24px; font-weight: 900; color: #312E81; }
+.clock-choice-vi { font-size: 14px; font-weight: 800; color: #6366F1; }
+.clock-choice-btn.correct { background: #DCFCE7; border-color: #22C55E; box-shadow: 0 6px 0 #16A34A; animation: jellyPop 0.45s ease; }

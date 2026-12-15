@@ -34,8 +34,10 @@
       bubbleWins: 0,
       memoryWins: 0,
       compareWins: 0,
+      patternWins: 0,
+      clockWins: 0,
       streak: { count: 0, lastDate: "" }, // Duolingo Daily Streak 🔥
-      unlockedWords: ["kkoryong", "ttungryong", "apple", "butterfly", "whale", "crab"], // 2 Kkoryong + 2 W1 + 2 W2 free!
+      unlockedWords: ["kkoryong", "ttungryong", "apple", "butterfly", "whale", "crab", "cake", "icecream", "rocket", "planet"], // 2 free per World!
       completedWords: [], // ["apple", ...]
       ownedDecos: [], // ["deco_flowers", ...]
       savedColors: {}, // { apple: { z1: "#EF4444", ... } }
@@ -64,12 +66,12 @@
       const defRoom = defaultRoomState();
       const parsedRoom = parsed.room || {};
       const unl = Array.isArray(parsed.unlockedWords) ? parsed.unlockedWords.slice() : defaultState().unlockedWords;
-      ["whale", "crab"].forEach((w) => {
+      ["whale", "crab", "cake", "icecream", "rocket", "planet"].forEach((w) => {
         if (!unl.includes(w)) unl.push(w);
       });
       return Object.assign(defaultState(), parsed, {
         unlockedWords: unl,
-        currentWorld: parsed.currentWorld === "world_2" ? "world_2" : "world_1",
+        currentWorld: ["world_1", "world_2", "world_3", "world_4"].includes(parsed.currentWorld) ? parsed.currentWorld : "world_1",
         ageTier: ["age45", "age56", "age67"].includes(parsed.ageTier) ? parsed.ageTier : "age45",
         stageStickers: Object.assign({}, parsed.stageStickers || {}),
         streak: Object.assign({ count: 0, lastDate: "" }, parsed.streak || {}),
@@ -214,8 +216,11 @@
     next();
   }
 
+  const SUPPORTED_NUM_AUDIO = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 30, 40, 50]);
+
   function speakNumber(n) {
-    const num = Math.max(1, Math.min(20, Number(n) || 1));
+    const num = Number(n) || 1;
+    if (!SUPPORTED_NUM_AUDIO.has(num)) return;
     const seq = [];
     if (state.langMode === "both" || state.langMode === "ko") seq.push(`./audio/num_${num}_ko.mp3`);
     if (state.langMode === "both" || state.langMode === "vi") seq.push(`./audio/num_${num}_vi.mp3`);
@@ -348,7 +353,12 @@
   }
 
   function getAllDefenseStages() {
-    return [...DATA.defenseStages, ...(DATA.oceanDefenseStages || [])];
+    return [
+      ...DATA.defenseStages,
+      ...(DATA.oceanDefenseStages || []),
+      ...(DATA.bakeryDefenseStages || []),
+      ...(DATA.spaceDefenseStages || []),
+    ];
   }
 
   function getAgeTierMeta() {
@@ -371,10 +381,13 @@
     if (brandSub && curW) brandSub.textContent = `Thế Giới Kkoryong · World ${curW.num} ${curW.ko}`;
     const hintTxt = document.getElementById("worldHintText");
     if (hintTxt && curW) {
-      hintTxt.textContent =
-        curW.id === "world_2"
-          ? `🏖️ World 2 반짝 바다 섬 · 뺄셈·크기비교·바다 동물 탐험! (열기구를 눌러 월드 이동 🎈)`
-          : `🗺️ World 1 동화 마을 · 나무·구름·강·열기구를 만져보세요! (Chạm mọi thứ!)`;
+      const hintMap = {
+        world_1: "🗺️ World 1 동화 마을 · 나무·구름·강·열기구를 만져보세요! (Chạm mọi thứ!)",
+        world_2: "🏖️ World 2 반짝 바다 섬 · 11~20·뺄셈·크기비교·바다 동물 탐험! (열기구로 월드 이동 🎈)",
+        world_3: "🍰 World 3 도넛 베이커리 시티 · 10만들기·합20·패턴기차 탐험! (열기구로 월드 이동 🎈)",
+        world_4: "🚀 World 4 별빛 우주 기지 · 시계 읽기·2·5·10 묶어세기 우주 모험! (열기구로 월드 이동 🎈)",
+      };
+      hintTxt.textContent = hintMap[curW.id] || hintMap.world_1;
     }
     const ageBtn = document.getElementById("btnAgeTier");
     if (ageBtn) ageBtn.textContent = getAgeTierMeta().label;
@@ -421,27 +434,28 @@
     });
   }
 
-  // ==================== DEFENSE MENU (Multi-World: World 1 1~10·덧셈 / World 2 11~20·뺄셈) ====================
+  // ==================== DEFENSE MENU (4 Worlds · 40 Stages!) ====================
   let defenseMenuWorld = "world_1";
 
   function openDefenseMenu(worldId = null) {
     defenseMenuWorld = worldId || state.currentWorld || "world_1";
-    const isW2 = defenseMenuWorld === "world_2";
-    const stages = isW2 ? DATA.oceanDefenseStages || [] : DATA.defenseStages;
+    const stageMap = {
+      world_1: { list: DATA.defenseStages, title: "🌳 World 1 숫자 숲 · 1~10 세기 & 덧셈 (Đếm & Cộng)", col: "#22C55E" },
+      world_2: { list: DATA.oceanDefenseStages || [], title: "🚢 World 2 잠수함 기지 · 11~20 & 뺄셈 (Phép Trừ)", col: "#0EA5E9" },
+      world_3: { list: DATA.bakeryDefenseStages || [], title: "🍩 World 3 도넛 오븐 · 10만들기 & 합 20 (Cộng Trừ 20)", col: "#EC4899" },
+      world_4: { list: DATA.spaceDefenseStages || [], title: "🚀 World 4 로켓 기지 · 2·5·10 묶어세기 (Đếm Cách 2·5·10)", col: "#6366F1" },
+    };
+    const meta = stageMap[defenseMenuWorld] || stageMap.world_1;
     const titleEl = document.getElementById("defenseMenuTitle");
-    if (titleEl) {
-      titleEl.textContent = isW2
-        ? "🚢 World 2 잠수함 숫자 기지 · 11~20 & 뺄셈 (Phép Trừ)"
-        : "🌳 World 1 숫자 숲 · 1~10 세기 & 덧셈 (Đếm & Cộng)";
-    }
-    const b1 = document.getElementById("btnDefTabW1");
-    const b2 = document.getElementById("btnDefTabW2");
-    if (b1) b1.style.borderColor = !isW2 ? "#22C55E" : "#E2E8F0";
-    if (b2) b2.style.borderColor = isW2 ? "#0EA5E9" : "#E2E8F0";
+    if (titleEl) titleEl.textContent = meta.title;
+    [["btnDefTabW1", "world_1"], ["btnDefTabW2", "world_2"], ["btnDefTabW3", "world_3"], ["btnDefTabW4", "world_4"]].forEach(([bid, wid]) => {
+      const b = document.getElementById(bid);
+      if (b) b.style.borderColor = defenseMenuWorld === wid ? stageMap[wid].col : "#E2E8F0";
+    });
 
     const grid = document.getElementById("defenseStageGrid");
     grid.innerHTML = "";
-    stages.forEach((st) => {
+    meta.list.forEach((st) => {
       const cleared = state.clearedStages.includes(st.id);
       const earnedSt = Number((state.stageStickers || {})[String(st.id)] || (cleared ? 1 : 0));
       const stickerBar = earnedSt > 0 ? "🌟".repeat(earnedSt) + "☆".repeat(Math.max(0, 3 - earnedSt)) : "☆☆☆";
@@ -463,11 +477,13 @@
     showView("viewDefenseMenu");
   }
 
-  // ==================== DEFENSE GAMEPLAY (60fps Canvas, Counting + Addition + Subtraction + Auto-Hint Scaffolding!) ====================
-  const NUM_VI_LABELS = [
-    "", "Một", "Hai", "Ba", "Bốn", "Năm", "Sáu", "Bảy", "Tám", "Chín", "Mười",
-    "Mười một", "Mười hai", "Mười ba", "Mười bốn", "Mười lăm", "Mười sáu", "Mười bảy", "Mười tám", "Mười chín", "Hai mươi",
-  ];
+  // ==================== DEFENSE GAMEPLAY (4 Worlds: Counting, Add, Sub, Make-10, Skip-Count + Auto-Hint!) ====================
+  const NUM_VI_LABELS = {
+    1: "Một", 2: "Hai", 3: "Ba", 4: "Bốn", 5: "Năm", 6: "Sáu", 7: "Bảy", 8: "Tám", 9: "Chín", 10: "Mười",
+    11: "Mười một", 12: "Mười hai", 13: "Mười ba", 14: "Mười bốn", 15: "Mười lăm",
+    16: "Mười sáu", 17: "Mười bảy", 18: "Mười tám", 19: "Mười chín", 20: "Hai mươi",
+    25: "Hai mươi lăm", 30: "Ba mươi", 40: "Bốn mươi", 50: "Năm mươi",
+  };
   const towerImgs = {};
   DATA.towers.forEach((t) => {
     const im = new Image();
@@ -483,6 +499,10 @@
     ["pond", "./assets/bg_pond.jpg"],
     ["ocean", "./assets/bg_ocean.jpg"],
     ["ocean_defense", "./assets/bg_ocean_defense.jpg"],
+    ["bakery", "./assets/bg_bakery.jpg"],
+    ["bakery_defense", "./assets/bg_bakery_defense.jpg"],
+    ["space", "./assets/bg_space.jpg"],
+    ["space_defense", "./assets/bg_space_defense.jpg"],
   ].forEach(([k, src]) => {
     const im = new Image();
     im.src = src;
@@ -493,6 +513,8 @@
     ["airship", "./assets/sprite_airship.png"],
     ["slime", "./assets/monster_slime.png"],
     ["crab", "./assets/monster_crab.png"],
+    ["cupcake", "./assets/monster_cupcake.png"],
+    ["alien", "./assets/monster_alien.png"],
     ["boss", "./assets/monster_boss.png"],
   ].forEach(([k, src]) => {
     const im = new Image();
@@ -519,22 +541,46 @@
   }
 
   function makeWaveEnemy(stage, waveIdx) {
-    const isOcean = stage.world === "world_2";
-    const icons = isOcean ? ["🐚", "🐟", "🦀", "⭐", "🫧", "🐙"] : ["🍎", "🍩", "⭐", "🍓", "🎈", "🧁"];
+    const wId = stage.world || "world_1";
+    const iconSets = {
+      world_1: ["🍎", "🍩", "⭐", "🍓", "🎈", "🧁"],
+      world_2: ["🐚", "🐟", "🦀", "⭐", "🫧", "🐙"],
+      world_3: ["🍩", "🧁", "🎂", "🍪", "🍦", "🍰"],
+      world_4: ["⭐", "🚀", "🪐", "🌙", "🛸", "☄️"],
+    };
+    const icons = iconSets[wId] || iconSets.world_1;
     const icon = icons[waveIdx % icons.length];
     let answer = 1;
     let mode = stage.type;
     if (mode === "mixed") mode = waveIdx % 2 === 0 ? "add" : "sub";
     let a = 0;
     let b = 0;
+    let step = 0;
+    let groups = 0;
 
     if (mode === "count") {
       answer = stage.min + Math.floor(Math.random() * (stage.max - stage.min + 1));
+    } else if (mode === "make10") {
+      // "? + b = 10" — classic 6yo number-bond complement!
+      b = 1 + Math.floor(Math.random() * 9);
+      answer = 10 - b;
+      a = answer;
+    } else if (mode === "skip") {
+      step = stage.step || 2;
+      const minG = stage.minGroups || 2;
+      const maxG = stage.maxGroups || 5;
+      groups = minG + Math.floor(Math.random() * (maxG - minG + 1));
+      answer = step * groups;
+      if (!stage.choices.includes(answer)) {
+        answer = stage.choices[Math.floor(Math.random() * stage.choices.length)];
+        groups = Math.max(1, Math.round(answer / step));
+      }
+      a = step;
+      b = groups;
     } else if (mode === "sub") {
       const minA = stage.minA || 3;
       const maxA = stage.maxA || 8;
       const maxB = stage.maxB || 3;
-      // Pick valid (a, b) so answer is always inside stage.choices!
       let tries = 0;
       while (tries < 30) {
         tries += 1;
@@ -554,7 +600,7 @@
         a = answer + b;
       }
     } else {
-      const validChoices = stage.choices.filter((c) => c >= (stage.minSum || 2) && c <= (stage.maxSum || 15));
+      const validChoices = stage.choices.filter((c) => c >= (stage.minSum || 2) && c <= (stage.maxSum || 20));
       const pool = validChoices.length ? validChoices : stage.choices;
       const target = Math.max(2, pool[Math.floor(Math.random() * pool.length)]);
       a = 1 + Math.floor(Math.random() * (target - 1));
@@ -574,8 +620,11 @@
       mode,
       a,
       b,
+      step,
+      groups,
       icon,
-      isOcean,
+      worldId: wId,
+      isOcean: wId === "world_2",
       color: isBoss ? "#9333EA" : slimeColors[waveIdx % slimeColors.length],
       isBoss,
       hp: maxHp,
@@ -584,7 +633,6 @@
       hitFlash: 0,
       pulse: 0,
       hintPulse: 0,
-      // Khan Academy Kids Auto-Scaffolding Visual Counter!
       scaffoldActive: false,
       scaffoldStep: 0,
       scaffoldTimer: 0,
@@ -811,15 +859,21 @@
       defGame.shake = Math.max(0, defGame.shake - dt * 3.5);
       ctx.translate((Math.random() - 0.5) * 14 * defGame.shake, (Math.random() - 0.5) * 10 * defGame.shake);
     }
-    const defBg = defGame.stage.world === "world_2" ? bgImgs.ocean_defense : bgImgs.defense;
+    const defBgMap = {
+      world_1: bgImgs.defense,
+      world_2: bgImgs.ocean_defense,
+      world_3: bgImgs.bakery_defense,
+      world_4: bgImgs.space_defense,
+    };
+    const defBg = defBgMap[defGame.stage.world || "world_1"] || bgImgs.defense;
     if (defBg && defBg.complete && defBg.naturalWidth > 0) {
       ctx.drawImage(defBg, 0, 0, W, H);
     } else {
       const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, "#BAE6FD");
-      sky.addColorStop(0.52, "#E0F2FE");
-      sky.addColorStop(0.53, "#BBF7D0");
-      sky.addColorStop(1, "#86EFAC");
+      sky.addColorStop(0, defGame.stage.world === "world_4" ? "#312E81" : "#BAE6FD");
+      sky.addColorStop(0.52, defGame.stage.world === "world_4" ? "#4F46E5" : "#E0F2FE");
+      sky.addColorStop(0.53, defGame.stage.world === "world_3" ? "#FBCFE8" : "#BBF7D0");
+      sky.addColorStop(1, defGame.stage.world === "world_3" ? "#FDE68A" : "#86EFAC");
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
     }
@@ -879,7 +933,13 @@
       ctx.fill();
 
       // Custom Storybook Monster Sprite with Pok Pok Jelly Squash-and-Stretch!
-      const mSprite = en.isBoss ? spriteImgs.boss : en.isOcean ? spriteImgs.crab : spriteImgs.slime;
+      const worldMonsterMap = {
+        world_1: spriteImgs.slime,
+        world_2: spriteImgs.crab,
+        world_3: spriteImgs.cupcake,
+        world_4: spriteImgs.alien,
+      };
+      const mSprite = en.isBoss ? spriteImgs.boss : worldMonsterMap[en.worldId || "world_1"] || spriteImgs.slime;
       const sxJelly = 1 + Math.sin(defGame.t * 7) * 0.06;
       const syJelly = 1 - Math.sin(defGame.t * 7) * 0.06;
       if (mSprite && mSprite.complete && mSprite.naturalWidth > 0) {
@@ -909,13 +969,20 @@
 
       // Countable Visual Bubble above Monster (10-Frame Counting, Addition, Visual Subtraction, + Khan Auto-Hint!)
       const scaleHint = 1 + en.hintPulse * 0.14;
-      ctx.save();
-      ctx.translate(en.x, ey - 98);
-      ctx.scale(scaleHint, scaleHint);
-
       const isBigCount = en.mode === "count" && en.answer > 10;
-      const bw = en.mode === "sub" || en.mode === "add" ? 236 : isBigCount ? 260 : Math.max(146, Math.min(240, en.answer * 34 + 36));
-      const bh = isBigCount ? 128 : en.answer > 5 && en.mode === "count" ? 102 : 84;
+      const bw =
+        en.mode === "make10" || en.mode === "skip"
+          ? 262
+          : en.mode === "sub" || en.mode === "add"
+          ? 236
+          : isBigCount
+          ? 260
+          : Math.max(146, Math.min(240, en.answer * 34 + 36));
+      const bh = isBigCount ? 128 : en.mode === "make10" || en.mode === "skip" ? 104 : en.answer > 5 && en.mode === "count" ? 102 : 84;
+      const bubbleX = Math.max(bw / 2 + 12, Math.min(W - bw / 2 - 12, en.x));
+      ctx.save();
+      ctx.translate(bubbleX, ey - 98);
+      ctx.scale(scaleHint, scaleHint);
       ctx.fillStyle = en.scaffoldActive ? "#FFFBEB" : "#FFFFFF";
       ctx.beginPath();
       ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 24);
@@ -990,6 +1057,58 @@
             ctx.arc(ix, 18, 11, 0, Math.PI * 2);
             ctx.stroke();
           }
+        }
+      } else if (en.mode === "make10") {
+        // World 3 Make-10 Visual 10-Frame: "? + b = 10" — shows b filled donuts + answer dashed golden empty slots!
+        ctx.font = "900 26px 'Nunito', 'Malgun Gothic', sans-serif";
+        ctx.fillStyle = "#BE185D";
+        ctx.fillText(`?  +  ${en.b}  =  10`, 0, -28);
+        const startX = -((5 - 1) * 34) / 2;
+        for (let k = 0; k < 10; k++) {
+          const row = Math.floor(k / 5);
+          const col = k % 5;
+          const ix = startX + col * 34;
+          const iy = row === 0 ? 4 : 32;
+          if (k < en.b) {
+            ctx.font = "20px 'Segoe UI Emoji', sans-serif";
+            ctx.fillText(en.icon, ix, iy);
+          } else {
+            ctx.strokeStyle = en.scaffoldActive ? "#F97316" : "#F472B6";
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.arc(ix, iy, 11, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            if (en.scaffoldActive) {
+              ctx.fillStyle = "#EA580C";
+              ctx.font = "900 12px 'Nunito', sans-serif";
+              ctx.fillText(String(k - en.b + 1), ix, iy + 1);
+            }
+          }
+        }
+      } else if (en.mode === "skip") {
+        // World 4 Skip Counting (2s, 3s, 5s, 10s = Multiplication Intro!)
+        ctx.font = "900 24px 'Nunito', 'Malgun Gothic', sans-serif";
+        ctx.fillStyle = "#4338CA";
+        ctx.fillText(`${en.step}씩 ${en.groups}묶음 = ?  (${en.step}×${en.groups})`, 0, -26);
+        const gCount = Math.min(6, en.groups);
+        const gStep = Math.min(42, 232 / Math.max(1, gCount));
+        const gStart = -((gCount - 1) * gStep) / 2;
+        for (let g = 0; g < gCount; g++) {
+          const gx = gStart + g * gStep;
+          const gy = 14;
+          const lit = en.scaffoldActive && g + 1 <= Math.max(1, Math.min(gCount, en.scaffoldStep));
+          ctx.fillStyle = lit ? "#FEF08A" : "#EEF2FF";
+          ctx.beginPath();
+          ctx.roundRect(gx - 17, gy - 16, 34, 34, 10);
+          ctx.fill();
+          ctx.strokeStyle = lit ? "#F59E0B" : "#818CF8";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.fillStyle = "#312E81";
+          ctx.font = "900 15px 'Nunito', sans-serif";
+          ctx.fillText(lit ? String((g + 1) * en.step) : `+${en.step}`, gx, gy + 1);
         }
       } else {
         ctx.font = "900 30px 'Nunito', 'Malgun Gothic', sans-serif";
@@ -1707,7 +1826,7 @@
     g.innerHTML = `
       <div class="pstat"><div class="pstat-k">맞춘 숫자 문제</div><div class="pstat-v">${state.stats.numbersAnswered}회</div></div>
       <div class="pstat"><div class="pstat-k">들은 한·베 단어</div><div class="pstat-v">${state.stats.wordsHeard}회</div></div>
-      <div class="pstat"><div class="pstat-k">클리어한 디펜스</div><div class="pstat-v">${state.clearedStages.length} / ${DATA.defenseStages.length}</div></div>
+      <div class="pstat"><div class="pstat-k">클리어한 디펜스</div><div class="pstat-v">${state.clearedStages.length} / ${getAllDefenseStages().length}</div></div>
       <div class="pstat"><div class="pstat-k">완성한 색칠 단어</div><div class="pstat-v">${state.completedWords.length} / ${DATA.coloringWords.length}</div></div>
     `;
   }
@@ -1758,38 +1877,116 @@
   }
 
   function isOceanCastleUnlocked() {
-    const w2Done = state.clearedStages.filter((id) => id >= 11).length;
+    const w2Done = state.clearedStages.filter((id) => id >= 11 && id <= 20).length;
     return w2Done >= 2 || (state.compareWins || 0) >= 1;
+  }
+
+  function isBakeryCastleUnlocked() {
+    const w3Done = state.clearedStages.filter((id) => id >= 21 && id <= 30).length;
+    return w3Done >= 2 || (state.patternWins || 0) >= 1;
+  }
+
+  function isSpaceCastleUnlocked() {
+    const w4Done = state.clearedStages.filter((id) => id >= 31 && id <= 40).length;
+    return w4Done >= 2 || (state.clockWins || 0) >= 1;
   }
 
   function enterLocation(loc) {
     if (!loc) return;
     playSfx("door", 0.68);
-    if (loc.action === "defense") {
-      openDefenseMenu("world_1");
-    } else if (loc.action === "defense_ocean") {
-      openDefenseMenu("world_2");
-    } else if (loc.action === "compare") {
-      openCompareGame();
-    } else if (loc.action === "coloring") {
-      openColorMenu("world_1");
-    } else if (loc.action === "coloring_ocean") {
-      openColorMenu("world_2");
-    } else if (loc.action === "bubble") {
-      startBubbleGame("world_1");
-    } else if (loc.action === "bubble_ocean") {
-      startBubbleGame("world_2");
-    } else if (loc.action === "memory") {
-      openMemoryGame(4);
-    } else if (loc.action === "shop") {
-      openShop();
-    } else if (loc.action === "house") {
-      openHouse();
-    } else if (loc.action === "castle") {
-      openCastle();
-    } else if (loc.action === "castle_ocean") {
-      openOceanCastle();
+    if (loc.action === "defense") openDefenseMenu("world_1");
+    else if (loc.action === "defense_ocean") openDefenseMenu("world_2");
+    else if (loc.action === "defense_bakery") openDefenseMenu("world_3");
+    else if (loc.action === "defense_space") openDefenseMenu("world_4");
+    else if (loc.action === "compare") openCompareGame();
+    else if (loc.action === "pattern") openPatternGame();
+    else if (loc.action === "clock") openClockGame();
+    else if (loc.action === "coloring") openColorMenu("world_1");
+    else if (loc.action === "coloring_ocean") openColorMenu("world_2");
+    else if (loc.action === "coloring_bakery") openColorMenu("world_3");
+    else if (loc.action === "coloring_space") openColorMenu("world_4");
+    else if (loc.action === "bubble") startBubbleGame("world_1");
+    else if (loc.action === "bubble_ocean") startBubbleGame("world_2");
+    else if (loc.action === "bubble_bakery") startBubbleGame("world_3");
+    else if (loc.action === "bubble_space") startBubbleGame("world_4");
+    else if (loc.action === "memory") openMemoryGame(4);
+    else if (loc.action === "shop") openShop();
+    else if (loc.action === "house") openHouse();
+    else if (loc.action === "castle") openCastle();
+    else if (loc.action === "castle_ocean") openOceanCastle();
+    else if (loc.action === "castle_bakery") openBakeryCastle();
+    else if (loc.action === "castle_space") openSpaceCastle();
+  }
+
+  function openBakeryCastle() {
+    if (!isBakeryCastleUnlocked()) {
+      playSfx("pop", 0.45);
+      openRewardModal({
+        img: "./assets/ttungryong.png",
+        title: "🏰 달콤 도넛 궁전 · Cung Điện Donut",
+        desc: "도넛 궁전 문을 열려면\n🍩 도넛 오븐 2스테이지 클리어 또는 🚂 도넛 패턴 기차 1회 성공이 필요해요!",
+        buttons: [
+          { label: "🚂 도넛 패턴 기차 타러 가기!", cls: "candy-btn candy-pink", onClick: () => openPatternGame() },
+          { label: "🍩 도넛 오븐(합 20) 가기!", cls: "candy-btn candy-green", onClick: () => openDefenseMenu("world_3") },
+        ],
+      });
+      return;
     }
+    playSfx("fanfare", 0.78);
+    speakPraise(true);
+    openRewardModal({
+      img: "./assets/ttungryong.png",
+      title: "👑 축하해요! World 3 도넛 시티 챔피언! 🍰",
+      desc: "합 20과 규칙 패턴까지 마스터했어요! 보너스 마법 물감 🎨 +14개를 드려요!",
+      buttons: [
+        {
+          label: "🎁 물감 +14 받고 World 4 우주로 출발!",
+          cls: "candy-btn candy-green",
+          onClick: () => {
+            state.paint += 14;
+            saveState();
+            refreshHUD();
+            switchWorld("world_4");
+          },
+        },
+      ],
+    });
+  }
+
+  function openSpaceCastle() {
+    if (!isSpaceCastleUnlocked()) {
+      playSfx("pop", 0.45);
+      openRewardModal({
+        img: "./assets/naryong.png",
+        title: "🌌 은하수 보물성 · Lâu Đài Ngân Hà",
+        desc: "은하수 보물성을 열려면\n🚀 로켓 묶어세기 2스테이지 클리어 또는 ⏰ 별빛 시계 관측소 1회 성공이 필요해요!",
+        buttons: [
+          { label: "⏰ 별빛 시계 관측소 가기!", cls: "candy-btn candy-blue", onClick: () => openClockGame() },
+          { label: "🚀 로켓 묶어세기 가기!", cls: "candy-btn candy-green", onClick: () => openDefenseMenu("world_4") },
+        ],
+      });
+      return;
+    }
+    playSfx("fanfare", 0.8);
+    speakPraise(true);
+    openRewardModal({
+      img: "./assets/kkoryong.png",
+      title: "👑 전설의 꼬룡이 우주 챔피언! 🌌🎉",
+      desc: "World 1 동화 마을부터 World 4 별빛 우주까지 모두 정복했어요!\n황금 우주 보물 물감 🎨 +20개를 드려요!",
+      buttons: [
+        {
+          label: "🎁 물감 +20 받고 우리 집 꾸미기!",
+          cls: "candy-btn candy-pink",
+          onClick: () => {
+            state.paint += 20;
+            saveState();
+            refreshHUD();
+            openRoomDeco();
+          },
+        },
+        { label: "🎈 세계 지도로", cls: "candy-btn candy-green", onClick: () => openWorldHub() },
+      ],
+    });
   }
 
   function openOceanCastle() {
@@ -1980,7 +2177,7 @@
     ctx.fill();
 
     // Render dedicated transparent Storybook Building sprite!
-    const locked = (loc.id === "castle" && !isCastleUnlocked()) || (loc.id === "island_castle" && !isOceanCastleUnlocked());
+    const locked = (loc.id === "castle" && !isCastleUnlocked()) || (loc.id === "island_castle" && !isOceanCastleUnlocked()) || (loc.id === "donut_palace" && !isBakeryCastleUnlocked()) || (loc.id === "galaxy_castle" && !isSpaceCastleUnlocked());
     const bImg = bldgImgs[loc.id];
     ctx.globalAlpha = locked ? 0.72 : 1.0;
     if (bImg && bImg.complete && bImg.naturalWidth > 0) {
@@ -2118,11 +2315,17 @@
 
     // 2. Draw Gardenscapes-Style Grayscale -> Living Full-Color Multi-World Map!
     const sky = state.skyMode || "day";
-    const isOceanWorld = state.currentWorld === "world_2";
-    const mapBg = isOceanWorld ? bgImgs.ocean : bgImgs.village;
+    const isVillageWorld = state.currentWorld === "world_1";
+    const worldBgMap = {
+      world_1: bgImgs.village,
+      world_2: bgImgs.ocean,
+      world_3: bgImgs.bakery,
+      world_4: bgImgs.space,
+    };
+    const mapBg = worldBgMap[state.currentWorld || "world_1"] || bgImgs.village;
     if (mapBg && mapBg.complete && mapBg.naturalWidth > 0) {
       const restPct = getVillageRestorationPct();
-      if (restPct >= 100 || isOceanWorld) {
+      if (restPct >= 100 || !isVillageWorld) {
         ctx.drawImage(mapBg, 0, 0, W, H);
       } else {
         // Base: soft storybook monochrome sketch waiting to be brought back to life!
@@ -2244,7 +2447,7 @@
     }
 
     // Purchased Shop Decorations appear LIVE on World 1 Map!
-    if (!isOceanWorld) {
+    if (isVillageWorld) {
       DATA.shopItems.forEach((it, i) => {
         if (!state.ownedDecos.includes(it.id)) return;
         const dy = Math.sin(worldState.t * 3 + i) * 4;
@@ -2469,11 +2672,16 @@
   }
 
   function pickBubbleRound() {
-    const isOcean = bubbleGame && bubbleGame.worldId === "world_2";
-    const oceanWords = DATA.coloringWords.filter((w) => w.world === "world_2");
-    const extraOcean = DATA.oceanExtraWords || [];
+    const wId = (bubbleGame && bubbleGame.worldId) || "world_1";
     const kkoryongs = DATA.coloringWords.filter((w) => ["kkoryong", "ttungryong", "gwiryeong", "naryong"].includes(w.id));
-    const basePool = isOcean ? [...oceanWords, ...extraOcean, ...kkoryongs] : [...DATA.coloringWords];
+    let basePool = [...DATA.coloringWords];
+    if (wId === "world_2") {
+      basePool = [...DATA.coloringWords.filter((w) => w.world === "world_2"), ...(DATA.oceanExtraWords || []), ...kkoryongs];
+    } else if (wId === "world_3") {
+      basePool = [...DATA.coloringWords.filter((w) => w.world === "world_3"), ...(DATA.bakeryExtraWords || []), ...kkoryongs];
+    } else if (wId === "world_4") {
+      basePool = [...DATA.coloringWords.filter((w) => w.world === "world_4"), ...(DATA.spaceExtraWords || []), ...kkoryongs];
+    }
     const pool = basePool.sort(() => Math.random() - 0.5);
     const target = pool[0];
     const distractors = pool.slice(1, 5);
@@ -3541,6 +3749,374 @@
     }
   }
 
+
+  // ==================== PHASE 2: WORLD 3 DONUT PATTERN TRAIN (규칙 논리 · Khan Auto-Hint!) ====================
+  let patternState = null;
+  const PATTERN_TREATS = [
+    { id: "donut", emoji: "🍩", ko: "도넛" },
+    { id: "strawberry", emoji: "🍓", ko: "딸기" },
+    { id: "cupcake", emoji: "🧁", ko: "컵케이크" },
+    { id: "cookie", emoji: "🍪", ko: "쿠키" },
+    { id: "icecream", emoji: "🍦", ko: "아이스크림" },
+    { id: "cake", emoji: "🍰", ko: "케이크" },
+  ];
+
+  function openPatternGame() {
+    showView("viewPatternPlay");
+    patternState = {
+      round: 0,
+      totalRounds: 6,
+      earnedPaint: 0,
+      seq: [],
+      unitLen: 2,
+      answer: null,
+      choices: [],
+      locked: false,
+    };
+    nextPatternRound();
+  }
+
+  function nextPatternRound() {
+    if (!patternState) return;
+    patternState.round += 1;
+    patternState.locked = false;
+    const shuf = [...PATTERN_TREATS].sort(() => Math.random() - 0.5);
+    const A = shuf[0];
+    const B = shuf[1];
+    const C = shuf[2];
+    const r = patternState.round;
+    let full = [];
+    let unitLen = 2;
+    if (r <= 2) {
+      // ABABAB
+      full = [A, B, A, B, A, B];
+      unitLen = 2;
+    } else if (r <= 4) {
+      // AABBAA -> ? (B) or ABCABC
+      if (r === 3) {
+        full = [A, B, C, A, B, C];
+        unitLen = 3;
+      } else {
+        full = [A, A, B, B, A, A];
+        unitLen = 4;
+      }
+    } else {
+      // ABCABC or AABAAB
+      full = r === 5 ? [A, A, B, A, A, B] : [A, B, C, A, B, C];
+      unitLen = 3;
+    }
+    patternState.unitLen = unitLen;
+    patternState.answer = full[full.length - 1];
+    patternState.seq = full.slice(0, full.length - 1);
+    patternState.choices = [A, B, C].sort(() => Math.random() - 0.5);
+    renderPatternRound();
+  }
+
+  function renderPatternRound() {
+    if (!patternState) return;
+    document.getElementById("patternRoundInfo").textContent = `⭐ ${patternState.round} / ${patternState.totalRounds}`;
+    document.getElementById("patternPaintInfo").textContent = `🎨 +${patternState.earnedPaint}`;
+    document.getElementById("patternHintBar").textContent =
+      "✨ 팁: 앞 칸부터 소리 내어 읽어보면 규칙이 금방 보여요!";
+
+    const carsRow = document.getElementById("patternCarsRow");
+    carsRow.innerHTML = "";
+    patternState.seq.forEach((it, idx) => {
+      const car = document.createElement("div");
+      car.className = "train-car";
+      car.dataset.carIdx = String(idx);
+      car.textContent = it.emoji;
+      carsRow.appendChild(car);
+    });
+    const missCar = document.createElement("div");
+    missCar.className = "train-car missing";
+    missCar.id = "patternMissingCar";
+    missCar.textContent = "?";
+    carsRow.appendChild(missCar);
+
+    const choicesRow = document.getElementById("patternChoicesRow");
+    choicesRow.innerHTML = "";
+    patternState.choices.forEach((ch) => {
+      const btn = document.createElement("button");
+      btn.className = "pattern-choice-btn";
+      btn.innerHTML = `<div>${ch.emoji}</div><span>${ch.ko}</span>`;
+      btn.onclick = () => onPickPatternChoice(ch, btn);
+      choicesRow.appendChild(btn);
+    });
+  }
+
+  function runPatternAutoScaffold() {
+    if (!patternState) return;
+    const cars = Array.from(document.querySelectorAll("#patternCarsRow .train-car:not(.missing)"));
+    document.getElementById("patternHintBar").textContent =
+      "💡 꼬룡이 규칙 힌트! 반짝이는 묶음이 똑같이 반복되고 있어요!";
+    cars.forEach((el, i) => {
+      setTimeout(() => {
+        el.classList.add("hint-lit");
+        playSfx("pop", 0.42, 0.94 + (i % patternState.unitLen) * 0.14);
+        setTimeout(() => el.classList.remove("hint-lit"), 420);
+      }, i * 240);
+    });
+  }
+
+  function onPickPatternChoice(ch, btnEl) {
+    if (!patternState || patternState.locked) return;
+    if (ch.id === patternState.answer.id) {
+      patternState.locked = true;
+      patternState.earnedPaint += 1;
+      state.paint += 1;
+      state.stats.numbersAnswered += 1;
+      saveState();
+      refreshHUD();
+
+      const missCar = document.getElementById("patternMissingCar");
+      if (missCar) {
+        missCar.classList.remove("missing");
+        missCar.classList.add("solved");
+        missCar.textContent = ch.emoji;
+      }
+      playSfx("sparkle", 0.68);
+      playSfx("coin", 0.55);
+      document.getElementById("patternPaintInfo").textContent = `🎨 +${patternState.earnedPaint}`;
+      document.getElementById("patternHintBar").textContent = `🎉 정답! ${ch.emoji} ${ch.ko}! 기차가 칙칙폭폭 출발해요!`;
+
+      setTimeout(() => {
+        if (!patternState) return;
+        if (patternState.round >= patternState.totalRounds) {
+          const bonus = 5 + (getAgeTierMeta().bonusPaint || 0);
+          state.paint += bonus;
+          state.patternWins = (state.patternWins || 0) + 1;
+          saveState();
+          refreshHUD();
+          playSfx("fanfare", 0.76);
+          setTimeout(() => speakPraise(false), 500);
+          openRewardModal({
+            img: "./assets/ttungryong.png",
+            title: "🚂 도넛 패턴 기차 대성공! 🎉",
+            desc: `모든 간식 규칙을 척척 맞혔어요! 보너스 마법 물감 🎨 +${bonus}개를 드려요!`,
+            buttons: [
+              { label: "🚂 한 판 더 타기!", cls: "candy-btn candy-pink", onClick: () => openPatternGame() },
+              { label: "🍩 도넛 오븐(합 20) 가기!", cls: "candy-btn candy-green", onClick: () => openDefenseMenu("world_3") },
+              { label: "🍰 도넛 시티로", cls: "back-btn", onClick: () => showView("viewHome") },
+            ],
+          });
+        } else {
+          nextPatternRound();
+        }
+      }, 900);
+    } else {
+      playSfx("pop", 0.35, 0.8);
+      btnEl.classList.remove("wobble");
+      void btnEl.offsetWidth;
+      btnEl.classList.add("wobble");
+      runPatternAutoScaffold();
+    }
+  }
+
+  // ==================== PHASE 2: WORLD 4 STARLIGHT CLOCK OBSERVATORY (시계 읽기 · 정시/30분!) ====================
+  let clockState = null;
+
+  function openClockGame() {
+    showView("viewClockPlay");
+    clockState = {
+      round: 0,
+      totalRounds: 6,
+      earnedPaint: 0,
+      hour: 3,
+      minute: 0,
+      locked: false,
+      showHint: false,
+    };
+    nextClockRound();
+  }
+
+  function formatClockLabel(h, m) {
+    return {
+      ko: m === 30 ? `${h}시 30분` : `${h}시 정각`,
+      vi: m === 30 ? `${h} giờ rưỡi (${h}:30)` : `${h} giờ đúng (${h}:00)`,
+      key: `${h}:${m}`,
+    };
+  }
+
+  function drawAnalogClock(hour, minute, showHint = false) {
+    const canvas = document.getElementById("clockCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+    const cx = W / 2;
+    const cy = H / 2;
+    const R = 136;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Outer starry bezel
+    ctx.fillStyle = "#6366F1";
+    ctx.beginPath();
+    ctx.arc(cx, cy, R + 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#FACC15";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+
+    // 12 hour numbers + ticks
+    for (let n = 1; n <= 12; n++) {
+      const ang = ((n - 3) * Math.PI) / 6;
+      const nx = cx + Math.cos(ang) * (R - 26);
+      const ny = cy + Math.sin(ang) * (R - 26);
+
+      if (showHint && n === hour) {
+        ctx.fillStyle = "#FEF08A";
+        ctx.beginPath();
+        ctx.arc(nx, ny, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#EF4444";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+      if (showHint && ((minute === 0 && n === 12) || (minute === 30 && n === 6))) {
+        ctx.fillStyle = "#DBEAFE";
+        ctx.beginPath();
+        ctx.arc(nx, ny, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#2563EB";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = n === hour && showHint ? "#DC2626" : "#1E1B4B";
+      ctx.font = "900 24px 'Nunito', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(n), nx, ny + 1);
+    }
+
+    // Long BLUE Minute Hand
+    const minAng = ((minute / 5 - 3) * Math.PI) / 6;
+    ctx.strokeStyle = "#2563EB";
+    ctx.lineWidth = 8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(minAng) * (R - 42), cy + Math.sin(minAng) * (R - 42));
+    ctx.stroke();
+
+    // Short RED Hour Hand (moves halfway on :30!)
+    const hrVal = (hour % 12) + (minute === 30 ? 0.5 : 0);
+    const hrAng = ((hrVal - 3) * Math.PI) / 6;
+    ctx.strokeStyle = "#EF4444";
+    ctx.lineWidth = 11;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(hrAng) * (R - 68), cy + Math.sin(hrAng) * (R - 68));
+    ctx.stroke();
+
+    // Golden Center Cap
+    ctx.fillStyle = "#F59E0B";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  function nextClockRound() {
+    if (!clockState) return;
+    clockState.round += 1;
+    clockState.locked = false;
+    clockState.showHint = false;
+    clockState.hour = 1 + Math.floor(Math.random() * 12);
+    // Rounds 1-3: o'clock (gentle), Rounds 4-6: mix o'clock & half-past (:30)!
+    clockState.minute = clockState.round >= 4 && Math.random() < 0.7 ? 30 : 0;
+
+    document.getElementById("clockRoundInfo").textContent = `⭐ ${clockState.round} / ${clockState.totalRounds}`;
+    document.getElementById("clockPaintInfo").textContent = `🎨 +${clockState.earnedPaint}`;
+    document.getElementById("clockHintBar").textContent =
+      "✨ 팁: 빨간 짧은 바늘이 가리키는 숫자가 '시'예요! 파란 긴 바늘이 6이면 '30분'!";
+    drawAnalogClock(clockState.hour, clockState.minute, false);
+
+    // Build 4 clear choices
+    const ans = formatClockLabel(clockState.hour, clockState.minute);
+    const opts = [ans];
+    while (opts.length < 4) {
+      const h2 = 1 + Math.floor(Math.random() * 12);
+      const m2 = clockState.round >= 4 ? (Math.random() < 0.5 ? 30 : 0) : 0;
+      const cand = formatClockLabel(h2, m2);
+      if (!opts.some((o) => o.key === cand.key)) opts.push(cand);
+    }
+    opts.sort(() => Math.random() - 0.5);
+
+    const col = document.getElementById("clockChoicesCol");
+    col.innerHTML = "";
+    opts.forEach((o) => {
+      const btn = document.createElement("button");
+      btn.className = "clock-choice-btn";
+      btn.innerHTML = `<div class="clock-choice-ko">⏰ ${o.ko}</div><div class="clock-choice-vi">${o.vi}</div>`;
+      btn.onclick = () => onPickClockChoice(o, ans, btn);
+      col.appendChild(btn);
+    });
+  }
+
+  function onPickClockChoice(opt, ans, btnEl) {
+    if (!clockState || clockState.locked) return;
+    if (opt.key === ans.key) {
+      clockState.locked = true;
+      clockState.earnedPaint += 1;
+      state.paint += 1;
+      state.stats.numbersAnswered += 1;
+      saveState();
+      refreshHUD();
+      btnEl.classList.add("correct");
+      playSfx("chime", 0.7);
+      playSfx("sparkle", 0.65);
+      speakNumber(clockState.hour);
+      document.getElementById("clockPaintInfo").textContent = `🎨 +${clockState.earnedPaint}`;
+      document.getElementById("clockHintBar").textContent = `🎉 정답! 지금 시간은 ${ans.ko} (${ans.vi})!`;
+
+      setTimeout(() => {
+        if (!clockState) return;
+        if (clockState.round >= clockState.totalRounds) {
+          const bonus = 6 + (getAgeTierMeta().bonusPaint || 0);
+          state.paint += bonus;
+          state.clockWins = (state.clockWins || 0) + 1;
+          saveState();
+          refreshHUD();
+          playSfx("fanfare", 0.78);
+          setTimeout(() => speakPraise(false), 500);
+          openRewardModal({
+            img: "./assets/naryong.png",
+            title: "⏰ 별빛 시계 박사 탄생! 🎉",
+            desc: `시계 읽기를 완벽하게 해냈어요! 보너스 마법 물감 🎨 +${bonus}개를 드려요!`,
+            buttons: [
+              { label: "⏰ 한 판 더 읽기!", cls: "candy-btn candy-blue", onClick: () => openClockGame() },
+              { label: "🚀 로켓 묶어세기 가기!", cls: "candy-btn candy-green", onClick: () => openDefenseMenu("world_4") },
+              { label: "🚀 별빛 우주로", cls: "back-btn", onClick: () => showView("viewHome") },
+            ],
+          });
+        } else {
+          nextClockRound();
+        }
+      }, 950);
+    } else {
+      playSfx("pop", 0.35, 0.8);
+      btnEl.classList.remove("wobble");
+      void btnEl.offsetWidth;
+      btnEl.classList.add("wobble");
+      clockState.showHint = true;
+      drawAnalogClock(clockState.hour, clockState.minute, true);
+      document.getElementById("clockHintBar").textContent =
+        clockState.minute === 30
+          ? `💡 꼬룡이 힌트! 빨간 짧은 바늘이 ${clockState.hour}을 지났고, 파란 긴 바늘이 6(30분)을 가리켜요!`
+          : `💡 꼬룡이 힌트! 빨간 짧은 바늘이 노란 동그라미 '${clockState.hour}'을, 파란 긴 바늘이 12(정각)를 가리켜요!`;
+    }
+  }
+
   // ==================== Wire Global Events ====================
   document.getElementById("btnGoHome").onclick = () => showView("viewHome");
   document.getElementById("btnEnterNearby").onclick = () => enterLocation(worldState.nearbyLoc);
@@ -3564,6 +4140,10 @@
   if (btnDefW1) btnDefW1.onclick = () => { playSfx("pop", 0.45); openDefenseMenu("world_1"); };
   const btnDefW2 = document.getElementById("btnDefTabW2");
   if (btnDefW2) btnDefW2.onclick = () => { playSfx("pop", 0.45); openDefenseMenu("world_2"); };
+  const btnDefW3 = document.getElementById("btnDefTabW3");
+  if (btnDefW3) btnDefW3.onclick = () => { playSfx("pop", 0.45); openDefenseMenu("world_3"); };
+  const btnDefW4 = document.getElementById("btnDefTabW4");
+  if (btnDefW4) btnDefW4.onclick = () => { playSfx("pop", 0.45); openDefenseMenu("world_4"); };
   const cmpL = document.getElementById("btnCompareLeft");
   if (cmpL) cmpL.onclick = () => onPickCompare("left");
   const cmpR = document.getElementById("btnCompareRight");

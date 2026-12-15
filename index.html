@@ -6,7 +6,7 @@
   <title>꼬룡이 월드 · Thế Giới Kkoryong</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#FF8C42" />
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <div class="app-shell">
@@ -37,7 +37,7 @@
         <div class="world-hint-bar">
           <div class="world-hint-text" id="worldHintText">🗺️ World 1 동화 마을 · 나무·구름·강·열기구를 만져보세요!</div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <button class="sky-toggle-btn" id="btnOpenWorldHub" style="background:linear-gradient(135deg,#FFEDD5,#FCE7F3);border-color:#F97316;color:#9A3412;">🎈 월드 이동 (World 1·2)</button>
+            <button class="sky-toggle-btn" id="btnOpenWorldHub" style="background:linear-gradient(135deg,#FFEDD5,#FCE7F3);border-color:#F97316;color:#9A3412;">🎈 월드 이동 (World 1~4)</button>
             <button class="sky-toggle-btn" id="btnSkyToggle" title="낮·노을·밤 바꾸기">☀️ 낮 · Ngày</button>
             <div style="font-size:13px;font-weight:900;color:#92400E;" id="homeWorldProgress">🛡️ 0/20 · 🎨 0/18</div>
           </div>
@@ -248,14 +248,68 @@
       </div>
     </section>
 
+    <!-- VIEW 12: WORLD 3 DONUT PATTERN TRAIN (도넛 패턴 기차 · 규칙 논리!) -->
+    <section id="viewPatternPlay" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="home">⬅ 도넛 시티 · Bản đồ</button>
+        <div style="font-size:19px;font-weight:900;">🚂 도넛 패턴 기차 · 규칙을 맞혀요! (Tàu Quy Luật)</div>
+      </div>
+      <div class="arena-wrap pattern-arena">
+        <div class="bubble-prompt-bar">
+          <div class="bubble-target-pill" style="cursor:default;">
+            <span>🚂</span>
+            <span id="patternPromptText">물음표(?) 칸에 어떤 간식이 올까요? · Món nào tiếp theo?</span>
+          </div>
+          <div class="arena-status" id="patternRoundInfo">⭐ 1 / 6</div>
+          <div class="arena-status" id="patternPaintInfo" style="color:#BE185D;">🎨 +0</div>
+        </div>
+
+        <div class="pattern-train-track" id="patternTrainTrack">
+          <div class="train-engine">🚂</div>
+          <div class="train-cars-row" id="patternCarsRow"></div>
+        </div>
+
+        <div class="pattern-choices-row" id="patternChoicesRow"></div>
+        <div class="compare-hint-bar" id="patternHintBar">✨ 팁: 앞 칸부터 소리 내어 읽어보면 규칙이 금방 보여요!</div>
+      </div>
+    </section>
+
+    <!-- VIEW 13: WORLD 4 STARLIGHT CLOCK OBSERVATORY (별빛 시계 관측소 · 정시/30분!) -->
+    <section id="viewClockPlay" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="home">⬅ 별빛 우주 · Bản đồ</button>
+        <div style="font-size:19px;font-weight:900;">⏰ 별빛 시계 관측소 · 지금 몇 시일까요? (Mấy Giờ Rồi?)</div>
+      </div>
+      <div class="arena-wrap clock-arena">
+        <div class="bubble-prompt-bar">
+          <div class="bubble-target-pill" style="cursor:default;">
+            <span>⏰</span>
+            <span id="clockPromptText">빨간 짧은 바늘(시)과 파란 긴 바늘(분)을 보세요! · Xem đồng hồ!</span>
+          </div>
+          <div class="arena-status" id="clockRoundInfo">⭐ 1 / 6</div>
+          <div class="arena-status" id="clockPaintInfo" style="color:#BE185D;">🎨 +0</div>
+        </div>
+
+        <div class="clock-stage-row">
+          <div class="clock-canvas-wrap">
+            <canvas id="clockCanvas" width="320" height="320"></canvas>
+          </div>
+          <div class="clock-choices-col" id="clockChoicesCol"></div>
+        </div>
+        <div class="compare-hint-bar" id="clockHintBar">✨ 팁: 빨간 짧은 바늘이 가리키는 숫자가 '시'예요! 긴 바늘이 6이면 '30분'!</div>
+      </div>
+    </section>
+
     <!-- VIEW 2: DEFENSE STAGE SELECT -->
     <section id="viewDefenseMenu" class="view">
       <div class="sub-header">
         <button class="back-btn" data-nav="home">⬅ 홈 · Trang chủ</button>
         <div style="font-size:20px;font-weight:900;" id="defenseMenuTitle">🛡️ 숫자 디펜스 스테이지 · Chọn Màn</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="lang-btn" id="btnDefTabW1">🌳 World 1 (1~10·덧셈)</button>
-          <button class="lang-btn" id="btnDefTabW2">🏖️ World 2 (11~20·뺄셈)</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="lang-btn" id="btnDefTabW1">🌳 W1 (1~10)</button>
+          <button class="lang-btn" id="btnDefTabW2">🏖️ W2 (뺄셈)</button>
+          <button class="lang-btn" id="btnDefTabW3">🍰 W3 (합20)</button>
+          <button class="lang-btn" id="btnDefTabW4">🚀 W4 (묶어세기)</button>
         </div>
       </div>
       <div class="stage-grid" id="defenseStageGrid"></div>
@@ -401,7 +455,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data.js?v=6"></script>
-  <script src="./app.js?v=6"></script>
+  <script src="./data.js?v=7"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>
