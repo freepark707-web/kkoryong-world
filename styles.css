@@ -1052,3 +1052,205 @@ button {
   white-space: nowrap;
 }
 .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+/* ==================== Pet Care & Egg Hatch Evolution Room (My Talking Tom + Pokémon) ==================== */
+.pet-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 640px) {
+  .pet-tabs { grid-template-columns: repeat(2, 1fr); }
+}
+
+.pet-tab-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 20px;
+  background: #FFFFFF;
+  border: 3px solid #E2E8F0;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ink);
+  box-shadow: 0 4px 0 #CBD5E1;
+}
+
+.pet-tab-btn.active {
+  background: linear-gradient(135deg, #FEF3C7, #FCE7F3);
+  border-color: #EC4899;
+  box-shadow: 0 4px 0 #DB2777;
+}
+
+.pet-tab-btn img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.pet-room-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  background: #FFFFFF;
+  border: 4px solid #FFFFFF;
+  border-radius: 32px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+  align-items: center;
+}
+
+@media (max-width: 780px) {
+  .pet-room-card { grid-template-columns: 1fr; }
+}
+
+.pet-stage-area {
+  position: relative;
+  min-height: 340px;
+  border-radius: 28px;
+  background: radial-gradient(circle at 50% 35%, #FFFBEB 0%, #FFE4E6 55%, #E0F2FE 100%);
+  border: 4px solid #FDE68A;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.pet-speech {
+  position: relative;
+  z-index: 5;
+  background: rgba(255, 255, 255, 0.96);
+  border: 3px solid #FB923C;
+  border-radius: 20px;
+  padding: 8px 18px;
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--ink);
+  margin-bottom: 14px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+}
+
+.pet-avatar-wrap {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pet-avatar-wrap img {
+  position: relative;
+  z-index: 3;
+  width: 205px;
+  height: 205px;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.16));
+  transition: transform 0.16s ease;
+}
+
+.pet-avatar-wrap.squish img {
+  transform: scale(1.12, 0.88) translateY(-10px);
+}
+
+.pet-aura {
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(253, 224, 71, 0.65) 0%, rgba(244, 114, 182, 0.25) 55%, rgba(255,255,255,0) 75%);
+  animation: pulseAura 2s ease-in-out infinite;
+  display: none;
+  z-index: 1;
+}
+
+.pet-aura.on { display: block; }
+
+@keyframes pulseAura {
+  0%, 100% { transform: scale(0.95); opacity: 0.8; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+.pet-crown {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 46px;
+  z-index: 5;
+  display: none;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25));
+  animation: floaty 2s ease-in-out infinite;
+}
+
+.pet-crown.on { display: block; }
+
+.pet-egg-box {
+  text-align: center;
+  z-index: 4;
+}
+
+.pet-egg-emoji {
+  font-size: 112px;
+  line-height: 1.05;
+  display: inline-block;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.18));
+  transition: transform 0.12s;
+}
+
+.pet-egg-emoji.shake {
+  animation: wobble 0.35s ease;
+}
+
+.pet-egg-hint {
+  font-size: 14px;
+  font-weight: 900;
+  color: #92400E;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 5px 12px;
+  border-radius: 999px;
+  margin-top: 8px;
+}
+
+.pet-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  overflow: hidden;
+}
+
+.pet-float-fx {
+  position: absolute;
+  font-size: 32px;
+  animation: floatUpFx 1.1s ease-out forwards;
+}
+
+@keyframes floatUpFx {
+  0% { transform: translate(-50%, 0) scale(0.7); opacity: 1; }
+  100% { transform: translate(-50%, -110px) scale(1.3); opacity: 0; }
+}
+
+.pet-care-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.pet-care-actions .candy-btn {
+  flex-direction: column;
+  padding: 14px 10px;
+  font-size: 18px;
+  gap: 3px;
+}
+
+.sub-tag {
+  font-size: 12px;
+  font-weight: 800;
+  opacity: 0.92;
+}

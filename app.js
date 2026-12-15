@@ -23,6 +23,8 @@
       skyMode: "day", // "day" | "sunset" | "night" (Toca/Sago World!)
       heroLevel: 1,
       heroXp: 0,
+      hatchedTowers: [], // ["ttungryong", ...] unlocked via Magic Egg (earned paint only!)
+      petCare: { kkoryong: 0, ttungryong: 0, gwiryeong: 0, naryong: 0 }, // Affection XP -> Lv.1/2/3 evolution!
       stats: {
         numbersAnswered: 0,
         wordsHeard: 0,
@@ -40,6 +42,8 @@
       return Object.assign(defaultState(), parsed, {
         stageStickers: Object.assign({}, parsed.stageStickers || {}),
         streak: Object.assign({ count: 0, lastDate: "" }, parsed.streak || {}),
+        petCare: Object.assign({ kkoryong: 0, ttungryong: 0, gwiryeong: 0, naryong: 0 }, parsed.petCare || {}),
+        hatchedTowers: Array.isArray(parsed.hatchedTowers) ? parsed.hatchedTowers : [],
         stats: Object.assign(defaultState().stats, parsed.stats || {}),
       });
     } catch {
@@ -52,9 +56,20 @@
     } catch {}
   }
 
-  function getUnlockedTowers() {
+  function isTowerUnlocked(t) {
     const done = state.completedWords.length;
-    return DATA.towers.filter((t) => done >= t.unlockAtColored);
+    return done >= t.unlockAtColored || (state.hatchedTowers || []).includes(t.id);
+  }
+
+  function getUnlockedTowers() {
+    return DATA.towers.filter((t) => isTowerUnlocked(t));
+  }
+
+  function getPetEvolutionStage(tid) {
+    const xp = Number((state.petCare || {})[tid] || 0);
+    if (xp >= 120) return { lv: 3, title: "Lv.3 👑 왕관 챔피언", nextAt: 120, xp, hasAura: true, hasCrown: true };
+    if (xp >= 50) return { lv: 2, title: "Lv.2 ✨ 별빛 꼬룡", nextAt: 120, xp, hasAura: true, hasCrown: false };
+    return { lv: 1, title: "Lv.1 🐣 아기 꼬룡", nextAt: 50, xp, hasAura: false, hasCrown: false };
   }
 
   // ==================== Studio Game Audio Engine (2-Track BGM + Voice Ducking + Pitch-Varied Foley SFX!) ====================
@@ -311,26 +326,24 @@
   function renderTowerSquad() {
     const grid = document.getElementById("homeTowerGrid");
     grid.innerHTML = "";
-    const done = state.completedWords.length;
     DATA.towers.forEach((t) => {
-      const isUnlocked = done >= t.unlockAtColored;
-      const card = document.createElement("div");
-      card.className = `tower-card ${isUnlocked ? "unlocked" : "locked"}`;
+      const unlocked = isTowerUnlocked(t);
+      const evo = getPetEvolutionStage(t.id);
+      const card = document.createElement("button");
+      card.className = `tower-card ${unlocked ? "unlocked" : "locked"}`;
       card.innerHTML = `
         <img src="${t.img}" alt="${t.nameKo}" />
-        <div class="tower-name">${t.nameKo} · ${t.nameVi}</div>
+        <div class="tower-name">${evo.hasCrown ? "👑 " : evo.hasAura ? "✨ " : ""}${t.nameKo} · ${t.nameVi}</div>
         <div class="tower-role">${
-          isUnlocked
-            ? `✅ ${t.roleKo}`
-            : `🔒 색칠 ${t.unlockAtColored}개 완성 시 합류`
+          unlocked
+            ? `${evo.title} · 💖 돌보기`
+            : `🥚 알 부화(🎨6) · 색칠 ${t.unlockAtColored}개`
         }</div>
       `;
-      if (isUnlocked) {
-        card.onclick = () => {
-          playSfx("giggle", 0.5);
-          showToast(`${t.nameKo}: ${t.roleKo}!`);
-        };
-      }
+      card.onclick = () => {
+        playSfx("pop", 0.5);
+        openPetRoom(t.id);
+      };
       grid.appendChild(card);
     });
   }
@@ -2012,9 +2025,21 @@
       ctx.beginPath();
       ctx.ellipse(pt.x, pt.y + sz * 0.36, sz * 0.34, sz * 0.12, 0, 0, Math.PI * 2);
       ctx.fill();
+      const evo = getPetEvolutionStage(tw.id);
+      if (evo.hasAura) {
+        ctx.fillStyle = "rgba(253, 224, 71, 0.34)";
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y - sz * 0.14 - hop, sz * 0.56, 0, Math.PI * 2);
+        ctx.fill();
+      }
       const im = towerImgs[tw.id];
       if (im && im.complete) {
         ctx.drawImage(im, pt.x - sz / 2, pt.y - sz * 0.62 - hop, sz, sz);
+      }
+      if (evo.hasCrown) {
+        ctx.font = `${idx === 0 ? 24 : 18}px 'Segoe UI Emoji', sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText("👑", pt.x, pt.y - sz * 0.66 - hop);
       }
     }
 
@@ -2448,10 +2473,212 @@
     }
   }
 
+  // ==================== STEP 2: PET CARE & MAGIC EGG HATCH EVOLUTION ROOM (My Talking Tom + Pokémon) ====================
+  let currentPetId = "kkoryong";
+  let eggTaps = 0;
+
+  function spawnPetFx(emojis, count = 6) {
+    const layer = document.getElementById("petFxLayer");
+    if (!layer) return;
+    for (let i = 0; i < count; i++) {
+      const span = document.createElement("div");
+      span.className = "pet-float-fx";
+      span.textContent = emojis[i % emojis.length];
+      span.style.left = `${26 + Math.random() * 48}%`;
+      span.style.top = `${34 + Math.random() * 34}%`;
+      span.style.animationDelay = `${i * 0.06}s`;
+      layer.appendChild(span);
+      setTimeout(() => span.remove(), 1250);
+    }
+  }
+
+  function squishPetAvatar() {
+    const wrap = document.getElementById("petAvatarWrap");
+    if (!wrap) return;
+    wrap.classList.remove("squish");
+    void wrap.offsetWidth;
+    wrap.classList.add("squish");
+    setTimeout(() => wrap.classList.remove("squish"), 200);
+  }
+
+  function openPetRoom(petId = "kkoryong") {
+    currentPetId = petId || "kkoryong";
+    eggTaps = 0;
+    showView("viewPetRoom");
+    renderPetRoom();
+  }
+
+  function renderPetRoom() {
+    const tabs = document.getElementById("petTabs");
+    tabs.innerHTML = "";
+    DATA.towers.forEach((t) => {
+      const unl = isTowerUnlocked(t);
+      const evo = getPetEvolutionStage(t.id);
+      const btn = document.createElement("button");
+      btn.className = `pet-tab-btn ${t.id === currentPetId ? "active" : ""}`;
+      btn.innerHTML = unl
+        ? `<img src="${t.img}" alt="${t.nameKo}" /><span>${evo.hasCrown ? "👑" : ""}${t.nameKo}</span>`
+        : `<span style="font-size:26px;">🥚</span><span>${t.nameKo}</span>`;
+      btn.onclick = () => {
+        currentPetId = t.id;
+        eggTaps = 0;
+        playSfx("pop", 0.45);
+        renderPetRoom();
+      };
+      tabs.appendChild(btn);
+    });
+
+    const tower = DATA.towers.find((t) => t.id === currentPetId) || DATA.towers[0];
+    const unlocked = isTowerUnlocked(tower);
+    const evo = getPetEvolutionStage(tower.id);
+
+    document.getElementById("petNameTitle").textContent = `${tower.nameKo} · ${tower.nameVi}`;
+    document.getElementById("petMainImg").src = tower.img;
+    document.getElementById("petMainImg").style.display = unlocked ? "block" : "none";
+    document.getElementById("petEggBox").style.display = unlocked ? "none" : "block";
+    document.getElementById("petAura").classList.toggle("on", unlocked && evo.hasAura);
+    document.getElementById("petCrown").classList.toggle("on", unlocked && evo.hasCrown);
+    document.getElementById("petCareActions").style.display = unlocked ? "grid" : "none";
+    document.getElementById("petHatchActionWrap").style.display = unlocked ? "none" : "block";
+
+    if (unlocked) {
+      document.getElementById("petStageBadge").textContent = `${evo.title} · ${tower.roleKo}`;
+      const pct = evo.lv === 3 ? 100 : evo.lv === 2 ? Math.round(((evo.xp - 50) / 70) * 100) : Math.round((evo.xp / 50) * 100);
+      document.getElementById("petAffectionText").textContent =
+        evo.lv === 3 ? `👑 최고 진화! (💖 ${evo.xp})` : `💖 친밀도 ${evo.xp} / ${evo.nextAt}`;
+      document.getElementById("petAffectionFill").style.width = `${Math.max(4, Math.min(100, pct))}%`;
+      document.getElementById("petSpeech").textContent =
+        evo.lv === 3
+          ? `${tower.nameKo}: 왕관 챔피언이에요! 반짝반짝! 👑`
+          : `${tower.nameKo}: 머리 쓰다듬거나 간식 주세요! 💖`;
+    } else {
+      document.getElementById("petStageBadge").textContent = `🥚 신비한 마법 알 · 색칠 ${tower.unlockAtColored}개 또는 물감 6개로 부화!`;
+      document.getElementById("petAffectionText").textContent = `🥚 부화 대기 (${eggTaps}/3 톡톡)`;
+      document.getElementById("petAffectionFill").style.width = `${Math.round((eggTaps / 3) * 100)}%`;
+      document.getElementById("petEggHint").textContent =
+        eggTaps === 0 ? "물감 6개로 알을 3번 톡톡 두드려 부화시켜요!" : `와! 금이 갔어요! (${eggTaps}/3) 한 번 더 톡!`;
+      document.getElementById("petSpeech").textContent = `알 안에서 ${tower.nameKo}가 꼬물꼬물 움직여요! 🥚`;
+    }
+  }
+
+  function givePetCare(xpGain, paintCost, sfxName, fxEmojis, speeches) {
+    const tower = DATA.towers.find((t) => t.id === currentPetId);
+    if (!tower || !isTowerUnlocked(tower)) return;
+    if (paintCost > 0) {
+      if (state.paint < paintCost) {
+        playSfx("pop", 0.35);
+        showToast(`🎨 물감이 ${paintCost}개 필요해요! 숫자 숲에서 모아와요!`);
+        return;
+      }
+      state.paint -= paintCost;
+    }
+    const beforeLv = getPetEvolutionStage(tower.id).lv;
+    state.petCare = state.petCare || {};
+    state.petCare[tower.id] = Number(state.petCare[tower.id] || 0) + xpGain;
+    saveState();
+    refreshHUD();
+
+    playSfx(sfxName, 0.65, 0.96 + Math.random() * 0.14);
+    squishPetAvatar();
+    spawnPetFx(fxEmojis, 7);
+
+    const afterEvo = getPetEvolutionStage(tower.id);
+    renderPetRoom();
+    document.getElementById("petSpeech").textContent = speeches[Math.floor(Math.random() * speeches.length)];
+
+    if (afterEvo.lv > beforeLv) {
+      setTimeout(() => {
+        playSfx("fanfare", 0.75);
+        speakPraise(true);
+        spawnPetFx(["✨", "👑", "🌈", "💖"], 14);
+        openRewardModal({
+          img: tower.img,
+          title: `🎉 ${tower.nameKo} 진화 성공! ${afterEvo.title}`,
+          desc:
+            afterEvo.lv === 2
+              ? `${tower.nameKo}에게 반짝이는 ✨ 별빛 오라가 생겼어요!\n동화 마을 지도에서도 반짝이며 함께 걸어다녀요!`
+              : `${tower.nameKo}가 최고 단계 👑 황금 왕관 챔피언으로 진화했어요!\n이제 황금 왕관을 쓰고 마을과 숲을 지켜줘요!`,
+          buttons: [{ label: "✨ 와! 너무 멋져요!", cls: "candy-btn candy-green", onClick: null }],
+        });
+      }, 320);
+    }
+  }
+
+  function tapMagicEgg() {
+    const tower = DATA.towers.find((t) => t.id === currentPetId);
+    if (!tower || isTowerUnlocked(tower)) return;
+    if (state.paint < 6 && eggTaps === 0) {
+      playSfx("pop", 0.35);
+      openRewardModal({
+        img: "./assets/kkoryong.png",
+        title: `물감이 ${6 - state.paint}개 더 필요해요! 🎨`,
+        desc: `숫자 숲·방울 연못·카드 놀이에서 물감 6개를 모으거나,\n색칠 공방에서 그림 ${tower.unlockAtColored}개를 완성하면 무료로 알이 부화해요!`,
+        buttons: [
+          { label: "🌳 숫자 숲으로 물감 모으기!", cls: "candy-btn candy-green", onClick: () => openDefenseMenu() },
+          { label: "🎨 색칠 공방 가기!", cls: "candy-btn candy-pink", onClick: () => openColorMenu() },
+        ],
+      });
+      return;
+    }
+    eggTaps += 1;
+    const eggEl = document.getElementById("petEggEmoji");
+    if (eggEl) {
+      eggEl.classList.remove("shake");
+      void eggEl.offsetWidth;
+      eggEl.classList.add("shake");
+    }
+    playSfx("pop", 0.6, 0.9 + eggTaps * 0.15);
+    spawnPetFx(["✨", "💫", "⭐"], 6);
+
+    if (eggTaps >= 3) {
+      if (state.paint >= 6) state.paint -= 6;
+      state.hatchedTowers = state.hatchedTowers || [];
+      if (!state.hatchedTowers.includes(tower.id)) state.hatchedTowers.push(tower.id);
+      saveState();
+      refreshHUD();
+      eggTaps = 0;
+      playSfx("fanfare", 0.78);
+      setTimeout(() => speakPraise(true), 450);
+      spawnPetFx(["🎉", "💖", "✨", "🌈"], 14);
+      renderPetRoom();
+      openRewardModal({
+        img: tower.img,
+        title: `🐣 짠!! ${tower.nameKo}가 알에서 태어났어요!`,
+        desc: `${tower.nameKo} (${tower.roleKo})가 이제 동화 마을과 숫자 숲을 함께 지켜줘요!`,
+        buttons: [
+          { label: `💖 ${tower.nameKo} 쓰다듬어 주기!`, cls: "candy-btn candy-pink", onClick: null },
+          { label: "🗺️ 함께 동화 마을 걷기!", cls: "candy-btn candy-green", onClick: () => showView("viewHome") },
+        ],
+      });
+    } else {
+      renderPetRoom();
+    }
+  }
+
   // ==================== Wire Global Events ====================
   document.getElementById("btnGoHome").onclick = () => showView("viewHome");
   document.getElementById("btnEnterNearby").onclick = () => enterLocation(worldState.nearbyLoc);
   document.getElementById("btnQuitDefense").onclick = () => openDefenseMenu();
+  const petRoomBtn = document.getElementById("btnOpenPetRoom");
+  if (petRoomBtn) petRoomBtn.onclick = () => { playSfx("pop", 0.5); openPetRoom("kkoryong"); };
+  const petStageEl = document.getElementById("petStageArea");
+  if (petStageEl) {
+    petStageEl.onclick = () => {
+      const tw = DATA.towers.find((t) => t.id === currentPetId);
+      if (tw && !isTowerUnlocked(tw)) tapMagicEgg();
+      else givePetCare(6, 0, "giggle", ["💖", "💕", "✨"], ["간지러워요! 히히! Nhột quá! 💖", "너무 좋아요! Thích quá! ✨", "또 쓰다듬어 주세요! 🦕"]);
+    };
+  }
+  const btnPetPat = document.getElementById("btnPetPat");
+  if (btnPetPat) btnPetPat.onclick = () => givePetCare(6, 0, "giggle", ["💖", "💕", "✨"], ["간지러워요! 히히! Nhột quá! 💖", "기분 최고예요! Tuyệt vời! ✨"]);
+  const btnPetApple = document.getElementById("btnPetApple");
+  if (btnPetApple) btnPetApple.onclick = () => givePetCare(8, 0, "crunch", ["🍎", "😋", "✨"], ["아삭아삭 사과 맛있어요! Quả táo ngon quá! 🍎", "냠냠! 힘이 불끈 나요! 💪"]);
+  const btnPetDonut = document.getElementById("btnPetDonut");
+  if (btnPetDonut) btnPetDonut.onclick = () => givePetCare(22, 1, "crunch", ["🍩", "💖", "⭐", "🌈"], ["우와! 달콤한 딸기 도넛! Bánh donut ngon tuyệt! 🍩", "최고의 간식이에요! 사랑해요! 💖"]);
+  const btnPetBath = document.getElementById("btnPetBath");
+  if (btnPetBath) btnPetBath.onclick = () => givePetCare(10, 0, "bubble", ["🫧", "✨", "💧"], ["보글보글 깨끗해졌어요! Sạch bóng rồi! 🫧", "반짝반짝 상쾌해요! ✨"]);
+  const btnHatchEgg = document.getElementById("btnHatchEgg");
+  if (btnHatchEgg) btnHatchEgg.onclick = tapMagicEgg;
   document.getElementById("btnReplayBubbleWord").onclick = () => {
     if (bubbleGame && bubbleGame.target) speakWord(bubbleGame.target.id);
   };

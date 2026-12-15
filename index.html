@@ -6,7 +6,7 @@
   <title>꼬룡이 월드 · Thế Giới Kkoryong</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#FF8C42" />
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <div class="app-shell">
@@ -49,12 +49,57 @@
 
       <section class="squad-panel">
         <div class="section-head">
-          <h3 class="section-title">🦕 나의 꼬룡이 수호대 · Đội Khủng Long Của Bé (마을을 함께 걸어다녀요!)</h3>
-          <span style="font-size:13px;font-weight:800;color:#64608A;">색칠 2 / 4 / 6개 완성 시 자동 합류!</span>
+          <h3 class="section-title">🦕 나의 꼬룡이 도감 & 돌보기 · Chăm Sóc & Bộ Sưu Tập</h3>
+          <button class="lang-btn" id="btnOpenPetRoom" style="background:#FCE7F3;border-color:#F472B6;color:#9D174D;">💖 꼬룡이 돌보기 & 알 부화</button>
         </div>
         <div class="tower-grid" id="homeTowerGrid"></div>
       </section>
     </main>
+
+    <!-- VIEW 9: PET CARE & EGG HATCH EVOLUTION ROOM (마이 토킹 톰 + 포켓몬 도감!) -->
+    <section id="viewPetRoom" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="home">⬅ 동화 마을 · Bản đồ</button>
+        <div style="font-size:19px;font-weight:900;">💖 꼬룡이 돌보기 & 마법 알 도감 · Chăm Sóc Khủng Long</div>
+      </div>
+      <div class="pet-tabs" id="petTabs"></div>
+      <div class="pet-room-card">
+        <div class="pet-stage-area" id="petStageArea">
+          <div class="pet-speech" id="petSpeech">안녕! 머리를 쓰다듬어 주세요! 💖</div>
+          <div class="pet-avatar-wrap" id="petAvatarWrap">
+            <div class="pet-aura" id="petAura"></div>
+            <div class="pet-crown" id="petCrown">👑</div>
+            <img id="petMainImg" src="./assets/kkoryong.png" alt="꼬룡이" />
+            <div class="pet-egg-box" id="petEggBox" style="display:none;">
+              <div class="pet-egg-emoji" id="petEggEmoji">🥚</div>
+              <div class="pet-egg-hint" id="petEggHint">알을 3번 톡톡 두드려 부화시켜요!</div>
+            </div>
+          </div>
+          <div class="pet-fx-layer" id="petFxLayer"></div>
+        </div>
+
+        <div class="pet-info-panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:24px;font-weight:900;" id="petNameTitle">💚 꼬룡이 · Kkoryong</div>
+              <div style="font-size:14px;font-weight:800;color:#64608A;" id="petStageBadge">Lv.1 🐣 아기 꼬룡</div>
+            </div>
+            <div class="xp-pill" id="petAffectionText">💖 친밀도 0 / 50</div>
+          </div>
+          <div class="progress-bar-wrap" style="margin:10px 0 14px;"><div class="progress-bar-fill" id="petAffectionFill"></div></div>
+
+          <div class="pet-care-actions" id="petCareActions">
+            <button class="candy-btn candy-pink" id="btnPetPat">🖐️ 쓰다듬기<span class="sub-tag">무료 · 💖+6</span></button>
+            <button class="candy-btn candy-green" id="btnPetApple">🍎 사과 주기<span class="sub-tag">무료 · 💖+8</span></button>
+            <button class="candy-btn" id="btnPetDonut">🍩 도넛 주기<span class="sub-tag">🎨1 · 💖+22</span></button>
+            <button class="candy-btn candy-blue" id="btnPetBath">🫧 거품 목욕<span class="sub-tag">무료 · 💖+10</span></button>
+          </div>
+          <div id="petHatchActionWrap" style="display:none;margin-top:10px;">
+            <button class="candy-btn" id="btnHatchEgg" style="width:100%;">🥚 마법 알 부화시키기! (🎨 물감 6개 · 또는 색칠 완성으로 무료 합류)</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- VIEW 6: PAINT & STICKER SHOP -->
     <section id="viewShop" class="view">
@@ -235,7 +280,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data.js?v=3"></script>
-  <script src="./app.js?v=3"></script>
+  <script src="./data.js?v=4"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>
