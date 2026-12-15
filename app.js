@@ -27,12 +27,15 @@
     return {
       paint: 6, // Starter paint so child can immediately play BOTH modes!
       langMode: "both", // "both" | "ko" | "vi"
-      clearedStages: [], // [1, 2, ...]
+      currentWorld: "world_1", // "world_1" | "world_2" (Multi-World Hub!)
+      ageTier: "age45", // "age45" | "age56" | "age67" (Lingokids 3-Tier Difficulty!)
+      clearedStages: [], // [1, 2, ... 20]
       stageStickers: {}, // { "1": 3, "2": 2, ... } (Candy Crush 3-Sticker system for 4~7yo!)
       bubbleWins: 0,
       memoryWins: 0,
+      compareWins: 0,
       streak: { count: 0, lastDate: "" }, // Duolingo Daily Streak 🔥
-      unlockedWords: ["kkoryong", "ttungryong", "apple", "butterfly"], // 2 Kkoryong Brothers + 2 Words free!
+      unlockedWords: ["kkoryong", "ttungryong", "apple", "butterfly", "whale", "crab"], // 2 Kkoryong + 2 W1 + 2 W2 free!
       completedWords: [], // ["apple", ...]
       ownedDecos: [], // ["deco_flowers", ...]
       savedColors: {}, // { apple: { z1: "#EF4444", ... } }
@@ -60,7 +63,14 @@
       const parsed = JSON.parse(raw);
       const defRoom = defaultRoomState();
       const parsedRoom = parsed.room || {};
+      const unl = Array.isArray(parsed.unlockedWords) ? parsed.unlockedWords.slice() : defaultState().unlockedWords;
+      ["whale", "crab"].forEach((w) => {
+        if (!unl.includes(w)) unl.push(w);
+      });
       return Object.assign(defaultState(), parsed, {
+        unlockedWords: unl,
+        currentWorld: parsed.currentWorld === "world_2" ? "world_2" : "world_1",
+        ageTier: ["age45", "age56", "age67"].includes(parsed.ageTier) ? parsed.ageTier : "age45",
         stageStickers: Object.assign({}, parsed.stageStickers || {}),
         streak: Object.assign({ count: 0, lastDate: "" }, parsed.streak || {}),
         petCare: Object.assign({ kkoryong: 0, ttungryong: 0, gwiryeong: 0, naryong: 0 }, parsed.petCare || {}),
@@ -205,7 +215,7 @@
   }
 
   function speakNumber(n) {
-    const num = Math.max(1, Math.min(10, Number(n) || 1));
+    const num = Math.max(1, Math.min(20, Number(n) || 1));
     const seq = [];
     if (state.langMode === "both" || state.langMode === "ko") seq.push(`./audio/num_${num}_ko.mp3`);
     if (state.langMode === "both" || state.langMode === "vi") seq.push(`./audio/num_${num}_vi.mp3`);
@@ -328,12 +338,46 @@
     }, 450);
   }
 
+  function getCurrentWorld() {
+    return (DATA.worlds || []).find((w) => w.id === state.currentWorld) || DATA.worlds[0];
+  }
+
+  function getActiveLocations() {
+    const w = getCurrentWorld();
+    return (w && w.locations && w.locations.length) ? w.locations : DATA.mapLocations;
+  }
+
+  function getAllDefenseStages() {
+    return [...DATA.defenseStages, ...(DATA.oceanDefenseStages || [])];
+  }
+
+  function getAgeTierMeta() {
+    const map = {
+      age45: { id: "age45", label: "🌱 4~5세", speedMult: 0.78, bonusPaint: 0, maxCompare: 6 },
+      age56: { id: "age56", label: "🌼 5~6세", speedMult: 1.0, bonusPaint: 0, maxCompare: 10 },
+      age67: { id: "age67", label: "🚀 6~7세", speedMult: 1.24, bonusPaint: 1, maxCompare: 14 },
+    };
+    return map[state.ageTier || "age45"] || map.age45;
+  }
+
   function refreshHUD() {
     const unlocked = getUnlockedTowers();
+    const curW = getCurrentWorld();
     const stPill = document.getElementById("hudStreak");
     if (stPill) stPill.textContent = `🔥 ${Math.max(1, (state.streak && state.streak.count) || 1)}일`;
     document.getElementById("hudPaint").textContent = `🎨 물감 ${state.paint}`;
     document.getElementById("hudTowers").textContent = `🛡️ ${unlocked.length}/${DATA.towers.length}`;
+    const brandSub = document.getElementById("brandWorldSub");
+    if (brandSub && curW) brandSub.textContent = `Thế Giới Kkoryong · World ${curW.num} ${curW.ko}`;
+    const hintTxt = document.getElementById("worldHintText");
+    if (hintTxt && curW) {
+      hintTxt.textContent =
+        curW.id === "world_2"
+          ? `🏖️ World 2 반짝 바다 섬 · 뺄셈·크기비교·바다 동물 탐험! (열기구를 눌러 월드 이동 🎈)`
+          : `🗺️ World 1 동화 마을 · 나무·구름·강·열기구를 만져보세요! (Chạm mọi thứ!)`;
+    }
+    const ageBtn = document.getElementById("btnAgeTier");
+    if (ageBtn) ageBtn.textContent = getAgeTierMeta().label;
     const bgmBtn = document.getElementById("btnBgmToggle");
     if (bgmBtn) bgmBtn.textContent = state.bgmEnabled ? "🎵 BGM ON" : "🔇 BGM OFF";
     const skyBtn = document.getElementById("btnSkyToggle");
@@ -342,9 +386,10 @@
     const langLabels = { both: "🇰🇷+🇻🇳 한·베", ko: "🇰🇷 한국어", vi: "🇻🇳 Tiếng Việt" };
     document.getElementById("btnLangToggle").textContent = langLabels[state.langMode] || "🇰🇷+🇻🇳 한·베";
 
+    const totalStages = getAllDefenseStages().length;
     const wp = document.getElementById("homeWorldProgress");
     if (wp) {
-      wp.textContent = `🌈 마을 복원 ${getVillageRestorationPct()}% · 🌟 스티커 ${getTotalStickers()}/30 · 🎨 공방 ${state.completedWords.length}/${DATA.coloringWords.length}`;
+      wp.textContent = `🌈 복원 ${getVillageRestorationPct()}% · 🌟 스티커 ${getTotalStickers()}/${totalStages * 3} · 🎨 ${state.completedWords.length}/${DATA.coloringWords.length}`;
     }
 
     renderTowerSquad();
@@ -376,11 +421,27 @@
     });
   }
 
-  // ==================== DEFENSE MENU ====================
-  function openDefenseMenu() {
+  // ==================== DEFENSE MENU (Multi-World: World 1 1~10·덧셈 / World 2 11~20·뺄셈) ====================
+  let defenseMenuWorld = "world_1";
+
+  function openDefenseMenu(worldId = null) {
+    defenseMenuWorld = worldId || state.currentWorld || "world_1";
+    const isW2 = defenseMenuWorld === "world_2";
+    const stages = isW2 ? DATA.oceanDefenseStages || [] : DATA.defenseStages;
+    const titleEl = document.getElementById("defenseMenuTitle");
+    if (titleEl) {
+      titleEl.textContent = isW2
+        ? "🚢 World 2 잠수함 숫자 기지 · 11~20 & 뺄셈 (Phép Trừ)"
+        : "🌳 World 1 숫자 숲 · 1~10 세기 & 덧셈 (Đếm & Cộng)";
+    }
+    const b1 = document.getElementById("btnDefTabW1");
+    const b2 = document.getElementById("btnDefTabW2");
+    if (b1) b1.style.borderColor = !isW2 ? "#22C55E" : "#E2E8F0";
+    if (b2) b2.style.borderColor = isW2 ? "#0EA5E9" : "#E2E8F0";
+
     const grid = document.getElementById("defenseStageGrid");
     grid.innerHTML = "";
-    DATA.defenseStages.forEach((st) => {
+    stages.forEach((st) => {
       const cleared = state.clearedStages.includes(st.id);
       const earnedSt = Number((state.stageStickers || {})[String(st.id)] || (cleared ? 1 : 0));
       const stickerBar = earnedSt > 0 ? "🌟".repeat(earnedSt) + "☆".repeat(Math.max(0, 3 - earnedSt)) : "☆☆☆";
@@ -402,8 +463,11 @@
     showView("viewDefenseMenu");
   }
 
-  // ==================== DEFENSE GAMEPLAY (60fps Canvas, Counting + Addition = Shooting!) ====================
-  const NUM_VI_LABELS = ["", "Một", "Hai", "Ba", "Bốn", "Năm", "Sáu", "Bảy", "Tám", "Chín", "Mười"];
+  // ==================== DEFENSE GAMEPLAY (60fps Canvas, Counting + Addition + Subtraction + Auto-Hint Scaffolding!) ====================
+  const NUM_VI_LABELS = [
+    "", "Một", "Hai", "Ba", "Bốn", "Năm", "Sáu", "Bảy", "Tám", "Chín", "Mười",
+    "Mười một", "Mười hai", "Mười ba", "Mười bốn", "Mười lăm", "Mười sáu", "Mười bảy", "Mười tám", "Mười chín", "Hai mươi",
+  ];
   const towerImgs = {};
   DATA.towers.forEach((t) => {
     const im = new Image();
@@ -411,20 +475,39 @@
     towerImgs[t.id] = im;
   });
 
-  // Preload Illustrated Storybook Worlds & 6 Transparent Storybook Building Sprites!
+  // Preload Illustrated Storybook Worlds, Buildings & Custom Monster/Airship Sprites!
   const bgImgs = {};
-  [["village", "./assets/bg_village.jpg"], ["defense", "./assets/bg_defense.jpg"], ["pond", "./assets/bg_pond.jpg"]].forEach(([k, src]) => {
+  [
+    ["village", "./assets/bg_village.jpg"],
+    ["defense", "./assets/bg_defense.jpg"],
+    ["pond", "./assets/bg_pond.jpg"],
+    ["ocean", "./assets/bg_ocean.jpg"],
+    ["ocean_defense", "./assets/bg_ocean_defense.jpg"],
+  ].forEach(([k, src]) => {
     const im = new Image();
     im.src = src;
     bgImgs[k] = im;
   });
+  const spriteImgs = {};
+  [
+    ["airship", "./assets/sprite_airship.png"],
+    ["slime", "./assets/monster_slime.png"],
+    ["crab", "./assets/monster_crab.png"],
+    ["boss", "./assets/monster_boss.png"],
+  ].forEach(([k, src]) => {
+    const im = new Image();
+    im.src = src;
+    spriteImgs[k] = im;
+  });
   const bldgImgs = {};
-  DATA.mapLocations.forEach((loc) => {
-    if (loc.img) {
-      const im = new Image();
-      im.src = loc.img;
-      bldgImgs[loc.id] = im;
-    }
+  (DATA.worlds || []).forEach((w) => {
+    (w.locations || []).forEach((loc) => {
+      if (loc.img) {
+        const im = new Image();
+        im.src = loc.img;
+        bldgImgs[loc.id] = im;
+      }
+    });
   });
 
   let defRaf = null;
@@ -436,34 +519,63 @@
   }
 
   function makeWaveEnemy(stage, waveIdx) {
-    const icons = ["🍎", "🍩", "⭐", "🍓", "🎈", "🧁"];
+    const isOcean = stage.world === "world_2";
+    const icons = isOcean ? ["🐚", "🐟", "🦀", "⭐", "🫧", "🐙"] : ["🍎", "🍩", "⭐", "🍓", "🎈", "🧁"];
     const icon = icons[waveIdx % icons.length];
     let answer = 1;
     let mode = stage.type;
+    if (mode === "mixed") mode = waveIdx % 2 === 0 ? "add" : "sub";
     let a = 0;
     let b = 0;
 
     if (mode === "count") {
       answer = stage.min + Math.floor(Math.random() * (stage.max - stage.min + 1));
+    } else if (mode === "sub") {
+      const minA = stage.minA || 3;
+      const maxA = stage.maxA || 8;
+      const maxB = stage.maxB || 3;
+      // Pick valid (a, b) so answer is always inside stage.choices!
+      let tries = 0;
+      while (tries < 30) {
+        tries += 1;
+        const candA = minA + Math.floor(Math.random() * (maxA - minA + 1));
+        const candB = 1 + Math.floor(Math.random() * Math.min(maxB, candA - 1));
+        const diff = candA - candB;
+        if (stage.choices.includes(diff)) {
+          a = candA;
+          b = candB;
+          answer = diff;
+          break;
+        }
+      }
+      if (a === 0) {
+        answer = stage.choices[Math.floor(Math.random() * stage.choices.length)];
+        b = 1 + Math.floor(Math.random() * Math.min(maxB, 3));
+        a = answer + b;
+      }
     } else {
-      const target = Math.max(2, Math.min(stage.maxSum, stage.choices[Math.floor(Math.random() * stage.choices.length)]));
+      const validChoices = stage.choices.filter((c) => c >= (stage.minSum || 2) && c <= (stage.maxSum || 15));
+      const pool = validChoices.length ? validChoices : stage.choices;
+      const target = Math.max(2, pool[Math.floor(Math.random() * pool.length)]);
       a = 1 + Math.floor(Math.random() * (target - 1));
       b = target - a;
       answer = target;
     }
 
     const slimeColors = ["#FB7185", "#A78BFA", "#38BDF8", "#FBBF24", "#34D399"];
-    const isBoss = (stage.id === 5 || stage.id === 10) && waveIdx === stage.waves - 1;
+    const isBoss = stage.id % 5 === 0 && waveIdx === stage.waves - 1;
     const maxHp = isBoss ? 2 : 1;
+    const tierSpeed = getAgeTierMeta().speedMult;
     return {
       x: 860,
-      y: 230 + (Math.random() * 40 - 20),
-      speed: isBoss ? stage.speed * 0.78 : stage.speed,
+      y: 235 + (Math.random() * 34 - 17),
+      speed: (isBoss ? stage.speed * 0.78 : stage.speed) * tierSpeed,
       answer,
       mode,
       a,
       b,
       icon,
+      isOcean,
       color: isBoss ? "#9333EA" : slimeColors[waveIdx % slimeColors.length],
       isBoss,
       hp: maxHp,
@@ -472,6 +584,10 @@
       hitFlash: 0,
       pulse: 0,
       hintPulse: 0,
+      // Khan Academy Kids Auto-Scaffolding Visual Counter!
+      scaffoldActive: false,
+      scaffoldStep: 0,
+      scaffoldTimer: 0,
     };
   }
 
@@ -617,6 +733,12 @@
       void btnEl.offsetWidth;
       btnEl.classList.add("wobble");
       en.hintPulse = 1.0;
+      // Khan Academy Kids Auto-Scaffolding: gently pause monster & visually count items 1, 2, 3...!
+      en.scaffoldActive = true;
+      en.scaffoldStep = 1;
+      en.scaffoldTimer = 0;
+      en.x = Math.min(820, en.x + 55);
+      showToast("💡 천천히 같이 세어 봐요! (Cùng đếm nhé!)");
     }
   }
 
@@ -624,7 +746,8 @@
     if (!defGame || defGame.finished) return;
     defGame.finished = true;
     const st = defGame.stage;
-    const totalBonus = st.rewardPaint;
+    const tierBonus = getAgeTierMeta().bonusPaint || 0;
+    const totalBonus = st.rewardPaint + tierBonus;
     // Candy-Crush 3-Sticker Rating (kid-safe: 5 hearts=3, 4=2, <=3=1 — NEVER 0!)
     const earnedStickers = defGame.hearts >= 5 ? 3 : defGame.hearts === 4 ? 2 : 1;
     const prevSt = Number((state.stageStickers || {})[String(st.id)] || 0);
@@ -642,11 +765,13 @@
 
     const stickerStr = "🌟".repeat(earnedStickers) + "☆".repeat(3 - earnedStickers);
     const retryHint = earnedStickers < 3 ? "\n(하트를 지키면 스티커 3장 🌟🌟🌟 받을 수 있어요!)" : "\n완벽해요! 최고 스티커 3장 획득! 🌈";
+    const allStages = getAllDefenseStages();
+    const nextStage = allStages.find((s) => s.id === st.id + 1);
 
     openRewardModal({
       img: "./assets/kkoryong.png",
       title: `STAGE ${st.id} 클리어! ${stickerStr}`,
-      desc: `마법 물감 🎨 +${totalBonus}개 획득! (마을이 더 화사하게 물들었어요 🌈)${retryHint}`,
+      desc: `마법 물감 🎨 +${totalBonus}개 획득!${tierBonus > 0 ? " (🚀 6~7세 보너스 +1 포함!)" : ""}${retryHint}`,
       buttons: [
         {
           label: "🎨 물감으로 색칠하러 가기! (Đi tô màu!)",
@@ -654,13 +779,13 @@
           onClick: () => openColorMenu(),
         },
         {
-          label: st.id < DATA.defenseStages.length ? `🛡️ 다음 스테이지 (${st.id + 1})` : "🛡️ 스테이지 목록",
+          label: nextStage ? `🛡️ 다음 스테이지 (${nextStage.id})` : "🛡️ 스테이지 목록",
           cls: "candy-btn candy-green",
           onClick: () => {
-            if (st.id < DATA.defenseStages.length) {
-              startDefenseStage(DATA.defenseStages[st.id]);
+            if (nextStage) {
+              startDefenseStage(nextStage);
             } else {
-              openDefenseMenu();
+              openDefenseMenu(st.world || "world_1");
             }
           },
         },
@@ -679,15 +804,16 @@
     const W = canvas.width;
     const H = canvas.height;
 
-    // 1. Background (Illustrated Storybook Treehouse Forest + Prodigy Screen Shake!)
+    // 1. Background (World 1 Storybook Forest OR World 2 Underwater Coral Reef + Screen Shake!)
     ctx.clearRect(0, 0, W, H);
     ctx.save();
     if (defGame.shake > 0) {
       defGame.shake = Math.max(0, defGame.shake - dt * 3.5);
       ctx.translate((Math.random() - 0.5) * 14 * defGame.shake, (Math.random() - 0.5) * 10 * defGame.shake);
     }
-    if (bgImgs.defense && bgImgs.defense.complete && bgImgs.defense.naturalWidth > 0) {
-      ctx.drawImage(bgImgs.defense, 0, 0, W, H);
+    const defBg = defGame.stage.world === "world_2" ? bgImgs.ocean_defense : bgImgs.defense;
+    if (defBg && defBg.complete && defBg.naturalWidth > 0) {
+      ctx.drawImage(defBg, 0, 0, W, H);
     } else {
       const sky = ctx.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, "#BAE6FD");
@@ -698,7 +824,7 @@
       ctx.fillRect(0, 0, W, H);
     }
 
-    // Draw unlocked Kkoryong towers right in front of the Storybook Treehouse Fort (with Combo Cheer Jump!)
+    // Draw unlocked Kkoryong towers right in front of the Storybook Fort (with Combo Cheer Jump!)
     if (defGame.cheerJump > 0) defGame.cheerJump = Math.max(0, defGame.cheerJump - dt * 3.0);
     const cheerLift = Math.sin(defGame.cheerJump * Math.PI) * 26;
     const tStep = 74;
@@ -715,12 +841,22 @@
       }
     });
 
-    // 2. Update & draw enemy
+    // 2. Update & draw enemy (Custom Storybook Sprite + Pok Pok Jelly Squash & Stretch!)
     const en = defGame.enemy;
     if (en && en.hp > 0) {
-      en.x -= en.speed * defGame.slowFactor * 95 * dt;
+      // During Khan Academy visual hint, enemy slows down generously so child has stress-free time to count!
+      const scaffoldSlow = en.scaffoldActive ? 0.35 : 1.0;
+      en.x -= en.speed * defGame.slowFactor * scaffoldSlow * 95 * dt;
       en.pulse = Math.sin(defGame.t * 6) * 5;
       if (en.hintPulse > 0) en.hintPulse = Math.max(0, en.hintPulse - dt * 2.2);
+      if (en.scaffoldActive) {
+        en.scaffoldTimer += dt;
+        const maxSteps = en.mode === "sub" ? en.a : en.answer;
+        if (en.scaffoldTimer >= 0.42) {
+          en.scaffoldTimer = 0;
+          en.scaffoldStep = en.scaffoldStep >= maxSteps ? 1 : en.scaffoldStep + 1;
+        }
+      }
 
       // Gentle bounce back if enemy reaches castle (never scary loss for 4~7yo!)
       if (en.x < 195) {
@@ -728,46 +864,37 @@
         defGame.hearts = Math.max(1, defGame.hearts - 1);
         en.x = 760;
         en.hintPulse = 1.0;
+        en.scaffoldActive = true;
+        en.scaffoldStep = 1;
         updateDefenseHud();
       }
     }
 
     if (en) {
       const ey = en.y + en.pulse;
-      // Shadow
-      ctx.fillStyle = "rgba(0,0,0,0.14)";
+      // Ground shadow
+      ctx.fillStyle = "rgba(0,0,0,0.16)";
       ctx.beginPath();
-      ctx.ellipse(en.x, ey + 64, 52, 14, 0, 0, Math.PI * 2);
+      ctx.ellipse(en.x, ey + 64, 54, 14, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Cute bouncy slime body
-      ctx.fillStyle = en.color;
-      ctx.beginPath();
-      ctx.arc(en.x, ey + 18, 48, Math.PI, 0);
-      ctx.lineTo(en.x + 48, ey + 55);
-      ctx.quadraticCurveTo(en.x, ey + 68, en.x - 48, ey + 55);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 5;
-      ctx.stroke();
-
-      // Cute eyes & Boss Crown + Prodigy HP Bar!
-      if (en.isBoss) {
-        ctx.font = "34px 'Segoe UI Emoji', sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("👑", en.x, ey - 32);
+      // Custom Storybook Monster Sprite with Pok Pok Jelly Squash-and-Stretch!
+      const mSprite = en.isBoss ? spriteImgs.boss : en.isOcean ? spriteImgs.crab : spriteImgs.slime;
+      const sxJelly = 1 + Math.sin(defGame.t * 7) * 0.06;
+      const syJelly = 1 - Math.sin(defGame.t * 7) * 0.06;
+      if (mSprite && mSprite.complete && mSprite.naturalWidth > 0) {
+        const mSz = en.isBoss ? 142 : 118;
+        ctx.save();
+        ctx.translate(en.x, ey + 14);
+        ctx.scale(sxJelly, syJelly);
+        ctx.drawImage(mSprite, -mSz / 2, -mSz / 2, mSz, mSz);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = en.color;
+        ctx.beginPath();
+        ctx.arc(en.x, ey + 18, 48, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.fillStyle = "#1E1B4B";
-      ctx.beginPath();
-      ctx.arc(en.x - 16, ey + 18, 6, 0, Math.PI * 2);
-      ctx.arc(en.x + 16, ey + 18, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#FFFFFF";
-      ctx.beginPath();
-      ctx.arc(en.x - 14, ey + 16, 2.2, 0, Math.PI * 2);
-      ctx.arc(en.x + 18, ey + 16, 2.2, 0, Math.PI * 2);
-      ctx.fill();
 
       // Crisp HP Bar under monster
       const hpRatio = Math.max(0, en.hp / Math.max(1, en.maxHp));
@@ -780,41 +907,98 @@
       ctx.roundRect(en.x - 42, ey + 68, 84 * hpRatio, 12, 6);
       ctx.fill();
 
-      // Countable Visual Bubble above slime (Counting OR Visual Addition!)
-      const scaleHint = 1 + en.hintPulse * 0.16;
+      // Countable Visual Bubble above Monster (10-Frame Counting, Addition, Visual Subtraction, + Khan Auto-Hint!)
+      const scaleHint = 1 + en.hintPulse * 0.14;
       ctx.save();
-      ctx.translate(en.x, ey - 86);
+      ctx.translate(en.x, ey - 98);
       ctx.scale(scaleHint, scaleHint);
 
-      const bw = en.mode === "add" ? 210 : Math.max(140, Math.min(240, en.answer * 34 + 34));
-      const bh = en.answer > 5 && en.mode === "count" ? 102 : 76;
-      ctx.fillStyle = "#FFFFFF";
+      const isBigCount = en.mode === "count" && en.answer > 10;
+      const bw = en.mode === "sub" || en.mode === "add" ? 236 : isBigCount ? 260 : Math.max(146, Math.min(240, en.answer * 34 + 36));
+      const bh = isBigCount ? 128 : en.answer > 5 && en.mode === "count" ? 102 : 84;
+      ctx.fillStyle = en.scaffoldActive ? "#FFFBEB" : "#FFFFFF";
       ctx.beginPath();
       ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 24);
       ctx.fill();
-      ctx.strokeStyle = en.hintPulse > 0.1 ? "#F97316" : "#38BDF8";
+      ctx.strokeStyle = en.scaffoldActive || en.hintPulse > 0.1 ? "#F97316" : "#38BDF8";
       ctx.lineWidth = 5;
       ctx.stroke();
 
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       if (en.mode === "count") {
-        ctx.font = "30px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
-        const topRow = Math.min(5, en.answer);
-        const botRow = Math.max(0, en.answer - 5);
-        const row1 = en.icon.repeat(topRow);
-        if (botRow > 0) {
-          ctx.fillText(row1, 0, -18);
-          ctx.fillText(en.icon.repeat(botRow), 0, 20);
-        } else {
-          ctx.fillText(row1, 0, 2);
+        // Montessori / Khan Academy 5-per-row 10-frame grouping for super clear counting up to 20!
+        const perRow = 5;
+        const rows = Math.ceil(en.answer / perRow);
+        const iconPx = rows >= 3 ? 22 : 28;
+        const stepX = rows >= 3 ? 42 : 38;
+        const stepY = rows >= 3 ? 28 : 38;
+        const startY = -((rows - 1) * stepY) / 2 + (en.scaffoldActive ? -4 : 2);
+        let idxCount = 0;
+        for (let r = 0; r < rows; r++) {
+          const inThisRow = Math.min(perRow, en.answer - r * perRow);
+          const startX = -((inThisRow - 1) * stepX) / 2;
+          for (let c = 0; c < inThisRow; c++) {
+            idxCount += 1;
+            const ix = startX + c * stepX;
+            const iy = startY + r * stepY;
+            if (en.scaffoldActive && idxCount <= en.scaffoldStep) {
+              ctx.fillStyle = idxCount === en.scaffoldStep ? "#FACC15" : "rgba(253, 224, 71, 0.45)";
+              ctx.beginPath();
+              ctx.arc(ix, iy, iconPx * 0.62, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.font = `${iconPx}px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif`;
+            ctx.fillText(en.icon, ix, iy);
+            if (en.scaffoldActive && idxCount === en.scaffoldStep) {
+              ctx.fillStyle = "#EA580C";
+              ctx.font = "900 13px 'Nunito', sans-serif";
+              ctx.fillText(String(idxCount), ix + 14, iy - 12);
+            }
+          }
+        }
+        if (en.scaffoldActive) {
+          ctx.fillStyle = "#EA580C";
+          ctx.font = "900 13px 'Nunito', 'Malgun Gothic', sans-serif";
+          ctx.fillText(`💡 하나씩 세어봐요: ${en.scaffoldStep}!`, 0, bh / 2 - 12);
+        }
+      } else if (en.mode === "sub") {
+        // Visual Subtraction: A items shown, last B items have gentle pop-out X ring so kids SEE subtraction!
+        ctx.font = "900 30px 'Nunito', 'Malgun Gothic', sans-serif";
+        ctx.fillStyle = "#0369A1";
+        ctx.fillText(`${en.a}  −  ${en.b}  =  ?`, 0, -20);
+        const totalShow = Math.min(10, en.a);
+        const sx0 = -((totalShow - 1) * 22) / 2;
+        for (let k = 0; k < totalShow; k++) {
+          const ix = sx0 + k * 22;
+          const isRemoved = k >= totalShow - en.b;
+          ctx.globalAlpha = isRemoved ? 0.34 : 1.0;
+          ctx.font = "20px 'Segoe UI Emoji', sans-serif";
+          ctx.fillText(en.icon, ix, 18);
+          ctx.globalAlpha = 1.0;
+          if (isRemoved) {
+            ctx.strokeStyle = "#EF4444";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(ix - 8, 10);
+            ctx.lineTo(ix + 8, 26);
+            ctx.stroke();
+          } else if (en.scaffoldActive && k + 1 <= en.scaffoldStep && k < en.answer) {
+            ctx.strokeStyle = "#F59E0B";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(ix, 18, 11, 0, Math.PI * 2);
+            ctx.stroke();
+          }
         }
       } else {
-        ctx.font = "900 32px 'Nunito', 'Malgun Gothic', sans-serif";
+        ctx.font = "900 30px 'Nunito', 'Malgun Gothic', sans-serif";
         ctx.fillStyle = "#1E1B4B";
-        ctx.fillText(`${en.a}  +  ${en.b}  =  ?`, 0, -14);
-        ctx.font = "22px 'Segoe UI Emoji', sans-serif";
-        ctx.fillText(`${en.icon.repeat(en.a)} + ${en.icon.repeat(en.b)}`, 0, 20);
+        ctx.fillText(`${en.a}  +  ${en.b}  =  ?`, 0, -16);
+        ctx.font = "20px 'Segoe UI Emoji', sans-serif";
+        const leftTxt = en.a <= 6 ? en.icon.repeat(en.a) : `${en.icon}×${en.a}`;
+        const rightTxt = en.b <= 6 ? en.icon.repeat(en.b) : `${en.icon}×${en.b}`;
+        ctx.fillText(`${leftTxt} + ${rightTxt}`, 0, 18);
       }
       ctx.restore();
     }
@@ -969,10 +1153,16 @@
   let currentWord = null;
   let selectedColor = DATA.colors[0];
 
-  function openColorMenu() {
+  function openColorMenu(worldPref = null) {
     const grid = document.getElementById("coloringWordGrid");
     grid.innerHTML = "";
-    DATA.coloringWords.forEach((w) => {
+    const pref = worldPref || state.currentWorld || "world_1";
+    const sortedWords = [...DATA.coloringWords].sort((a, b) => {
+      const aMatch = (a.world || "world_1") === pref ? 0 : 1;
+      const bMatch = (b.world || "world_1") === pref ? 0 : 1;
+      return aMatch - bMatch;
+    });
+    sortedWords.forEach((w) => {
       const isUnlocked = state.unlockedWords.includes(w.id) || w.cost === 0;
       const isDone = state.completedWords.includes(w.id);
       const card = document.createElement("button");
@@ -980,9 +1170,10 @@
       const visual = w.thumbImg
         ? `<img src="${w.thumbImg}" alt="${w.ko}" style="width:54px;height:54px;object-fit:contain;" />`
         : `<div class="stage-emoji">${w.emoji}</div>`;
+      const worldTag = w.world === "world_2" ? "🏖️ " : "";
       card.innerHTML = `
         ${visual}
-        <div class="stage-num">${isDone ? "⭐ 완성!" : isUnlocked ? "🎨 열림" : `🔒 물감 ${w.cost}개`}</div>
+        <div class="stage-num">${isDone ? "⭐ 완성!" : isUnlocked ? `${worldTag}🎨 열림` : `🔒 물감 ${w.cost}개`}</div>
         <div class="stage-ko">${w.ko}</div>
         <div class="stage-vi">${w.vi}</div>
       `;
@@ -1566,15 +1757,28 @@
     return state.clearedStages.length >= 3 && state.completedWords.length >= 3;
   }
 
+  function isOceanCastleUnlocked() {
+    const w2Done = state.clearedStages.filter((id) => id >= 11).length;
+    return w2Done >= 2 || (state.compareWins || 0) >= 1;
+  }
+
   function enterLocation(loc) {
     if (!loc) return;
     playSfx("door", 0.68);
     if (loc.action === "defense") {
-      openDefenseMenu();
+      openDefenseMenu("world_1");
+    } else if (loc.action === "defense_ocean") {
+      openDefenseMenu("world_2");
+    } else if (loc.action === "compare") {
+      openCompareGame();
     } else if (loc.action === "coloring") {
-      openColorMenu();
+      openColorMenu("world_1");
+    } else if (loc.action === "coloring_ocean") {
+      openColorMenu("world_2");
     } else if (loc.action === "bubble") {
-      startBubbleGame();
+      startBubbleGame("world_1");
+    } else if (loc.action === "bubble_ocean") {
+      startBubbleGame("world_2");
     } else if (loc.action === "memory") {
       openMemoryGame(4);
     } else if (loc.action === "shop") {
@@ -1583,7 +1787,47 @@
       openHouse();
     } else if (loc.action === "castle") {
       openCastle();
+    } else if (loc.action === "castle_ocean") {
+      openOceanCastle();
     }
+  }
+
+  function openOceanCastle() {
+    const w2Done = state.clearedStages.filter((id) => id >= 11).length;
+    if (!isOceanCastleUnlocked()) {
+      playSfx("pop", 0.45);
+      openRewardModal({
+        img: "./assets/gwiryeong.png",
+        title: "🏝️ 반짝 모래 보물성 · Lâu Đài Cát",
+        desc: `모래 보물성을 열려면 바다 모험 열쇠가 필요해요!\n🚢 잠수함 뺄셈 스테이지 클리어: ${Math.min(w2Done, 2)} / 2\n또는 🐚 진주 크기비교 1회 성공!\n조금만 더 놀면 황금 모래성이 열려요!`,
+        buttons: [
+          { label: "🚢 잠수함 기지(뺄셈) 가기!", cls: "candy-btn candy-blue", onClick: () => openDefenseMenu("world_2") },
+          { label: "🐚 진주 크기비교 하러 가기!", cls: "candy-btn candy-pink", onClick: () => openCompareGame() },
+          { label: "🗺️ 바다 섬 계속 구경하기", cls: "back-btn", onClick: null },
+        ],
+      });
+      return;
+    }
+    playSfx("fanfare", 0.78);
+    speakPraise(true);
+    openRewardModal({
+      img: "./assets/naryong.png",
+      title: "👑 축하해요! World 2 반짝 바다 섬 챔피언! 🏝️",
+      desc: "뺄셈과 크기비교까지 정복했어요! 보너스 마법 물감 🎨 +12개를 드려요!\n(곧 World 3 도넛 시티 · World 4 별빛 우주도 열려요!)",
+      buttons: [
+        {
+          label: "🎁 보물 물감 +12 받고 방 꾸미기!",
+          cls: "candy-btn candy-pink",
+          onClick: () => {
+            state.paint += 12;
+            saveState();
+            refreshHUD();
+            openRoomDeco();
+          },
+        },
+        { label: "🎈 다른 월드로 날아가기!", cls: "candy-btn candy-green", onClick: () => openWorldHub() },
+      ],
+    });
   }
 
   function openHouse() {
@@ -1698,7 +1942,8 @@
     const wrap = document.getElementById("mapShortcuts");
     if (!wrap) return;
     wrap.innerHTML = "";
-    DATA.mapLocations.forEach((loc) => {
+    const locs = getActiveLocations();
+    locs.forEach((loc) => {
       const isNear = worldState.nearbyLoc && worldState.nearbyLoc.id === loc.id;
       const btn = document.createElement("button");
       btn.className = `loc-chip ${isNear ? "near" : ""}`;
@@ -1735,7 +1980,7 @@
     ctx.fill();
 
     // Render dedicated transparent Storybook Building sprite!
-    const locked = loc.id === "castle" && !isCastleUnlocked();
+    const locked = (loc.id === "castle" && !isCastleUnlocked()) || (loc.id === "island_castle" && !isOceanCastleUnlocked());
     const bImg = bldgImgs[loc.id];
     ctx.globalAlpha = locked ? 0.72 : 1.0;
     if (bImg && bImg.complete && bImg.naturalWidth > 0) {
@@ -1855,10 +2100,11 @@
       worldState.stepTimer = 0.04;
     }
 
-    // Nearest building check
-    let nearest = DATA.mapLocations[0];
+    // Nearest building check (ACTIVE WORLD!)
+    const activeLocs = getActiveLocations();
+    let nearest = activeLocs[0];
     let bestD = Infinity;
-    DATA.mapLocations.forEach((loc) => {
+    activeLocs.forEach((loc) => {
       const d = Math.hypot(worldState.x - loc.x, worldState.y - (loc.y + 18));
       if (d < bestD) {
         bestD = d;
@@ -1870,17 +2116,19 @@
       renderMapShortcuts();
     }
 
-    // 2. Draw Gardenscapes-Style Grayscale -> Living Full-Color Fairytale Village Map!
+    // 2. Draw Gardenscapes-Style Grayscale -> Living Full-Color Multi-World Map!
     const sky = state.skyMode || "day";
-    if (bgImgs.village && bgImgs.village.complete && bgImgs.village.naturalWidth > 0) {
+    const isOceanWorld = state.currentWorld === "world_2";
+    const mapBg = isOceanWorld ? bgImgs.ocean : bgImgs.village;
+    if (mapBg && mapBg.complete && mapBg.naturalWidth > 0) {
       const restPct = getVillageRestorationPct();
-      if (restPct >= 100) {
-        ctx.drawImage(bgImgs.village, 0, 0, W, H);
+      if (restPct >= 100 || isOceanWorld) {
+        ctx.drawImage(mapBg, 0, 0, W, H);
       } else {
         // Base: soft storybook monochrome sketch waiting to be brought back to life!
         ctx.save();
         ctx.filter = "grayscale(92%) brightness(1.06)";
-        ctx.drawImage(bgImgs.village, 0, 0, W, H);
+        ctx.drawImage(mapBg, 0, 0, W, H);
         ctx.restore();
 
         // Clip vivid full-color portals around every restored village landmark + Kkoryong's live walking aura!
@@ -1898,7 +2146,7 @@
           shop: state.ownedDecos.length > 0 ? Math.min(220, 135 + state.ownedDecos.length * 20) : 0,
           castle: isCastleUnlocked() ? 240 : 0,
         };
-        DATA.mapLocations.forEach((loc) => {
+        activeLocs.forEach((loc) => {
           const rad = locRadii[loc.id] || 0;
           if (rad > 0) {
             ctx.moveTo(loc.x + rad, loc.y);
@@ -1906,7 +2154,7 @@
           }
         });
         ctx.clip();
-        ctx.drawImage(bgImgs.village, 0, 0, W, H);
+        ctx.drawImage(mapBg, 0, 0, W, H);
         ctx.restore();
       }
       if (sky === "sunset") {
@@ -1995,16 +2243,18 @@
       ctx.globalAlpha = 1;
     }
 
-    // Purchased Shop Decorations appear LIVE on the Fairytale Village Map!!
-    DATA.shopItems.forEach((it, i) => {
-      if (!state.ownedDecos.includes(it.id)) return;
-      const dy = Math.sin(worldState.t * 3 + i) * 4;
-      ctx.font = "40px 'Segoe UI Emoji', sans-serif";
-      ctx.fillText(it.emoji, it.mx, it.my + dy);
-    });
+    // Purchased Shop Decorations appear LIVE on World 1 Map!
+    if (!isOceanWorld) {
+      DATA.shopItems.forEach((it, i) => {
+        if (!state.ownedDecos.includes(it.id)) return;
+        const dy = Math.sin(worldState.t * 3 + i) * 4;
+        ctx.font = "40px 'Segoe UI Emoji', sans-serif";
+        ctx.fillText(it.emoji, it.mx, it.my + dy);
+      });
+    }
 
-    // 3. Draw 5 Fairytale Landmarks
-    DATA.mapLocations.forEach((loc) => {
+    // 3. Draw Active World Landmarks
+    activeLocs.forEach((loc) => {
       drawStorybookBuilding(ctx, loc, worldState.t, worldState.nearbyLoc && worldState.nearbyLoc.id === loc.id);
     });
 
@@ -2090,7 +2340,7 @@
       ctx.fillText(worldState.speechText, sx, sy);
     }
 
-    // Drifting clouds on top
+    // Drifting clouds + Interactive Floating Multi-World Airship Balloon (Sago Mini Hub!)
     ctx.fillStyle = "rgba(255,255,255,0.68)";
     [160, 560].forEach((cx, i) => {
       const ox = ((cx + worldState.t * (12 + i * 5)) % (W + 140)) - 70;
@@ -2100,6 +2350,23 @@
       ctx.arc(ox + 40, 34 + i * 14, 16, 0, Math.PI * 2);
       ctx.fill();
     });
+
+    const airY = 58 + Math.sin(worldState.t * 2.4) * 6;
+    if (spriteImgs.airship && spriteImgs.airship.complete && spriteImgs.airship.naturalWidth > 0) {
+      ctx.drawImage(spriteImgs.airship, 854, airY - 40, 62, 84);
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.beginPath();
+      ctx.roundRect(838, airY + 42, 96, 22, 11);
+      ctx.fill();
+      ctx.strokeStyle = "#F97316";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#9A3412";
+      ctx.font = "900 11px 'Nunito', 'Malgun Gothic', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🎈 월드 이동!", 886, airY + 53);
+    }
 
     worldRaf = requestAnimationFrame(worldMapTick);
   }
@@ -2112,23 +2379,35 @@
       const x = ((ev.clientX - rect.left) / rect.width) * mapCanvas.width;
       const y = ((ev.clientY - rect.top) / rect.height) * mapCanvas.height;
 
+      // 0. Tap floating Airship Balloon -> open Multi-World Hub!
+      if (Math.hypot(x - 885, y - 64) <= 56) {
+        playSfx("chime", 0.6, 1.1);
+        openWorldHub();
+        return;
+      }
+
       // 1. Tap Kkoryong -> bilingual speech bubble + giggle!
       if (Math.hypot(x - worldState.x, y - (worldState.y - 16)) <= 46) {
-        const lines = ["안녕! Xin chào! 🦕", "같이 놀자! Chơi nào! ✨", "도넛 맛있어! 🍩", "물감 모으자! 🎨"];
+        const lines =
+          state.currentWorld === "world_2"
+            ? ["바다 시원해! Biển mát quá! 🏖️", "진주 찾자! Tìm ngọc trai! 🐚", "꽃게 안녕! 🦀", "뺄셈도 쉬워! ✨"]
+            : ["안녕! Xin chào! 🦕", "같이 놀자! Chơi nào! ✨", "도넛 맛있어! 🍩", "물감 모으자! 🎨"];
         worldState.speechText = lines[Math.floor(Math.random() * lines.length)];
         worldState.speechTimer = 2.6;
         playSfx("giggle", 0.6);
         return;
       }
 
-      // 2. Tap any living tree -> shakes & drops sparkles!
-      const trees = [[72, 110], [885, 240], [880, 425], [385, 90], [90, 445]];
-      const hitTree = trees.findIndex(([tx, ty]) => Math.hypot(x - tx, y - ty) <= 36);
-      if (hitTree >= 0) {
-        worldState.treeShakes[hitTree] = 1.0;
-        playSfx("sparkle", 0.52, 1.15);
-        worldState.ripples.push({ x: trees[hitTree][0], y: trees[hitTree][1], r: 8, life: 1.0 });
-        return;
+      // 2. Tap any living tree (World 1) -> shakes & drops sparkles!
+      if (state.currentWorld === "world_1") {
+        const trees = [[72, 110], [885, 240], [880, 425], [385, 90], [90, 445]];
+        const hitTree = trees.findIndex(([tx, ty]) => Math.hypot(x - tx, y - ty) <= 36);
+        if (hitTree >= 0) {
+          worldState.treeShakes[hitTree] = 1.0;
+          playSfx("sparkle", 0.52, 1.15);
+          worldState.ripples.push({ x: trees[hitTree][0], y: trees[hitTree][1], r: 8, life: 1.0 });
+          return;
+        }
       }
 
       // 3. Tap top sky clouds -> rainbow raindrops!
@@ -2141,15 +2420,18 @@
         return;
       }
 
-      // 4. Tap the sparkling river -> jumping fish splash!
-      if (x >= 605 && x <= 670 && !(y >= 118 && y <= 178) && !(y >= 336 && y <= 394)) {
+      // 4. Tap sparkling river (W1) or blue lagoon edges (W2) -> jumping fish splash!
+      if (
+        (state.currentWorld === "world_1" && x >= 605 && x <= 670 && !(y >= 118 && y <= 178) && !(y >= 336 && y <= 394)) ||
+        (state.currentWorld === "world_2" && (x < 95 || y > 435))
+      ) {
         worldState.jumpingFish.push({ x, y, p: 0 });
         playSfx("bubble", 0.65, 1.05);
         return;
       }
 
-      // 5. Did the child tap directly on one of the 6 buildings?
-      const hitLoc = DATA.mapLocations.find((loc) => Math.hypot(x - loc.x, y - (loc.y + 10)) <= 68);
+      // 5. Did the child tap directly on one of the Active World's buildings?
+      const hitLoc = getActiveLocations().find((loc) => Math.hypot(x - loc.x, y - (loc.y + 10)) <= 68);
       if (hitLoc) {
         walkToLocation(hitLoc, true);
       } else {
@@ -2187,7 +2469,12 @@
   }
 
   function pickBubbleRound() {
-    const pool = [...DATA.coloringWords].sort(() => Math.random() - 0.5);
+    const isOcean = bubbleGame && bubbleGame.worldId === "world_2";
+    const oceanWords = DATA.coloringWords.filter((w) => w.world === "world_2");
+    const extraOcean = DATA.oceanExtraWords || [];
+    const kkoryongs = DATA.coloringWords.filter((w) => ["kkoryong", "ttungryong", "gwiryeong", "naryong"].includes(w.id));
+    const basePool = isOcean ? [...oceanWords, ...extraOcean, ...kkoryongs] : [...DATA.coloringWords];
+    const pool = basePool.sort(() => Math.random() - 0.5);
     const target = pool[0];
     const distractors = pool.slice(1, 5);
     const choices = [target, ...distractors].sort(() => Math.random() - 0.5);
@@ -2210,9 +2497,10 @@
     speakWord(target.id);
   }
 
-  function startBubbleGame() {
+  function startBubbleGame(worldId = "world_1") {
     showView("viewBubblePlay");
     bubbleGame = {
+      worldId: worldId || state.currentWorld || "world_1",
       score: 0,
       goal: 8,
       earnedPaint: 0,
@@ -3023,10 +3311,265 @@
     setRoomSpeech("방을 깔끔하게 기본 배치로 정리했어요! ✨");
   }
 
+  // ==================== PHASE 1: MULTI-WORLD AIRSHIP HUB + WORLD 2 PEARL COMPARE FISHING ====================
+  function openWorldHub() {
+    const grid = document.getElementById("worldHubGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    (DATA.worlds || []).forEach((w) => {
+      const isCur = state.currentWorld === w.id;
+      const card = document.createElement("button");
+      card.className = `world-hub-card ${isCur ? "active-world" : ""} ${w.comingSoon ? "coming-soon" : ""}`;
+      const thumbHtml = w.bgImg
+        ? `<img class="world-hub-thumb" src="${w.bgImg}" alt="${w.ko}" />`
+        : `<div class="world-hub-thumb-placeholder">${w.emoji}</div>`;
+      const badgeTxt = isCur ? "✅ 현재 위치" : w.comingSoon ? "🔜 2단계 오픈 예정" : "🎈 날아가기!";
+      card.innerHTML = `
+        <div class="world-hub-badge">${badgeTxt}</div>
+        ${thumbHtml}
+        <div class="world-hub-body">
+          <div style="font-size:17px;font-weight:900;color:#1E1B4B;">${w.emoji} World ${w.num} · ${w.ko}</div>
+          <div style="font-size:12px;font-weight:800;color:#0369A1;margin-top:2px;">${w.vi}</div>
+          <div style="font-size:12px;font-weight:800;color:#64608A;margin-top:4px;">${w.tierKo}</div>
+        </div>
+      `;
+      card.onclick = () => {
+        if (w.comingSoon) {
+          playSfx("pop", 0.45);
+          showToast(`✨ ${w.ko}는 2단계 업데이트에서 곧 열려요!`);
+          return;
+        }
+        switchWorld(w.id);
+      };
+      grid.appendChild(card);
+    });
+    document.getElementById("worldHubModal").classList.add("open");
+  }
+
+  function closeWorldHub() {
+    document.getElementById("worldHubModal").classList.remove("open");
+  }
+
+  function switchWorld(worldId) {
+    const targetW = (DATA.worlds || []).find((w) => w.id === worldId && !w.comingSoon);
+    if (!targetW) return;
+    closeWorldHub();
+    state.currentWorld = targetW.id;
+    worldState.x = targetW.startX || 260;
+    worldState.y = targetW.startY || 320;
+    worldState.tx = worldState.x;
+    worldState.ty = worldState.y;
+    worldState.targetLoc = null;
+    worldState.trail = [];
+    worldState.nearbyLoc = targetW.locations[0] || null;
+    saveState();
+    playSfx("fanfare", 0.65);
+    showView("viewHome");
+    refreshHUD();
+    showToast(`🎈 ${targetW.emoji} World ${targetW.num} ${targetW.ko} 도착!`);
+  }
+
+  // World 2 New Mini-Game: Pearl Compare Fishing (크기 비교 + Khan Academy Auto-Scaffolding!)
+  let compareState = null;
+
+  function openCompareGame() {
+    showView("viewComparePlay");
+    compareState = {
+      round: 0,
+      totalRounds: 6,
+      earnedPaint: 0,
+      leftCount: 3,
+      rightCount: 5,
+      askMode: "more", // "more" | "less"
+      icon: "🫧",
+      locked: false,
+      scaffolding: false,
+    };
+    nextCompareRound();
+  }
+
+  function nextCompareRound() {
+    if (!compareState) return;
+    compareState.round += 1;
+    compareState.locked = false;
+    compareState.scaffolding = false;
+    const maxN = getAgeTierMeta().maxCompare || 8;
+    const minN = Math.max(1, Math.floor(maxN / 4));
+    const icons = ["🫧", "🐚", "🐟", "🦀", "⭐", "💎"];
+    compareState.icon = icons[(compareState.round - 1) % icons.length];
+    compareState.askMode = compareState.round % 3 === 0 ? "less" : "more";
+
+    let l = minN + Math.floor(Math.random() * (maxN - minN + 1));
+    let r = minN + Math.floor(Math.random() * (maxN - minN + 1));
+    // Guarantee occasional equal case (~22%) for genuine "=" learning!
+    if (compareState.round === 4) {
+      r = l;
+    } else if (l === r && Math.random() < 0.7) {
+      r = l < maxN ? l + 1 : l - 1;
+    }
+    compareState.leftCount = l;
+    compareState.rightCount = r;
+    renderCompareRound();
+  }
+
+  function renderCompareRound() {
+    if (!compareState) return;
+    const askTxt =
+      compareState.askMode === "more"
+        ? "어느 조개가 더 많아요? (같으면 🟰!) · Bên nào nhiều hơn?"
+        : "어느 조개가 더 적어요? (같으면 🟰!) · Bên nào ít hơn?";
+    document.getElementById("comparePromptIcon").textContent = compareState.icon;
+    document.getElementById("comparePromptText").textContent = askTxt;
+    document.getElementById("compareRoundInfo").textContent = `⭐ ${compareState.round} / ${compareState.totalRounds}`;
+    document.getElementById("comparePaintInfo").textContent = `🎨 +${compareState.earnedPaint}`;
+    document.getElementById("compareVsSign").textContent = "VS";
+    document.getElementById("compareHintBar").textContent =
+      "✨ 팁: 헷갈리면 조개를 눌러보세요! 꼬룡이가 하나씩 반짝이며 같이 세어줘요!";
+
+    const renderSide = (elId, cntId, count) => {
+      const box = document.getElementById(elId);
+      box.innerHTML = "";
+      for (let i = 0; i < count; i++) {
+        const chip = document.createElement("div");
+        chip.className = "compare-item-chip";
+        chip.textContent = compareState.icon;
+        box.appendChild(chip);
+      }
+      const badge = document.getElementById(cntId);
+      badge.style.display = "none";
+      badge.textContent = String(count);
+    };
+    renderSide("compareLeftItems", "compareLeftCount", compareState.leftCount);
+    renderSide("compareRightItems", "compareRightCount", compareState.rightCount);
+    document.getElementById("btnCompareLeft").classList.remove("correct-flash");
+    document.getElementById("btnCompareRight").classList.remove("correct-flash");
+  }
+
+  function runCompareAutoScaffold() {
+    if (!compareState || compareState.scaffolding) return;
+    compareState.scaffolding = true;
+    document.getElementById("compareHintBar").textContent =
+      "💡 꼬룡이 힌트! 왼쪽과 오른쪽을 하나씩 같이 세어봐요! (Cùng đếm nhé!)";
+
+    const leftChips = Array.from(document.querySelectorAll("#compareLeftItems .compare-item-chip"));
+    const rightChips = Array.from(document.querySelectorAll("#compareRightItems .compare-item-chip"));
+    const maxLen = Math.max(leftChips.length, rightChips.length);
+
+    for (let i = 0; i < maxLen; i++) {
+      setTimeout(() => {
+        if (!compareState) return;
+        if (leftChips[i]) {
+          leftChips[i].classList.add("lit");
+          leftChips[i].innerHTML = `${compareState.icon}<span class="compare-item-num">${i + 1}</span>`;
+        }
+        if (rightChips[i]) {
+          rightChips[i].classList.add("lit");
+          rightChips[i].innerHTML = `${compareState.icon}<span class="compare-item-num">${i + 1}</span>`;
+        }
+        playSfx("pop", 0.42, 0.92 + Math.min(10, i) * 0.05);
+      }, i * 210);
+    }
+
+    setTimeout(() => {
+      if (!compareState) return;
+      document.getElementById("compareLeftCount").style.display = "inline-block";
+      document.getElementById("compareRightCount").style.display = "inline-block";
+      document.getElementById("compareHintBar").textContent =
+        `💡 왼쪽은 ${compareState.leftCount}개, 오른쪽은 ${compareState.rightCount}개! 이제 다시 골라볼까요?`;
+      compareState.scaffolding = false;
+    }, maxLen * 210 + 180);
+  }
+
+  function onPickCompare(choice) {
+    if (!compareState || compareState.locked) return;
+    const { leftCount, rightCount, askMode } = compareState;
+    let correct = "equal";
+    if (leftCount !== rightCount) {
+      if (askMode === "more") correct = leftCount > rightCount ? "left" : "right";
+      else correct = leftCount < rightCount ? "left" : "right";
+    }
+
+    if (choice === correct) {
+      compareState.locked = true;
+      compareState.earnedPaint += 1;
+      state.paint += 1;
+      state.stats.numbersAnswered += 1;
+      saveState();
+      refreshHUD();
+
+      const sym = leftCount > rightCount ? ">" : leftCount < rightCount ? "<" : "=";
+      document.getElementById("compareVsSign").textContent = sym;
+      document.getElementById("compareLeftCount").style.display = "inline-block";
+      document.getElementById("compareRightCount").style.display = "inline-block";
+      if (choice === "left") document.getElementById("btnCompareLeft").classList.add("correct-flash");
+      if (choice === "right") document.getElementById("btnCompareRight").classList.add("correct-flash");
+
+      playSfx("sparkle", 0.68);
+      playSfx("coin", 0.55);
+      speakNumber(Math.max(leftCount, rightCount));
+      document.getElementById("comparePaintInfo").textContent = `🎨 +${compareState.earnedPaint}`;
+      document.getElementById("compareHintBar").textContent =
+        `🎉 정답이에요! ${leftCount} ${sym} ${rightCount}! 마법 물감 🎨 +1!`;
+
+      setTimeout(() => {
+        if (!compareState) return;
+        if (compareState.round >= compareState.totalRounds) {
+          const bonus = 4 + (getAgeTierMeta().bonusPaint || 0);
+          state.paint += bonus;
+          state.compareWins = (state.compareWins || 0) + 1;
+          saveState();
+          refreshHUD();
+          playSfx("fanfare", 0.75);
+          setTimeout(() => speakPraise(false), 500);
+          openRewardModal({
+            img: "./assets/gwiryeong.png",
+            title: "🐚 진주 크기비교 대성공! 🎉",
+            desc: `어느 쪽이 더 크고 작은지 척척 맞혔어요!\n보너스 마법 물감 🎨 +${bonus}개를 선물로 드려요!`,
+            buttons: [
+              { label: "🐚 한 판 더 비교하기!", cls: "candy-btn candy-blue", onClick: () => openCompareGame() },
+              { label: "🚢 잠수함 뺄셈 가기!", cls: "candy-btn candy-green", onClick: () => openDefenseMenu("world_2") },
+              { label: "🏖️ 반짝 바다 섬으로", cls: "back-btn", onClick: () => showView("viewHome") },
+            ],
+          });
+        } else {
+          nextCompareRound();
+        }
+      }, 950);
+    } else {
+      playSfx("pop", 0.35, 0.8);
+      runCompareAutoScaffold();
+    }
+  }
+
   // ==================== Wire Global Events ====================
   document.getElementById("btnGoHome").onclick = () => showView("viewHome");
   document.getElementById("btnEnterNearby").onclick = () => enterLocation(worldState.nearbyLoc);
-  document.getElementById("btnQuitDefense").onclick = () => openDefenseMenu();
+  document.getElementById("btnQuitDefense").onclick = () => openDefenseMenu(defenseMenuWorld);
+  const openWorldHubBtn = document.getElementById("btnOpenWorldHub");
+  if (openWorldHubBtn) openWorldHubBtn.onclick = () => { playSfx("chime", 0.55, 1.1); openWorldHub(); };
+  const closeWorldHubBtn = document.getElementById("btnCloseWorldHub");
+  if (closeWorldHubBtn) closeWorldHubBtn.onclick = closeWorldHub;
+  const ageTierBtn = document.getElementById("btnAgeTier");
+  if (ageTierBtn) {
+    ageTierBtn.onclick = () => {
+      const order = ["age45", "age56", "age67"];
+      state.ageTier = order[(order.indexOf(state.ageTier || "age45") + 1) % order.length];
+      saveState();
+      refreshHUD();
+      playSfx("chime", 0.55, 1.08);
+      showToast(`🎯 난이도 변경: ${getAgeTierMeta().label}!`);
+    };
+  }
+  const btnDefW1 = document.getElementById("btnDefTabW1");
+  if (btnDefW1) btnDefW1.onclick = () => { playSfx("pop", 0.45); openDefenseMenu("world_1"); };
+  const btnDefW2 = document.getElementById("btnDefTabW2");
+  if (btnDefW2) btnDefW2.onclick = () => { playSfx("pop", 0.45); openDefenseMenu("world_2"); };
+  const cmpL = document.getElementById("btnCompareLeft");
+  if (cmpL) cmpL.onclick = () => onPickCompare("left");
+  const cmpR = document.getElementById("btnCompareRight");
+  if (cmpR) cmpR.onclick = () => onPickCompare("right");
+  const cmpE = document.getElementById("btnCompareEqual");
+  if (cmpE) cmpE.onclick = () => onPickCompare("equal");
   const roomDecoBtn = document.getElementById("btnOpenRoomDeco");
   if (roomDecoBtn) roomDecoBtn.onclick = () => { playSfx("door", 0.55); openRoomDeco(); };
   const switchToRoomBtn = document.getElementById("btnSwitchToRoom");
