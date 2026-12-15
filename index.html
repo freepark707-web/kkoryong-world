@@ -6,7 +6,7 @@
   <title>꼬룡이 월드 · Thế Giới Kkoryong</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#FF8C42" />
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
   <div class="app-shell">
@@ -391,12 +391,12 @@
       <div class="stage-grid" id="coloringWordGrid"></div>
     </section>
 
-    <!-- VIEW 5: COLORING STUDIO -->
+    <!-- VIEW 5: COLORING STUDIO (Crayola / Bluey Bookstore Grade + True Flood-Fill Bucket!) -->
     <section id="viewColorPlay" class="view">
       <div class="sub-header">
         <button class="back-btn" data-nav="colorMenu">⬅ 그림 목록</button>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <button class="lang-btn" id="btnToggleHint">🔢 숫자 힌트 ON</button>
+          <button class="lang-btn" id="btnUndoColor">↩️ 되돌리기</button>
           <button class="lang-btn" id="btnSaveArt">📸 그림 저장</button>
           <button class="lang-btn" id="btnResetColor">🧹 다시 칠하기</button>
         </div>
@@ -410,16 +410,20 @@
           </button>
           <div class="svg-stage" id="svgStageWrap">
             <div id="svgStage"></div>
-            <canvas id="colorFxCanvas" class="color-overlay-canvas" style="z-index:2;" width="500" height="480"></canvas>
+            <canvas id="colorFxCanvas" class="color-overlay-canvas" style="z-index:2;" width="512" height="512"></canvas>
             <img id="colorLineartTop" class="color-overlay-canvas" style="display:none;z-index:3;object-fit:contain;" alt="" />
-            <canvas id="colorStickerCanvas" class="color-overlay-canvas" style="z-index:4;" width="500" height="480"></canvas>
+            <canvas id="colorStickerCanvas" class="color-overlay-canvas" style="z-index:4;" width="512" height="512"></canvas>
+            <button class="color-ref-peek" id="colorRefPeek" style="display:none;" title="원본 색깔 참고하기">
+              <img id="colorRefPeekImg" src="" alt="원본 참고" />
+              <span>원본 힌트</span>
+            </button>
           </div>
           <div class="progress-bar-wrap"><div class="progress-bar-fill" id="colorProgressFill"></div></div>
-          <div style="font-size:14px;font-weight:900;color:#64608A;margin-top:6px;" id="colorProgressText">0 / 4 칠했어요!</div>
+          <div style="font-size:14px;font-weight:900;color:#64608A;margin-top:6px;" id="colorProgressText">톡! 눌러서 예쁘게 색칠해 보세요 ✨</div>
         </div>
 
         <aside class="palette-card">
-          <div style="font-size:17px;font-weight:900;margin-bottom:8px;">✨ 도구 고르기 · Dụng Cụ (Crayola/Bluey)</div>
+          <div style="font-size:17px;font-weight:900;margin-bottom:8px;">✨ 도구 고르기 · Dụng Cụ</div>
           <div class="tool-strip" id="colorToolStrip">
             <button class="tool-btn active" data-ctool="fill">🪣 톡! 채우기</button>
             <button class="tool-btn" data-ctool="brush">🖌️ 자유 붓칠</button>
@@ -505,7 +509,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data.js?v=9"></script>
-  <script src="./app.js?v=9"></script>
+  <script src="./data.js?v=10"></script>
+  <script src="./app.js?v=10"></script>
 </body>
 </html>

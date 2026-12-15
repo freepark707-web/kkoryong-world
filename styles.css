@@ -872,18 +872,85 @@ button {
 
 .svg-stage {
   position: relative;
-  max-width: 410px;
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 1 / 1;
   margin: 0 auto;
-  background: #FFFCF5;
+  background: #FFFFFF;
   border-radius: 26px;
-  border: 3px dashed #FDE68A;
+  border: 4px solid #FDE68A;
+  box-shadow: inset 0 0 0 2px #FFFBEB, 0 8px 20px rgba(39, 34, 76, 0.08);
   padding: 6px;
+  overflow: hidden;
 }
 
 .svg-stage svg {
   width: 100%;
-  height: auto;
+  height: 100%;
   display: block;
+}
+
+.color-ref-peek {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 6;
+  width: 68px;
+  padding: 5px 5px 4px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 3px solid #FDE047;
+  box-shadow: 0 5px 14px rgba(30, 27, 75, 0.16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: transform 0.16s ease, width 0.16s ease;
+}
+
+.color-ref-peek img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  display: block;
+}
+
+.color-ref-peek span {
+  font-size: 10px;
+  font-weight: 900;
+  color: #92400E;
+  line-height: 1;
+}
+
+.color-ref-peek.expanded {
+  width: 146px;
+  padding: 8px;
+}
+
+.color-ref-peek.expanded img {
+  width: 124px;
+  height: 124px;
+}
+
+.coloring-thumb-box {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 4px;
+  border-radius: 16px;
+  background: #FFFFFF;
+  border: 2px solid #FDE68A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.coloring-thumb-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .color-zone {

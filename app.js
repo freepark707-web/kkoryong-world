@@ -1273,9 +1273,10 @@
     }
   }
 
-  // ==================== COLORING MENU & STUDIO (Coloring = Bilingual Vocabulary + Tower Unlocks!) ====================
+  // ==================== COLORING MENU & STUDIO (Crayola/Bluey Commercial Grade + True Flood-Fill Bucket!) ====================
   let currentWord = null;
   let selectedColor = DATA.colors[0];
+  const COLOR_SIZE = 512;
 
   function openColorMenu(worldPref = null) {
     const grid = document.getElementById("coloringWordGrid");
@@ -1286,15 +1287,21 @@
       const bMatch = (b.world || "world_1") === pref ? 0 : 1;
       return aMatch - bMatch;
     });
+    const worldEmojiMap = {
+      world_2: "🏖️ ",
+      world_3: "🍰 ",
+      world_4: "🚀 ",
+    };
     sortedWords.forEach((w) => {
       const isUnlocked = state.unlockedWords.includes(w.id) || w.cost === 0;
       const isDone = state.completedWords.includes(w.id);
       const card = document.createElement("button");
       card.className = `stage-card ${isDone ? "cleared" : ""}`;
-      const visual = w.thumbImg
-        ? `<img src="${w.thumbImg}" alt="${w.ko}" style="width:54px;height:54px;object-fit:contain;" />`
+      const previewSrc = w.thumbImg || w.lineart || "";
+      const visual = previewSrc
+        ? `<div class="coloring-thumb-box"><img src="${previewSrc}" alt="${w.ko}" loading="lazy" /></div>`
         : `<div class="stage-emoji">${w.emoji}</div>`;
-      const worldTag = w.world === "world_2" ? "🏖️ " : "";
+      const worldTag = worldEmojiMap[w.world] || "";
       card.innerHTML = `
         ${visual}
         <div class="stage-num">${isDone ? "⭐ 완성!" : isUnlocked ? `${worldTag}🎨 열림` : `🔒 물감 ${w.cost}개`}</div>
@@ -1331,64 +1338,268 @@
     showView("viewColorMenu");
   }
 
-  // ==================== CRAYOLA / PAW PATROL / BLUEY 4-TOOL COLORING STUDIO (STAY-IN-THE-LINES MAGIC!) ====================
+  // ==================== CRAYOLA / BLUEY 4-TOOL COLORING ENGINE (TRUE FLOOD-FILL + STAY-IN-LINES + UNDO!) ====================
   let colorTool = "fill"; // "fill" | "brush" | "glitter" | "sticker"
   const COLOR_STICKERS = ["👑", "💖", "⭐", "🌈", "🦋", "🍓", "🎀", "🦕"];
   let selectedSticker = COLOR_STICKERS[0];
   let isDrawingStroke = false;
   let lastDrawPt = null;
-  let maskCanvas = document.createElement("canvas");
-  maskCanvas.width = 500;
-  maskCanvas.height = 480;
-  let maskReady = false;
-  let lineartStrokeCount = 0;
 
-  function buildStayInLinesMask(word) {
-    const mctx = maskCanvas.getContext("2d");
-    mctx.clearRect(0, 0, 500, 480);
-    maskReady = false;
-    if (!word) return;
-    if (word.kind === "lineart" && word.mask) {
-      const im = new Image();
-      im.onload = () => {
-        mctx.clearRect(0, 0, 500, 480);
-        mctx.drawImage(im, 0, 0, 500, 480);
-        maskReady = true;
-      };
-      im.src = word.mask;
+  const maskCanvas = document.createElement("canvas");
+  maskCanvas.width = COLOR_SIZE;
+  maskCanvas.height = COLOR_SIZE;
+  const lineBarrierCanvas = document.createElement("canvas");
+  lineBarrierCanvas.width = COLOR_SIZE;
+  lineBarrierCanvas.height = COLOR_SIZE;
+
+  let maskReady = false;
+  let lineReady = false;
+  let maskAlphaBuf = null;     // Uint8Array(512*512)
+  let lineAlphaBuf = null;     // Uint8Array(512*512)
+  let totalInteriorPx = 1;
+  let undoStack = [];
+  const sessionArtCache = {};  // In-memory artwork preservation per session
+
+  function hexToRgb(hex) {
+    const h = String(hex || "#EF4444").replace("#", "");
+    return [
+      parseInt(h.slice(0, 2), 16) || 0,
+      parseInt(h.slice(2, 4), 16) || 0,
+      parseInt(h.slice(4, 6), 16) || 0,
+    ];
+  }
+
+  function pushColorUndoSnapshot() {
+    const fxCv = document.getElementById("colorFxCanvas");
+    const stCv = document.getElementById("colorStickerCanvas");
+    if (!fxCv || !stCv) return;
+    undoStack.push({
+      fx: fxCv.getContext("2d").getImageData(0, 0, COLOR_SIZE, COLOR_SIZE),
+      st: stCv.getContext("2d").getImageData(0, 0, COLOR_SIZE, COLOR_SIZE),
+    });
+    if (undoStack.length > 12) undoStack.shift();
+  }
+
+  function undoColorStep() {
+    if (!undoStack.length) {
+      playSfx("pop", 0.35, 0.85);
+      showToast("더 이상 되돌릴 단계가 없어요!");
       return;
     }
-    // Build exact silhouette union mask for SVG zones (so brush & glitter NEVER spill outside the lines!)
-    mctx.fillStyle = "#FFFFFF";
-    (word.zones || []).forEach((z) => {
-      mctx.beginPath();
-      if (z.tag === "path" && z.d) {
-        mctx.fill(new Path2D(z.d));
-      } else if (z.tag === "circle") {
-        mctx.arc(z.cx, z.cy, z.r, 0, Math.PI * 2);
-        mctx.fill();
-      } else if (z.tag === "ellipse") {
-        mctx.ellipse(z.cx, z.cy, z.rx, z.ry, 0, 0, Math.PI * 2);
-        mctx.fill();
+    const snap = undoStack.pop();
+    const fxCv = document.getElementById("colorFxCanvas");
+    const stCv = document.getElementById("colorStickerCanvas");
+    if (fxCv) fxCv.getContext("2d").putImageData(snap.fx, 0, 0);
+    if (stCv) stCv.getContext("2d").putImageData(snap.st, 0, 0);
+    playSfx("pop", 0.52, 0.92);
+    saveSessionArtSnapshot();
+    updateLineartProgress(false);
+  }
+
+  function saveSessionArtSnapshot() {
+    if (!currentWord) return;
+    const fxCv = document.getElementById("colorFxCanvas");
+    const stCv = document.getElementById("colorStickerCanvas");
+    if (!fxCv || !stCv) return;
+    sessionArtCache[currentWord.id] = {
+      fx: fxCv.getContext("2d").getImageData(0, 0, COLOR_SIZE, COLOR_SIZE),
+      st: stCv.getContext("2d").getImageData(0, 0, COLOR_SIZE, COLOR_SIZE),
+    };
+  }
+
+  function loadColoringLayers(word) {
+    maskReady = false;
+    lineReady = false;
+    maskAlphaBuf = null;
+    lineAlphaBuf = null;
+    totalInteriorPx = 1;
+    const mctx = maskCanvas.getContext("2d", { willReadFrequently: true });
+    const lctx = lineBarrierCanvas.getContext("2d", { willReadFrequently: true });
+    mctx.clearRect(0, 0, COLOR_SIZE, COLOR_SIZE);
+    lctx.clearRect(0, 0, COLOR_SIZE, COLOR_SIZE);
+
+    if (!word || !word.lineart) return;
+    const reqWordId = word.id;
+
+    const finalizeInteriorCount = () => {
+      if (!currentWord || currentWord.id !== reqWordId) return;
+      if (!maskReady || !lineReady || !maskAlphaBuf || !lineAlphaBuf) return;
+      let cnt = 0;
+      for (let i = 0; i < COLOR_SIZE * COLOR_SIZE; i += 4) {
+        if (maskAlphaBuf[i] >= 128 && lineAlphaBuf[i] < 110) cnt++;
       }
-    });
-    maskReady = true;
+      totalInteriorPx = Math.max(100, cnt);
+      updateLineartProgress(false);
+    };
+
+    const maskImg = new Image();
+    maskImg.onload = () => {
+      if (!currentWord || currentWord.id !== reqWordId) return;
+      mctx.clearRect(0, 0, COLOR_SIZE, COLOR_SIZE);
+      mctx.drawImage(maskImg, 0, 0, COLOR_SIZE, COLOR_SIZE);
+      const md = mctx.getImageData(0, 0, COLOR_SIZE, COLOR_SIZE).data;
+      const buf = new Uint8Array(COLOR_SIZE * COLOR_SIZE);
+      for (let i = 0; i < COLOR_SIZE * COLOR_SIZE; i++) buf[i] = md[i * 4 + 3];
+      maskAlphaBuf = buf;
+      maskReady = true;
+      finalizeInteriorCount();
+    };
+    maskImg.src = word.mask;
+
+    const lineImg = new Image();
+    lineImg.onload = () => {
+      if (!currentWord || currentWord.id !== reqWordId) return;
+      lctx.clearRect(0, 0, COLOR_SIZE, COLOR_SIZE);
+      lctx.drawImage(lineImg, 0, 0, COLOR_SIZE, COLOR_SIZE);
+      const ld = lctx.getImageData(0, 0, COLOR_SIZE, COLOR_SIZE).data;
+      const buf = new Uint8Array(COLOR_SIZE * COLOR_SIZE);
+      for (let i = 0; i < COLOR_SIZE * COLOR_SIZE; i++) buf[i] = ld[i * 4 + 3];
+      lineAlphaBuf = buf;
+      lineReady = true;
+      finalizeInteriorCount();
+    };
+    lineImg.src = word.lineart;
   }
 
   function applyStayInLinesClip(ctx) {
     if (!maskReady) return;
     ctx.save();
     ctx.globalCompositeOperation = "destination-in";
-    ctx.drawImage(maskCanvas, 0, 0);
+    ctx.drawImage(maskCanvas, 0, 0, COLOR_SIZE, COLOR_SIZE);
     ctx.restore();
   }
 
   function clearColorFxCanvas() {
     const cv = document.getElementById("colorFxCanvas");
-    if (cv) cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
+    if (cv) cv.getContext("2d").clearRect(0, 0, COLOR_SIZE, COLOR_SIZE);
     const scv = document.getElementById("colorStickerCanvas");
-    if (scv) scv.getContext("2d").clearRect(0, 0, scv.width, scv.height);
-    lineartStrokeCount = 0;
+    if (scv) scv.getContext("2d").clearRect(0, 0, COLOR_SIZE, COLOR_SIZE);
+    undoStack = [];
+    if (currentWord) delete sessionArtCache[currentWord.id];
+  }
+
+  // True 1ms Iterative Scanline Flood-Fill inside closed coloring-book outlines!
+  function performFloodFill(ctx, startX, startY, hexColor) {
+    if (!maskReady || !lineReady || !maskAlphaBuf || !lineAlphaBuf) return false;
+    const W = COLOR_SIZE;
+    const H = COLOR_SIZE;
+    let sx = Math.max(0, Math.min(W - 1, Math.round(startX)));
+    let sy = Math.max(0, Math.min(H - 1, Math.round(startY)));
+
+    const INK_WALL = 96;
+    const isFillable = (idx) => maskAlphaBuf[idx] >= 128 && lineAlphaBuf[idx] < INK_WALL;
+
+    // Gentle 4px finger-touch tolerance if child tapped directly on a black outline!
+    if (!isFillable(sy * W + sx)) {
+      let found = false;
+      for (let r = 1; r <= 4 && !found; r++) {
+        for (let dy = -r; dy <= r && !found; dy++) {
+          for (let dx = -r; dx <= r && !found; dx++) {
+            const nx = sx + dx;
+            const ny = sy + dy;
+            if (nx >= 0 && nx < W && ny >= 0 && ny < H && isFillable(ny * W + nx)) {
+              sx = nx;
+              sy = ny;
+              found = true;
+            }
+          }
+        }
+      }
+      if (!found) return false;
+    }
+
+    pushColorUndoSnapshot();
+    const imgData = ctx.getImageData(0, 0, W, H);
+    const data = imgData.data;
+    const [nr, ng, nb] = hexToRgb(hexColor);
+
+    const visited = new Uint8Array(W * H);
+    const stack = new Int32Array(W * H);
+    let sp = 0;
+    const startIdx = sy * W + sx;
+    visited[startIdx] = 1;
+    stack[sp++] = startIdx;
+
+    while (sp > 0) {
+      const idx = stack[--sp];
+      const x = idx % W;
+      const y = (idx - x) / W;
+
+      // Scan left & right across this horizontal segment
+      let lx = x;
+      while (lx > 0) {
+        const ni = y * W + (lx - 1);
+        if (visited[ni] || !isFillable(ni)) break;
+        lx--;
+        visited[ni] = 1;
+      }
+      let rx = x;
+      while (rx + 1 < W) {
+        const ni = y * W + (rx + 1);
+        if (visited[ni] || !isFillable(ni)) break;
+        rx++;
+        visited[ni] = 1;
+      }
+
+      // Paint segment & queue spans above and below
+      let spanUp = false;
+      let spanDown = false;
+      for (let cx = lx; cx <= rx; cx++) {
+        const pi = y * W + cx;
+        const off = pi * 4;
+        data[off] = nr;
+        data[off + 1] = ng;
+        data[off + 2] = nb;
+        data[off + 3] = 255;
+
+        if (y > 0) {
+          const ui = (y - 1) * W + cx;
+          if (!visited[ui] && isFillable(ui)) {
+            if (!spanUp) {
+              visited[ui] = 1;
+              stack[sp++] = ui;
+              spanUp = true;
+            }
+          } else {
+            spanUp = false;
+          }
+        }
+        if (y + 1 < H) {
+          const di = (y + 1) * W + cx;
+          if (!visited[di] && isFillable(di)) {
+            if (!spanDown) {
+              visited[di] = 1;
+              stack[sp++] = di;
+              spanDown = true;
+            }
+          } else {
+            spanDown = false;
+          }
+        }
+      }
+    }
+
+    // 1px Anti-Alias Edge Tuck under the top lineart layer -> ZERO white halo seams!
+    for (let y = 1; y < H - 1; y++) {
+      const row = y * W;
+      for (let x = 1; x < W - 1; x++) {
+        const idx = row + x;
+        if (visited[idx]) continue;
+        if (maskAlphaBuf[idx] < 128) continue;
+        if (lineAlphaBuf[idx] >= INK_WALL && lineAlphaBuf[idx] < 245) {
+          if (visited[idx - 1] || visited[idx + 1] || visited[idx - W] || visited[idx + W]) {
+            const off = idx * 4;
+            data[off] = nr;
+            data[off + 1] = ng;
+            data[off + 2] = nb;
+            data[off + 3] = 255;
+          }
+        }
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    return true;
   }
 
   function renderStickerTray() {
@@ -1415,8 +1626,7 @@
     });
     const fxCv = document.getElementById("colorFxCanvas");
     const stCv = document.getElementById("colorStickerCanvas");
-    const isLineart = Boolean(currentWord && currentWord.kind === "lineart");
-    if (fxCv) fxCv.classList.toggle("drawing-active", tool === "brush" || tool === "glitter" || (tool === "fill" && isLineart));
+    if (fxCv) fxCv.classList.toggle("drawing-active", tool === "fill" || tool === "brush" || tool === "glitter");
     if (stCv) stCv.classList.toggle("drawing-active", tool === "sticker");
     const palSec = document.getElementById("colorPaletteSection");
     const stSec = document.getElementById("stickerTraySection");
@@ -1425,12 +1635,30 @@
     if (tool === "sticker") renderStickerTray();
   }
 
-  function markLineartWordCompleted() {
-    if (!currentWord || currentWord.kind !== "lineart") return;
-    const pct = Math.min(100, Math.round((lineartStrokeCount / 6) * 100));
-    document.getElementById("colorProgressFill").style.width = `${pct}%`;
-    document.getElementById("colorProgressText").textContent = `${pct}% 색칠했어요! (선 밖으로 안 나가요 ✨)`;
-    if (pct >= 100 && !state.completedWords.includes(currentWord.id)) {
+  function updateLineartProgress(allowCelebration = true) {
+    if (!currentWord) return;
+    const fxCv = document.getElementById("colorFxCanvas");
+    if (!fxCv || !maskReady || !lineReady || !maskAlphaBuf || !lineAlphaBuf) return;
+    const data = fxCv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, COLOR_SIZE, COLOR_SIZE).data;
+    let painted = 0;
+    for (let i = 0; i < COLOR_SIZE * COLOR_SIZE; i += 4) {
+      if (maskAlphaBuf[i] >= 128 && lineAlphaBuf[i] < 110 && data[i * 4 + 3] > 80) {
+        painted++;
+      }
+    }
+    const rawRatio = painted / Math.max(100, totalInteriorPx);
+    // Celebrate generously once ~60% of interior area is colored!
+    const pct = Math.min(100, Math.round((rawRatio / 0.6) * 100));
+    const fillEl = document.getElementById("colorProgressFill");
+    const txtEl = document.getElementById("colorProgressText");
+    if (fillEl) fillEl.style.width = `${pct}%`;
+    if (txtEl) {
+      txtEl.textContent = pct >= 100
+        ? `⭐ 100% 완성! 정말 멋지게 색칠했어요!`
+        : `${pct}% 색칠했어요! (선 밖으로 안 나가요 ✨)`;
+    }
+
+    if (allowCelebration && pct >= 100 && !state.completedWords.includes(currentWord.id)) {
       const prevTowers = getUnlockedTowers().length;
       state.completedWords.push(currentWord.id);
       saveState();
@@ -1444,7 +1672,7 @@
           openRewardModal({
             img: unlockedNew.img,
             title: `🎉 새 친구 합류: ${unlockedNew.nameKo}!`,
-            desc: `'${currentWord.ko}' 작품 완성!\n${unlockedNew.nameKo}(${unlockedNew.roleKo})가 이제 동화 마을과 디펜스를 함께해요!`,
+            desc: `'${currentWord.ko} (${currentWord.vi})' 작품 완성!\n${unlockedNew.nameKo}(${unlockedNew.roleKo})가 이제 동화 마을과 디펜스를 함께해요!`,
             buttons: [
               { label: `🛡️ ${unlockedNew.nameKo}랑 숫자 숲 가기!`, cls: "candy-btn candy-green", onClick: () => openDefenseMenu() },
               { label: "🎨 다른 그림 색칠하기", cls: "candy-btn candy-pink", onClick: () => openColorMenu() },
@@ -1452,9 +1680,21 @@
           });
         } else {
           setTimeout(() => speakPraise(false), 520);
-          showToast(`⭐ '${currentWord.ko}' 완성! 정말 멋져요!`);
+          const nextTower = DATA.towers.find((t) => state.completedWords.length < t.unlockAtColored);
+          const remainTxt = nextTower
+            ? `\n앞으로 ${nextTower.unlockAtColored - state.completedWords.length}개 더 색칠하면 '${nextTower.nameKo}'가 합류해요!`
+            : "\n꼬룡이 4형제가 모두 모였어요! 최고예요!";
+          openRewardModal({
+            img: currentWord.thumbImg || "./assets/ttungryong.png",
+            title: `${currentWord.emoji} ${currentWord.ko} · ${currentWord.vi} 완성!`,
+            desc: `정말 멋지게 색칠했어요!${remainTxt}`,
+            buttons: [
+              { label: "🎨 다른 그림 색칠하기", cls: "candy-btn candy-pink", onClick: () => openColorMenu() },
+              { label: "📸 이 그림 계속 꾸미기", cls: "back-btn", onClick: null },
+            ],
+          });
         }
-      }, 500);
+      }, 450);
     }
   }
 
@@ -1463,8 +1703,8 @@
     const stCv = document.getElementById("colorStickerCanvas");
     if (!cv || cv.dataset.wired) return;
     cv.dataset.wired = "1";
-    const ctx = cv.getContext("2d");
-    const sctx = stCv ? stCv.getContext("2d") : null;
+    const ctx = cv.getContext("2d", { willReadFrequently: true });
+    const sctx = stCv ? stCv.getContext("2d", { willReadFrequently: true }) : null;
 
     function getPt(el, ev) {
       const r = el.getBoundingClientRect();
@@ -1498,10 +1738,10 @@
     function paintAt(pt, prev) {
       if (colorTool === "brush") {
         ctx.strokeStyle = selectedColor.hex;
-        ctx.lineWidth = 28;
+        ctx.lineWidth = 24;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-        ctx.globalAlpha = 0.92;
+        ctx.globalAlpha = 0.94;
         ctx.beginPath();
         ctx.moveTo(prev ? prev.x : pt.x, prev ? prev.y : pt.y);
         ctx.lineTo(pt.x, pt.y);
@@ -1509,10 +1749,9 @@
         ctx.globalAlpha = 1.0;
         applyStayInLinesClip(ctx);
       } else if (colorTool === "glitter") {
-        // Rich Crayola/Bluey Shimmer Ribbon + Vivid Outlined 4-Point Magic Stars (high contrast on white & colored fills!)
         ctx.save();
         ctx.strokeStyle = selectedColor.hex;
-        ctx.lineWidth = 24;
+        ctx.lineWidth = 22;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         ctx.globalAlpha = 0.45;
@@ -1523,10 +1762,10 @@
         ctx.restore();
 
         const hues = [selectedColor.hex, "#FACC15", "#EC4899", "#38BDF8", "#A855F7", "#4ADE80", "#FFFFFF"];
-        for (let i = 0; i < 8; i++) {
-          const ox = pt.x + (Math.random() * 44 - 22);
-          const oy = pt.y + (Math.random() * 44 - 22);
-          const r = 3.5 + Math.random() * 5.5;
+        for (let i = 0; i < 7; i++) {
+          const ox = pt.x + (Math.random() * 40 - 20);
+          const oy = pt.y + (Math.random() * 40 - 20);
+          const r = 3.2 + Math.random() * 5.0;
           ctx.fillStyle = hues[Math.floor(Math.random() * hues.length)];
           ctx.beginPath();
           ctx.arc(ox, oy, r, 0, Math.PI * 2);
@@ -1535,12 +1774,11 @@
           ctx.lineWidth = 1;
           ctx.stroke();
         }
-        // Crisp 4-point magic stars on every tap/drag!
         drawFourPointStar(
           ctx,
-          pt.x + (Math.random() * 24 - 12),
-          pt.y + (Math.random() * 24 - 12),
-          10 + Math.random() * 7,
+          pt.x + (Math.random() * 22 - 11),
+          pt.y + (Math.random() * 22 - 11),
+          9.5 + Math.random() * 6.5,
           Math.random() < 0.5 ? "#FDE047" : "#FFFFFF"
         );
         applyStayInLinesClip(ctx);
@@ -1548,42 +1786,32 @@
     }
 
     // Prevent mobile Safari/Android page scrolling while painting!
-    cv.addEventListener("touchstart", (ev) => {
-      if (colorTool !== "fill" || (currentWord && currentWord.kind === "lineart")) ev.preventDefault();
-    }, { passive: false });
-    cv.addEventListener("touchmove", (ev) => {
-      if (isDrawingStroke) ev.preventDefault();
-    }, { passive: false });
+    cv.addEventListener("touchstart", (ev) => { ev.preventDefault(); }, { passive: false });
+    cv.addEventListener("touchmove", (ev) => { if (isDrawingStroke) ev.preventDefault(); }, { passive: false });
 
     cv.addEventListener("pointerdown", (ev) => {
       const pt = getPt(cv, ev);
-      // Soft magic paint splash fill inside Official Kkoryong lineart!
-      if (colorTool === "fill" && currentWord && currentWord.kind === "lineart") {
-        const grad = ctx.createRadialGradient(pt.x, pt.y, 12, pt.x, pt.y, 130);
-        grad.addColorStop(0, selectedColor.hex);
-        grad.addColorStop(1, selectedColor.hex);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 115, 0, Math.PI * 2);
-        ctx.fill();
-        applyStayInLinesClip(ctx);
-        lineartStrokeCount += 2;
-        playSfx("paint", 0.65, 0.96 + Math.random() * 0.12);
-        speakWord(currentWord.id);
-        markLineartWordCompleted();
+      if (colorTool === "fill") {
+        ev.preventDefault();
+        const filled = performFloodFill(ctx, pt.x, pt.y, selectedColor.hex);
+        if (filled) {
+          playSfx("paint", 0.68, 0.94 + Math.random() * 0.14);
+          if (currentWord) speakWord(currentWord.id);
+          saveSessionArtSnapshot();
+          updateLineartProgress(true);
+        } else {
+          playSfx("pop", 0.25, 0.78);
+        }
         return;
       }
       if (colorTool !== "brush" && colorTool !== "glitter") return;
       ev.preventDefault();
+      pushColorUndoSnapshot();
       isDrawingStroke = true;
       lastDrawPt = pt;
       try { cv.setPointerCapture(ev.pointerId); } catch {}
       paintAt(pt, null);
       playSfx(colorTool === "glitter" ? "sparkle" : "paint", 0.55, 1.0 + Math.random() * 0.14);
-      if (currentWord && currentWord.kind === "lineart") {
-        lineartStrokeCount += 1;
-        markLineartWordCompleted();
-      }
     });
 
     cv.addEventListener("pointermove", (ev) => {
@@ -1595,21 +1823,28 @@
     });
 
     const endDraw = () => {
+      if (!isDrawingStroke) return;
       isDrawingStroke = false;
       lastDrawPt = null;
+      saveSessionArtSnapshot();
+      updateLineartProgress(true);
     };
     cv.addEventListener("pointerup", endDraw);
     cv.addEventListener("pointercancel", endDraw);
 
     if (stCv && sctx) {
+      stCv.addEventListener("touchstart", (ev) => { if (colorTool === "sticker") ev.preventDefault(); }, { passive: false });
       stCv.addEventListener("pointerdown", (ev) => {
         if (colorTool !== "sticker") return;
+        ev.preventDefault();
+        pushColorUndoSnapshot();
         const pt = getPt(stCv, ev);
-        sctx.font = "56px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+        sctx.font = "54px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
         sctx.textAlign = "center";
         sctx.textBaseline = "middle";
         sctx.fillText(selectedSticker, pt.x, pt.y);
         playSfx("sparkle", 0.62, 1.08);
+        saveSessionArtSnapshot();
         if (currentWord) speakWord(currentWord.id);
       });
     }
@@ -1620,43 +1855,29 @@
     const fxCv = document.getElementById("colorFxCanvas");
     const stCv = document.getElementById("colorStickerCanvas");
     const out = document.createElement("canvas");
-    out.width = 500;
-    out.height = 480;
+    out.width = COLOR_SIZE;
+    out.height = COLOR_SIZE;
     const octx = out.getContext("2d");
-    octx.fillStyle = "#FFFCF5";
-    octx.fillRect(0, 0, 500, 480);
+    octx.fillStyle = "#FFFFFF";
+    octx.fillRect(0, 0, COLOR_SIZE, COLOR_SIZE);
+    if (fxCv) octx.drawImage(fxCv, 0, 0, COLOR_SIZE, COLOR_SIZE);
 
-    function finishExport() {
-      if (stCv) octx.drawImage(stCv, 0, 0, 500, 480);
+    const finishExport = () => {
+      if (stCv) octx.drawImage(stCv, 0, 0, COLOR_SIZE, COLOR_SIZE);
       const a = document.createElement("a");
       a.download = `kkoryong_${currentWord.id}.png`;
       a.href = out.toDataURL("image/png");
       a.click();
       playSfx("chime", 0.6);
       showToast(`📸 '${currentWord.ko}' 작품이 저장되었어요!`);
-    }
+    };
 
-    if (currentWord.kind === "lineart") {
-      if (fxCv) octx.drawImage(fxCv, 0, 0, 500, 480);
-      const lineImg = new Image();
-      lineImg.onload = () => {
-        octx.drawImage(lineImg, 0, 0, 500, 480);
-        finishExport();
-      };
-      lineImg.src = currentWord.lineart;
-      return;
-    }
-
-    const svgEl = document.querySelector("#svgStage svg");
-    if (!svgEl) return;
-    const xml = new XMLSerializer().serializeToString(svgEl);
-    const img = new Image();
-    img.onload = () => {
-      octx.drawImage(img, 0, 0, 500, 480);
-      if (fxCv) octx.drawImage(fxCv, 0, 0, 500, 480);
+    const lineImg = new Image();
+    lineImg.onload = () => {
+      octx.drawImage(lineImg, 0, 0, COLOR_SIZE, COLOR_SIZE);
       finishExport();
     };
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+    lineImg.src = currentWord.lineart;
   }
 
   function openColorStudio(word) {
@@ -1664,29 +1885,50 @@
     showView("viewColorPlay");
     document.getElementById("colorWordKo").textContent = `${word.emoji} ${word.ko}`;
     document.getElementById("colorWordVi").textContent = word.vi;
-    document.getElementById("btnToggleHint").textContent =
-      state.showNumberHints ? "🔢 숫자 힌트 ON" : "🔢 숫자 힌트 OFF";
 
-    clearColorFxCanvas();
+    const fxCv = document.getElementById("colorFxCanvas");
+    const stCv = document.getElementById("colorStickerCanvas");
+    if (fxCv) fxCv.getContext("2d").clearRect(0, 0, COLOR_SIZE, COLOR_SIZE);
+    if (stCv) stCv.getContext("2d").clearRect(0, 0, COLOR_SIZE, COLOR_SIZE);
+    undoStack = [];
+
+    // Restore in-session artwork if child painted this page already!
+    const cached = sessionArtCache[word.id];
+    if (cached && fxCv && stCv) {
+      fxCv.getContext("2d").putImageData(cached.fx, 0, 0);
+      stCv.getContext("2d").putImageData(cached.st, 0, 0);
+    }
+
     initColorFxDrawing();
-    buildStayInLinesMask(word);
+    loadColoringLayers(word);
+
+    const svgStage = document.getElementById("svgStage");
+    if (svgStage) {
+      svgStage.innerHTML = `<svg viewBox="0 0 512 512"><rect width="512" height="512" fill="#FFFFFF"/></svg>`;
+    }
 
     const lineTop = document.getElementById("colorLineartTop");
-    const svgStage = document.getElementById("svgStage");
-    if (word.kind === "lineart") {
-      svgStage.innerHTML = `<svg viewBox="0 0 500 480"><rect width="500" height="480" fill="#FFFCF5"/></svg>`;
-      if (lineTop) {
-        lineTop.src = word.lineart;
-        lineTop.style.display = "block";
-      }
-      document.getElementById("colorProgressFill").style.width = "0%";
-      document.getElementById("colorProgressText").textContent = "선 밖으로 안 나가는 마법 색칠! 자유롭게 칠해보세요 ✨";
-      setColorTool("brush");
-    } else {
-      if (lineTop) lineTop.style.display = "none";
-      setColorTool("fill");
-      renderColorSvg();
+    if (lineTop) {
+      lineTop.src = word.lineart;
+      lineTop.style.display = "block";
     }
+
+    // Show cute original colored reference peek card for the 4 Kkoryong Brothers!
+    const refBtn = document.getElementById("colorRefPeek");
+    const refImg = document.getElementById("colorRefPeekImg");
+    if (refBtn && refImg) {
+      refBtn.classList.remove("expanded");
+      if (word.refImg) {
+        refImg.src = word.refImg;
+        refBtn.style.display = "flex";
+      } else {
+        refBtn.style.display = "none";
+      }
+    }
+
+    document.getElementById("colorProgressFill").style.width = "0%";
+    document.getElementById("colorProgressText").textContent = "🪣 색깔을 골라 안쪽을 톡! 눌러 색칠해요 ✨";
+    setColorTool("fill");
     renderColorSwatches();
     speakWord(word.id);
   }
@@ -1707,109 +1949,6 @@
       };
       grid.appendChild(btn);
     });
-  }
-
-  function renderColorSvg() {
-    const stage = document.getElementById("svgStage");
-    const saved = (state.savedColors[currentWord.id] = state.savedColors[currentWord.id] || {});
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 500 480");
-
-    currentWord.zones.forEach((z) => {
-      const el = document.createElementNS(ns, z.tag);
-      el.setAttribute("class", "color-zone");
-      if (z.tag === "path") el.setAttribute("d", z.d);
-      if (z.tag === "circle") {
-        el.setAttribute("cx", z.cx);
-        el.setAttribute("cy", z.cy);
-        el.setAttribute("r", z.r);
-      }
-      if (z.tag === "ellipse") {
-        el.setAttribute("cx", z.cx);
-        el.setAttribute("cy", z.cy);
-        el.setAttribute("rx", z.rx);
-        el.setAttribute("ry", z.ry);
-      }
-      el.setAttribute("fill", saved[z.id] || "#FFFFFF");
-      el.onclick = () => onFillZone(z, el);
-      svg.appendChild(el);
-
-      if (state.showNumberHints && !saved[z.id]) {
-        const txt = document.createElementNS(ns, "text");
-        txt.setAttribute("x", z.cx);
-        txt.setAttribute("y", z.cy);
-        txt.setAttribute("class", "hint-num");
-        txt.textContent = String(z.hint);
-        svg.appendChild(txt);
-      }
-    });
-
-    stage.innerHTML = "";
-    stage.appendChild(svg);
-    updateColorProgress();
-  }
-
-  function updateColorProgress() {
-    const saved = state.savedColors[currentWord.id] || {};
-    const total = currentWord.zones.length;
-    const filled = currentWord.zones.filter((z) => Boolean(saved[z.id])).length;
-    const pct = Math.round((filled / total) * 100);
-    document.getElementById("colorProgressFill").style.width = `${pct}%`;
-    document.getElementById("colorProgressText").textContent = `${filled} / ${total} 칠했어요! (${pct}%)`;
-  }
-
-  function onFillZone(zone, svgEl) {
-    const saved = (state.savedColors[currentWord.id] = state.savedColors[currentWord.id] || {});
-    const wasAllDone = state.completedWords.includes(currentWord.id);
-    const prevTowers = getUnlockedTowers().length;
-
-    saved[zone.id] = selectedColor.hex;
-    saveState();
-    playSfx("paint", 0.68, 0.94 + Math.random() * 0.14);
-    speakWord(currentWord.id);
-    renderColorSvg();
-
-    const allFilled = currentWord.zones.every((z) => Boolean(saved[z.id]));
-    if (allFilled && !wasAllDone) {
-      state.completedWords.push(currentWord.id);
-      saveState();
-      refreshHUD();
-
-      const newTowers = getUnlockedTowers();
-      const unlockedNew = newTowers.length > prevTowers ? newTowers[newTowers.length - 1] : null;
-
-      setTimeout(() => {
-        playSfx("fanfare", 0.72);
-        if (unlockedNew) {
-          setTimeout(() => speakPraise(true), 520);
-          openRewardModal({
-            img: unlockedNew.img,
-            title: `🎉 새 친구 합류: ${unlockedNew.nameKo}!`,
-            desc: `'${currentWord.ko} (${currentWord.vi})' 색칠 완성!\n${unlockedNew.nameKo}(${unlockedNew.roleKo})가 이제 디펜스를 도와줘요!`,
-            buttons: [
-              { label: `🛡️ ${unlockedNew.nameKo}랑 디펜스 가기!`, cls: "candy-btn candy-green", onClick: () => openDefenseMenu() },
-              { label: "🎨 다른 그림 색칠하기", cls: "candy-btn candy-pink", onClick: () => openColorMenu() },
-            ],
-          });
-        } else {
-          speakPraise(false);
-          const nextTower = DATA.towers.find((t) => state.completedWords.length < t.unlockAtColored);
-          const remainTxt = nextTower
-            ? `\n앞으로 ${nextTower.unlockAtColored - state.completedWords.length}개 더 색칠하면 '${nextTower.nameKo}'가 합류해요!`
-            : "\n꼬룡이 4형제가 모두 모였어요! 최고예요!";
-          openRewardModal({
-            img: "./assets/ttungryong.png",
-            title: `${currentWord.emoji} ${currentWord.ko} · ${currentWord.vi} 완성!`,
-            desc: `정말 멋지게 칠했어요!${remainTxt}`,
-            buttons: [
-              { label: "🎨 다음 단어 색칠하기", cls: "candy-btn candy-pink", onClick: () => openColorMenu() },
-              { label: "🛡️ 숫자 디펜스로 물감 모으기", cls: "candy-btn candy-green", onClick: () => openDefenseMenu() },
-            ],
-          });
-        }
-      }, 650);
-    }
   }
 
   // ==================== COPPA-SAFE PARENT GATE ====================
@@ -5167,20 +5306,24 @@
     if (currentWord) speakWord(currentWord.id);
   };
 
-  document.getElementById("btnToggleHint").onclick = () => {
-    state.showNumberHints = !state.showNumberHints;
-    saveState();
-    document.getElementById("btnToggleHint").textContent =
-      state.showNumberHints ? "🔢 숫자 힌트 ON" : "🔢 숫자 힌트 OFF";
-    if (currentWord) renderColorSvg();
-  };
+  const btnUndoColor = document.getElementById("btnUndoColor");
+  if (btnUndoColor) btnUndoColor.onclick = undoColorStep;
+
+  const refPeekBtn = document.getElementById("colorRefPeek");
+  if (refPeekBtn) {
+    refPeekBtn.onclick = () => {
+      refPeekBtn.classList.toggle("expanded");
+      playSfx("pop", 0.45, 1.15);
+    };
+  }
 
   document.getElementById("btnResetColor").onclick = () => {
     if (!currentWord) return;
-    state.savedColors[currentWord.id] = {};
-    saveState();
     clearColorFxCanvas();
-    renderColorSvg();
+    const fillEl = document.getElementById("colorProgressFill");
+    const txtEl = document.getElementById("colorProgressText");
+    if (fillEl) fillEl.style.width = "0%";
+    if (txtEl) txtEl.textContent = "🪣 색깔을 골라 안쪽을 톡! 눌러 색칠해요 ✨";
     playSfx("pop", 0.4);
   };
 
