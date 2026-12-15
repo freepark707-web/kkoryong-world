@@ -236,6 +236,13 @@
     playVoiceSequence(seq);
   }
 
+  function speakColor(colorId) {
+    const seq = [];
+    if (state.langMode === "both" || state.langMode === "ko") seq.push(`./audio/color_${colorId}_ko.mp3`);
+    if (state.langMode === "both" || state.langMode === "vi") seq.push(`./audio/color_${colorId}_vi.mp3`);
+    playVoiceSequence(seq);
+  }
+
   function speakPraise(isUnlock = false) {
     const base = isUnlock ? "unlock" : "praise";
     const seq = [];
@@ -1795,8 +1802,7 @@
         ev.preventDefault();
         const filled = performFloodFill(ctx, pt.x, pt.y, selectedColor.hex);
         if (filled) {
-          playSfx("paint", 0.68, 0.94 + Math.random() * 0.14);
-          if (currentWord) speakWord(currentWord.id);
+          playSfx("paint", 0.66, 0.90 + Math.random() * 0.22);
           saveSessionArtSnapshot();
           updateLineartProgress(true);
         } else {
@@ -1843,9 +1849,8 @@
         sctx.textAlign = "center";
         sctx.textBaseline = "middle";
         sctx.fillText(selectedSticker, pt.x, pt.y);
-        playSfx("sparkle", 0.62, 1.08);
+        playSfx("sparkle", 0.62, 0.98 + Math.random() * 0.18);
         saveSessionArtSnapshot();
-        if (currentWord) speakWord(currentWord.id);
       });
     }
   }
@@ -1942,9 +1947,11 @@
       btn.style.background = c.hex;
       btn.innerHTML = `<span class="swatch-label">${c.ko}</span>`;
       btn.onclick = () => {
+        const changed = selectedColor.id !== c.id;
         selectedColor = c;
-        // Musical ascending xylophone pitch across the 12 crayon colors!
-        playSfx("pop", 0.55, 0.84 + cIdx * 0.045);
+        // Musical ascending xylophone pitch + bilingual color name ONLY when switching colors!
+        playSfx("pop", 0.52, 0.84 + cIdx * 0.045);
+        if (changed) speakColor(c.id);
         renderColorSwatches();
       };
       grid.appendChild(btn);
