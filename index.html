@@ -6,7 +6,7 @@
   <title>꼬룡이 월드 · Thế Giới Kkoryong</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#FF8C42" />
-  <link rel="stylesheet" href="./styles.css?v=12" />
+  <link rel="stylesheet" href="./styles.css?v=13" />
 </head>
 <body>
   <div class="app-shell">
@@ -31,8 +31,64 @@
       </div>
     </header>
 
-    <!-- VIEW 0 (DEFAULT LANDING!): TEENIEPING × PINKFONG MAGIC TOY PLAYGROUND (글자 최소 · 즉각 터치 반응!) -->
-    <main id="viewPlayground" class="view active">
+    <!-- VIEW -1 (DEFAULT LANDING!): 📺 KKORYONG TV (YOUTUBE 3D SHORTS THEATER -> 1-TAP PLAY BRIDGE!) -->
+    <main id="viewTv" class="view active">
+      <section class="tv-theater-card">
+        <div class="tv-top-nav">
+          <div class="tv-brand-pill">📺 꼬룡이 TV · 만화 보고 바로 놀아요!</div>
+          <div class="toy-nav-dock">
+            <button class="toy-nav-pill toy-nav-play" id="btnTvToPlay">💖 놀이터</button>
+            <button class="toy-nav-pill toy-nav-color" id="btnTvToColor">🎨 색칠</button>
+            <button class="toy-nav-pill toy-nav-world" id="btnTvToWorld">🗺️ 마을</button>
+            <button class="toy-nav-pill toy-nav-icon" id="btnTvParent" title="부모">🔒</button>
+          </div>
+        </div>
+
+        <div class="tv-main-stage">
+          <div class="tv-player-col">
+            <div class="tv-phone-bezel">
+              <iframe
+                id="tvYoutubeFrame"
+                src=""
+                title="꼬룡이 TV"
+                frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen
+                playsinline
+              ></iframe>
+            </div>
+            <div class="tv-video-controls">
+              <button class="back-btn" id="btnTvPrev" style="padding:8px 14px;font-size:14px;">⬅ 이전 만화</button>
+              <button class="back-btn" id="btnTvNext" style="padding:8px 14px;font-size:14px;">다음 만화 ➡</button>
+            </div>
+          </div>
+
+          <div class="tv-bridge-col">
+            <div class="tv-ep-badge" id="tvEpTag">🆕 NEW</div>
+            <h2 class="tv-ep-title" id="tvEpTitle">🍩 도넛 먹고 양치 안 한 뚱룡이!</h2>
+            <div class="tv-ep-vi" id="tvEpVi">Ttungryong ăn donut quên đánh răng!</div>
+
+            <div class="tv-invite-box">
+              <img class="tv-invite-char" id="tvInviteChar" src="./assets/ttungryong.png" alt="캐릭터" />
+              <div class="tv-invite-speech" id="tvInviteSpeech">
+                만화 재밌었지?!<br />이제 나랑 바로 놀아보자! 💖
+              </div>
+            </div>
+
+            <div class="tv-cta-stack">
+              <button class="candy-btn candy-pink tv-big-cta" id="btnTvCtaPrimary">🍩 뚱룡이 간식 먹방 놀기!</button>
+              <button class="candy-btn candy-blue tv-sub-cta" id="btnTvCtaSecondary">🎨 뚱룡이 색칠하기!</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tv-shelf-head">🎬 꼬룡이 3D 만화 골라보기 (누르면 바로 나와요!)</div>
+        <div class="tv-episode-grid" id="tvEpisodeGrid"></div>
+      </section>
+    </main>
+
+    <!-- VIEW 0: TEENIEPING × PINKFONG MAGIC TOY PLAYGROUND (글자 최소 · 즉각 터치 반응!) -->
+    <main id="viewPlayground" class="view">
       <section class="toy-playground-card">
         <div class="toy-top-bar">
           <div class="toy-char-dock" id="toyCharDock">
@@ -42,8 +98,9 @@
             <button class="toy-char-btn" data-toychar="naryong" title="나룡이"><img src="./assets/naryong.png" alt="나룡이" /></button>
           </div>
           <div class="toy-nav-dock">
-            <button class="toy-nav-pill toy-nav-color" id="btnToyToColor">🎨 색칠하기</button>
-            <button class="toy-nav-pill toy-nav-world" id="btnToyToWorld">🗺️ 동화 마을</button>
+            <button class="toy-nav-pill toy-nav-tv" id="btnToyToTv">📺 만화 TV</button>
+            <button class="toy-nav-pill toy-nav-color" id="btnToyToColor">🎨 색칠</button>
+            <button class="toy-nav-pill toy-nav-world" id="btnToyToWorld">🗺️ 마을</button>
             <button class="toy-nav-pill toy-nav-icon" id="btnToyBgm" title="음악">🎵</button>
             <button class="toy-nav-pill toy-nav-icon" id="btnToyParent" title="부모">🔒</button>
           </div>
@@ -72,6 +129,7 @@
         <div class="world-hint-bar">
           <div class="world-hint-text" id="worldHintText">🗺️ World 1 동화 마을 · 나무·구름·강·열기구를 만져보세요!</div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button class="sky-toggle-btn" id="btnOpenTvFromHome" style="background:linear-gradient(135deg,#FFE4E6,#FDE68A);border-color:#EF4444;color:#B91C1C;">📺 꼬룡이 TV</button>
             <button class="sky-toggle-btn" id="btnOpenPlayground" style="background:linear-gradient(135deg,#FCE7F3,#FDE68A);border-color:#EC4899;color:#9D174D;">💖 마법 놀이터</button>
             <button class="sky-toggle-btn" id="btnOpenWorldHub" style="background:linear-gradient(135deg,#FFEDD5,#FCE7F3);border-color:#F97316;color:#9A3412;">🎈 월드 이동 (World 1~4)</button>
             <button class="sky-toggle-btn" id="btnSkyToggle" title="낮·노을·밤 바꾸기">☀️ 낮 · Ngày</button>
@@ -545,7 +603,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data.js?v=12"></script>
-  <script src="./app.js?v=12"></script>
+  <script src="./data.js?v=13"></script>
+  <script src="./app.js?v=13"></script>
 </body>
 </html>

@@ -299,14 +299,20 @@
     stopRunnerLoop();
     stopSliceLoop();
     stopToyLoop();
+    if (id !== "viewTv") stopTvPlayback();
     document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
     const target = document.getElementById(id);
     if (target) target.classList.add("active");
-    document.body.classList.toggle("toy-landing", id === "viewPlayground");
-    switchBgm(id === "viewDefensePlay" || id === "viewBubblePlay" || id === "viewRunnerPlay" || id === "viewSlicePlay" ? "defense" : "village");
+    document.body.classList.toggle("toy-landing", id === "viewPlayground" || id === "viewTv");
+    if (id === "viewTv") {
+      try { if (bgmAudio) bgmAudio.pause(); } catch {}
+    } else {
+      switchBgm(id === "viewDefensePlay" || id === "viewBubblePlay" || id === "viewRunnerPlay" || id === "viewSlicePlay" ? "defense" : "village");
+    }
     refreshHUD();
     if (id === "viewHome") startWorldMapLoop();
     if (id === "viewPlayground") startToyLoop();
+    if (id === "viewTv") renderTvTheater();
   }
 
   function getTotalStickers() {
@@ -6310,6 +6316,8 @@
       };
     });
 
+    const bTv = document.getElementById("btnToyToTv");
+    if (bTv) bTv.onclick = () => { playSfx("pop", 0.55); showView("viewTv"); };
     const bCol = document.getElementById("btnToyToColor");
     if (bCol) bCol.onclick = () => { playSfx("pop", 0.55); openColorMenu(); };
     const bWld = document.getElementById("btnToyToWorld");
@@ -6329,9 +6337,179 @@
     if (bPar) bPar.onclick = openParentGate;
     const bOpenPlay = document.getElementById("btnOpenPlayground");
     if (bOpenPlay) bOpenPlay.onclick = () => { playSfx("sparkle", 0.6); showView("viewPlayground"); };
+    const bOpenTvHome = document.getElementById("btnOpenTvFromHome");
+    if (bOpenTvHome) bOpenTvHome.onclick = () => { playSfx("pop", 0.55); showView("viewTv"); };
   }
 
-  // Boot directly into the Teenieping x Pinkfong Magic Toy Playground (Zero Clutter, Instant Fun!)
+  // ==================== 📺 KKORYONG TV (YOUTUBE 3D SHORTS THEATER -> 1-TAP PLAY BRIDGE!) ====================
+  let currentTvIdx = 0;
+
+  function stopTvPlayback() {
+    const fr = document.getElementById("tvYoutubeFrame");
+    if (fr && fr.src && fr.src !== "about:blank") {
+      fr.src = "about:blank";
+    }
+  }
+
+  function launchToyDirect(charId, mode) {
+    toy.charId = charId || "gwiryeong";
+    document.querySelectorAll("[data-toychar]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-toychar") === toy.charId);
+    });
+    showView("viewPlayground");
+    setToyMode(mode || "magic");
+    if (mode === "magic") {
+      triggerToyTransformFx("만화에서 짠! 반짝반짝 변신해 볼까요?! 💖✨");
+    }
+  }
+
+  function runTvBridgeAction(cta) {
+    if (!cta) return;
+    playSfx("sparkle", 0.65, 1.1);
+    if (cta.action === "toy") {
+      launchToyDirect(cta.charId, cta.mode);
+    } else if (cta.action === "color") {
+      const w = (DATA.coloringWords || []).find((x) => x.id === cta.wordId) || DATA.coloringWords[0];
+      if (w) {
+        // Free instant play bridge from TV!
+        if (!state.unlockedWords.includes(w.id)) {
+          state.unlockedWords.push(w.id);
+          saveState();
+        }
+        openColorStudio(w);
+      } else {
+        openColorMenu();
+      }
+    } else if (cta.action === "runner") {
+      openRunnerGame();
+    } else if (cta.action === "slice") {
+      openSliceGame();
+    } else {
+      showView("viewPlayground");
+    }
+  }
+
+  function selectTvEpisode(idx, autoPlay = false) {
+    const eps = DATA.tvEpisodes || [];
+    if (!eps.length) return;
+    currentTvIdx = ((idx % eps.length) + eps.length) % eps.length;
+    const ep = eps[currentTvIdx];
+
+    const fr = document.getElementById("tvYoutubeFrame");
+    if (fr) {
+      const ap = autoPlay ? 1 : 0;
+      fr.src = `https://www.youtube.com/embed/${ep.ytId}?rel=0&modestbranding=1&playsinline=1&autoplay=${ap}`;
+    }
+    const tagEl = document.getElementById("tvEpTag");
+    if (tagEl) tagEl.textContent = ep.tag || "📺 꼬룡이 TV";
+    const titleEl = document.getElementById("tvEpTitle");
+    if (titleEl) titleEl.textContent = ep.titleKo;
+    const viEl = document.getElementById("tvEpVi");
+    if (viEl) viEl.textContent = ep.titleVi;
+    const charEl = document.getElementById("tvInviteChar");
+    if (charEl) charEl.src = ep.charImg || "./assets/kkoryong.png";
+    const spEl = document.getElementById("tvInviteSpeech");
+    if (spEl) spEl.innerHTML = `${ep.charName} 만화 재밌지?!<br />지금 바로 ${ep.charName}랑 놀아보자! 💖`;
+
+    const pBtn = document.getElementById("btnTvCtaPrimary");
+    if (pBtn && ep.ctaPrimary) {
+      pBtn.textContent = ep.ctaPrimary.label;
+      pBtn.onclick = () => runTvBridgeAction(ep.ctaPrimary);
+    }
+    const sBtn = document.getElementById("btnTvCtaSecondary");
+    if (sBtn && ep.ctaSecondary) {
+      sBtn.textContent = ep.ctaSecondary.label;
+      sBtn.onclick = () => runTvBridgeAction(ep.ctaSecondary);
+    }
+
+    renderTvEpisodeGrid();
+  }
+
+  function renderTvEpisodeGrid() {
+    const grid = document.getElementById("tvEpisodeGrid");
+    if (!grid) return;
+    const eps = DATA.tvEpisodes || [];
+    grid.innerHTML = "";
+    eps.forEach((ep, idx) => {
+      const card = document.createElement("button");
+      card.className = `tv-ep-card ${idx === currentTvIdx ? "active" : ""}`;
+      card.innerHTML = `
+        <div class="tv-ep-thumb-wrap">
+          <img src="https://i.ytimg.com/vi/${ep.ytId}/hqdefault.jpg" alt="${ep.titleKo}" loading="lazy" />
+          <img class="tv-ep-char-mini" src="${ep.charImg}" alt="" />
+          <span class="tv-ep-play-badge">${idx === currentTvIdx ? "▶ 재생 중" : "▶ 보기"}</span>
+        </div>
+        <div class="tv-ep-card-body">
+          <div class="tv-ep-card-title">${ep.titleKo}</div>
+          <div class="tv-ep-card-cta">👉 ${ep.ctaPrimary ? ep.ctaPrimary.label : "놀러 가기"}</div>
+        </div>
+      `;
+      card.onclick = () => {
+        playSfx("pop", 0.5, 1.08);
+        selectTvEpisode(idx, true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+      grid.appendChild(card);
+    });
+  }
+
+  function renderTvTheater() {
+    const fr = document.getElementById("tvYoutubeFrame");
+    if (!fr || !fr.src || fr.src === "about:blank" || !fr.src.includes("youtube.com/embed/")) {
+      selectTvEpisode(currentTvIdx, false);
+    } else {
+      renderTvEpisodeGrid();
+    }
+  }
+
+  function wireTvTheater() {
+    const bPlay = document.getElementById("btnTvToPlay");
+    if (bPlay) bPlay.onclick = () => { playSfx("sparkle", 0.55); showView("viewPlayground"); };
+    const bCol = document.getElementById("btnTvToColor");
+    if (bCol) bCol.onclick = () => { playSfx("pop", 0.55); openColorMenu(); };
+    const bWld = document.getElementById("btnTvToWorld");
+    if (bWld) bWld.onclick = () => { playSfx("pop", 0.55); showView("viewHome"); };
+    const bPar = document.getElementById("btnTvParent");
+    if (bPar) bPar.onclick = openParentGate;
+    const bPrev = document.getElementById("btnTvPrev");
+    if (bPrev) bPrev.onclick = () => { playSfx("pop", 0.5, 0.95); selectTvEpisode(currentTvIdx - 1, true); };
+    const bNext = document.getElementById("btnTvNext");
+    if (bNext) bNext.onclick = () => { playSfx("pop", 0.5, 1.1); selectTvEpisode(currentTvIdx + 1, true); };
+  }
+
+  function bootWithDeepLink() {
+    const params = new URLSearchParams(window.location.search);
+    const view = (params.get("view") || "").toLowerCase();
+    const epParam = params.get("ep");
+    const charParam = params.get("char");
+    const modeParam = params.get("mode");
+    const wordParam = params.get("word");
+
+    if (view === "play") {
+      launchToyDirect(charParam || "gwiryeong", modeParam || "magic");
+      return;
+    }
+    if (view === "color") {
+      if (wordParam) {
+        const w = (DATA.coloringWords || []).find((x) => x.id === wordParam);
+        if (w) { openColorStudio(w); return; }
+      }
+      openColorMenu();
+      return;
+    }
+    if (view === "world" || view === "home") {
+      showView("viewHome");
+      return;
+    }
+    if (epParam && DATA.tvEpisodes) {
+      const idx = DATA.tvEpisodes.findIndex((e) => e.ytId === epParam);
+      if (idx >= 0) currentTvIdx = idx;
+    }
+    // Default Landing: 📺 Kkoryong TV (Watch 3D YouTube Shorts -> 1-Tap Jump to Play!)
+    showView("viewTv");
+  }
+
   wireToyPlayground();
-  showView("viewPlayground");
+  wireTvTheater();
+  bootWithDeepLink();
 })();
