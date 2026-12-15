@@ -2123,3 +2123,44 @@ button {
   color: #9A3412;
   box-shadow: 0 8px 20px rgba(249, 115, 22, 0.22);
 }
+
+/* ==================== ACTION GAMES 1 & 2: NUMBER RUN + WORD SLICE ==================== */
+.action-arena-run {
+  background: linear-gradient(180deg, #DCFCE7 0%, #FEF9C3 100%);
+  border: 4px solid #4ADE80;
+  border-radius: 28px;
+  padding: 14px;
+}
+
+.action-arena-slice {
+  background: linear-gradient(180deg, #FFE4E6 0%, #FEF3C7 100%);
+  border: 4px solid #F472B6;
+  border-radius: 28px;
+  padding: 14px;
+}
+
+.action-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 22px;
+  border: 4px solid #FFFFFF;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+.runner-controls-bar {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+}
+
+.runner-jump-btn {
+  width: 100%;
+  max-width: 440px;
+  font-size: 21px;
+  padding: 15px 24px;
+}

@@ -6,7 +6,7 @@
   <title>꼬룡이 월드 · Thế Giới Kkoryong</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#FF8C42" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <div class="app-shell">
@@ -51,8 +51,10 @@
 
       <section class="squad-panel">
         <div class="section-head">
-          <h3 class="section-title">🦕 나의 꼬룡이 도감 & 돌보기 · Chăm Sóc & Bộ Sưu Tập</h3>
+          <h3 class="section-title">🦕 꼬룡이 도감 & 신나는 액션 놀이터 · Sân Chơi Hành Động</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="lang-btn" id="btnOpenRunner" style="background:linear-gradient(135deg,#DCFCE7,#FEF08A);border-color:#22C55E;color:#166534;">🏃‍♂️ 숫자 런! (점프)</button>
+            <button class="lang-btn" id="btnOpenSlice" style="background:linear-gradient(135deg,#FFE4E6,#FDE68A);border-color:#EC4899;color:#9D174D;">⚔️ 쓱쓱 베기! (액션)</button>
             <button class="lang-btn" id="btnOpenRoomDeco" style="background:#FEF3C7;border-color:#F59E0B;color:#92400E;">🛋️ 내 방 꾸미기</button>
             <button class="lang-btn" id="btnOpenPetRoom" style="background:#FCE7F3;border-color:#F472B6;color:#9D174D;">💖 꼬룡이 돌보기 & 알 부화</button>
           </div>
@@ -300,6 +302,47 @@
       </div>
     </section>
 
+    <!-- VIEW 14: ACTION GAME 1 — KKORYONG NUMBER RUN (쿠키런식 60fps 팔다리 점프·달리기 액션!) -->
+    <section id="viewRunnerPlay" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="home">⬅ 월드 지도 · Bản đồ</button>
+        <div style="font-size:19px;font-weight:900;">🏃‍♂️ 꼬룡이 숫자 런! · Chạy Nhảy Đếm Số (화면 터치 = 점프 / 2단 점프!)</div>
+      </div>
+      <div class="arena-wrap action-arena-run">
+        <div class="bubble-prompt-bar">
+          <div class="bubble-target-pill" style="cursor:default;background:linear-gradient(135deg,#FEF08A,#BBF7D0);border-color:#22C55E;">
+            <span>🎯</span>
+            <span id="runnerGoalLabel">다음 별 먹기: ⭐ 1 (Một)</span>
+          </div>
+          <div class="arena-status" id="runnerProgressInfo">⭐ 0 / 10</div>
+          <div class="arena-status" id="runnerPaintInfo" style="color:#BE185D;">🎨 +0</div>
+        </div>
+        <canvas id="runnerCanvas" width="960" height="450" class="action-canvas"></canvas>
+        <div class="runner-controls-bar">
+          <button class="candy-btn candy-green runner-jump-btn" id="btnRunnerJump">⬆️ 점프! / 2단 점프! (Nhảy! · Space)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 15: ACTION GAME 2 — FRUIT/DONUT WORD SLICE (후르츠 닌자식 60fps 스와이프 베기 액션!) -->
+    <section id="viewSlicePlay" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="home">⬅ 월드 지도 · Bản đồ</button>
+        <div style="font-size:19px;font-weight:900;">⚔️ 꼬룡이 쓱쓱 베기! · Chém Từ Vựng (손가락으로 쓱~ 그어 베어요!)</div>
+      </div>
+      <div class="arena-wrap action-arena-slice">
+        <div class="bubble-prompt-bar">
+          <button class="bubble-target-pill" id="btnReplaySliceTarget" title="목표 단어 다시 듣기">
+            <span>🔊</span>
+            <span id="sliceTargetLabel">도넛 · Bánh donut 만 쓱 베어요!</span>
+          </button>
+          <div class="arena-status" id="sliceScoreInfo">⚔️ 0 / 10</div>
+          <div class="arena-status" id="slicePaintInfo" style="color:#BE185D;">🎨 +0</div>
+        </div>
+        <canvas id="sliceCanvas" width="960" height="470" class="action-canvas"></canvas>
+      </div>
+    </section>
+
     <!-- VIEW 2: DEFENSE STAGE SELECT -->
     <section id="viewDefenseMenu" class="view">
       <div class="sub-header">
@@ -462,7 +505,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data.js?v=8"></script>
-  <script src="./app.js?v=8"></script>
+  <script src="./data.js?v=9"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>

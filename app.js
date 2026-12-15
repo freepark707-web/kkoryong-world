@@ -282,10 +282,12 @@
     stopDefenseLoop();
     stopWorldMapLoop();
     stopBubbleLoop();
+    stopRunnerLoop();
+    stopSliceLoop();
     document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
     const target = document.getElementById(id);
     if (target) target.classList.add("active");
-    switchBgm(id === "viewDefensePlay" || id === "viewBubblePlay" ? "defense" : "village");
+    switchBgm(id === "viewDefensePlay" || id === "viewBubblePlay" || id === "viewRunnerPlay" || id === "viewSlicePlay" ? "defense" : "village");
     refreshHUD();
     if (id === "viewHome") startWorldMapLoop();
   }
@@ -516,6 +518,9 @@
     ["cupcake", "./assets/monster_cupcake.png"],
     ["alien", "./assets/monster_alien.png"],
     ["boss", "./assets/monster_boss.png"],
+    ["k_run1", "./assets/kkoryong_run1.png"],
+    ["k_run2", "./assets/kkoryong_run2.png"],
+    ["k_jump", "./assets/kkoryong_jump.png"],
   ].forEach(([k, src]) => {
     const im = new Image();
     im.src = src;
@@ -1839,6 +1844,7 @@
     y: 340,
     tx: 260,
     ty: 340,
+    facing: 1,
     targetLoc: null,
     nearbyLoc: DATA.mapLocations[0],
     trail: [], // position history so unlocked buddies walk behind Kkoryong!
@@ -2257,6 +2263,7 @@
       const dist = Math.hypot(dx, dy);
       if (dist > 6) {
         const step = Math.min(dist, speed * dt);
+        if (Math.abs(dx) > 2) worldState.facing = dx >= 0 ? 1 : -1;
         worldState.x += (dx / dist) * step;
         worldState.y += (dy / dist) * step;
         moving = true;
@@ -2513,9 +2520,21 @@
         ctx.arc(pt.x, pt.y - sz * 0.14 - hop, sz * 0.56, 0, Math.PI * 2);
         ctx.fill();
       }
-      const im = towerImgs[tw.id];
-      if (im && im.complete) {
-        ctx.drawImage(im, pt.x - sz / 2, pt.y - sz * 0.62 - hop, sz, sz);
+      let im = towerImgs[tw.id];
+      let flipX = 1;
+      if (tw.id === "kkoryong" && moving) {
+        const runFrame = Math.floor(worldState.t * 7.5) % 2 === 0 ? spriteImgs.k_run1 : spriteImgs.k_run2;
+        if (runFrame && runFrame.complete && runFrame.naturalWidth > 0) {
+          im = runFrame;
+          flipX = worldState.facing || 1;
+        }
+      }
+      if (im && im.complete && im.naturalWidth > 0) {
+        ctx.save();
+        ctx.translate(pt.x, pt.y - sz * 0.12 - hop);
+        if (flipX < 0) ctx.scale(-1, 1);
+        ctx.drawImage(im, -sz / 2, -sz * 0.5, sz, sz);
+        ctx.restore();
       }
       if (evo.hasCrown) {
         ctx.font = `${idx === 0 ? 24 : 18}px 'Segoe UI Emoji', sans-serif`;
@@ -4223,6 +4242,787 @@
     }
   }
 
+
+  // ==================== ACTION GAME 1: KKORYONG NUMBER RUN (60fps Real Animated Limbs + Double Jump!) ====================
+  let runnerRaf = null;
+  let runGame = null;
+
+  function stopRunnerLoop() {
+    if (runnerRaf) cancelAnimationFrame(runnerRaf);
+    runnerRaf = null;
+  }
+
+  function buildRunnerSequence() {
+    const tier = state.ageTier || "age45";
+    if (tier === "age67") return [2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
+    if (tier === "age56") return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    return [1, 2, 3, 4, 5, 6, 7, 8];
+  }
+
+  function openRunnerGame() {
+    showView("viewRunnerPlay");
+    const seq = buildRunnerSequence();
+    const groundY = 362;
+    runGame = {
+      seq,
+      seqIdx: 0,
+      groundY,
+      py: groundY,
+      vy: 0,
+      jumpsUsed: 0,
+      spinAngle: 0,
+      squash: 0,
+      invuln: 0,
+      scrollX: 0,
+      speed: state.ageTier === "age67" ? 310 : state.ageTier === "age56" ? 275 : 245,
+      earnedPaint: 0,
+      combo: 0,
+      items: [],
+      obstacles: [],
+      particles: [],
+      floats: [],
+      spawnTimer: 0.7,
+      obsTimer: 2.3,
+      t: 0,
+      lastTs: performance.now(),
+      finished: false,
+    };
+    updateRunnerHud();
+    // Spawn the very first target star right away so the screen immediately pops with action!
+    spawnRunnerStar(true);
+    runnerRaf = requestAnimationFrame(runnerTick);
+  }
+
+  function updateRunnerHud() {
+    if (!runGame) return;
+    const nextNum = runGame.seq[Math.min(runGame.seqIdx, runGame.seq.length - 1)];
+    const viLbl = NUM_VI_LABELS[nextNum] || "";
+    document.getElementById("runnerGoalLabel").textContent =
+      `다음 별 먹기: ⭐ ${nextNum}${viLbl ? ` (${viLbl})` : ""}`;
+    document.getElementById("runnerProgressInfo").textContent = `⭐ ${runGame.seqIdx} / ${runGame.seq.length}`;
+    document.getElementById("runnerPaintInfo").textContent = `🎨 +${runGame.earnedPaint}`;
+  }
+
+  function triggerRunnerJump() {
+    if (!runGame || runGame.finished) return;
+    if (runGame.jumpsUsed < 2) {
+      const isDouble = runGame.jumpsUsed === 1;
+      runGame.vy = isDouble ? -590 : -645;
+      runGame.jumpsUsed += 1;
+      runGame.spinAngle = isDouble ? 0.01 : 0;
+      playSfx("boing", 0.62, isDouble ? 1.24 : 1.02);
+      for (let i = 0; i < (isDouble ? 10 : 6); i++) {
+        runGame.particles.push({
+          x: 165 + (Math.random() - 0.5) * 28,
+          y: runGame.py + 12,
+          vx: -70 - Math.random() * 80,
+          vy: (Math.random() - 0.5) * 90,
+          r: 5 + Math.random() * 5,
+          color: isDouble ? ["#FACC15", "#F472B6", "#38BDF8"][i % 3] : "#FFFFFF",
+          life: 0.75,
+        });
+      }
+    }
+  }
+
+  function spawnRunnerStar(isTarget = true) {
+    if (!runGame) return;
+    const targetNum = runGame.seq[Math.min(runGame.seqIdx, runGame.seq.length - 1)];
+    let val = targetNum;
+    if (!isTarget) {
+      val = Math.max(1, targetNum + (Math.random() < 0.5 ? 1 : -1) * (1 + Math.floor(Math.random() * 3)));
+      if (val === targetNum) val = targetNum + 2;
+    }
+    // Always place stars at comfortable 1-jump or 2-jump heights!
+    const heights = [275, 225, 175, 310];
+    const y = heights[Math.floor(Math.random() * heights.length)];
+    runGame.items.push({
+      x: 1010,
+      y,
+      val,
+      isTarget,
+      r: isTarget ? 34 : 26,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  function runnerTick(ts) {
+    if (!runGame) return;
+    const dt = Math.min(0.05, (ts - runGame.lastTs) / 1000);
+    runGame.lastTs = ts;
+    runGame.t += dt;
+    runGame.scrollX += runGame.speed * dt;
+
+    const canvas = document.getElementById("runnerCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+    const px = 168;
+
+    // 1. Player Jump & Gravity Physics
+    const wasAir = runGame.py < runGame.groundY - 1;
+    runGame.vy += 1680 * dt;
+    runGame.py += runGame.vy * dt;
+    if (runGame.py >= runGame.groundY) {
+      runGame.py = runGame.groundY;
+      runGame.vy = 0;
+      if (wasAir) {
+        runGame.squash = 1.0;
+        playSfx("step", 0.55, 0.92);
+      }
+      runGame.jumpsUsed = 0;
+      runGame.spinAngle = 0;
+    }
+    if (runGame.spinAngle > 0) {
+      runGame.spinAngle += dt * 11.5;
+      if (runGame.spinAngle >= Math.PI * 2) runGame.spinAngle = 0;
+    }
+    if (runGame.squash > 0) runGame.squash = Math.max(0, runGame.squash - dt * 5.0);
+    if (runGame.invuln > 0) runGame.invuln = Math.max(0, runGame.invuln - dt);
+
+    // Running dust puffs on ground
+    if (runGame.py >= runGame.groundY - 2 && Math.floor(runGame.t * 14) !== Math.floor((runGame.t - dt) * 14)) {
+      runGame.particles.push({
+        x: px - 24,
+        y: runGame.groundY + 12,
+        vx: -110 - Math.random() * 40,
+        vy: -20 - Math.random() * 35,
+        r: 6 + Math.random() * 5,
+        color: "rgba(255,255,255,0.78)",
+        life: 0.55,
+      });
+    }
+
+    // 2. Spawn Target Stars & Cute Jumpable Obstacles
+    runGame.spawnTimer -= dt;
+    if (runGame.spawnTimer <= 0) {
+      runGame.spawnTimer = 1.35;
+      const hasTarget = runGame.items.some((it) => it.isTarget && it.x > px);
+      spawnRunnerStar(!hasTarget || Math.random() < 0.72);
+    }
+    runGame.obsTimer -= dt;
+    if (runGame.obsTimer <= 0) {
+      runGame.obsTimer = 2.6 + Math.random() * 1.4;
+      runGame.obstacles.push({
+        x: 1020,
+        y: runGame.groundY - 6,
+        passed: false,
+        kind: Math.random() < 0.5 ? "slime" : "crab",
+      });
+    }
+
+    // 3. Draw Vibrant 3-Layer Parallax Storybook Scenery
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#38BDF8");
+    sky.addColorStop(0.58, "#BAE6FD");
+    sky.addColorStop(1, "#FEF9C3");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Sun
+    ctx.fillStyle = "#FDE047";
+    ctx.beginPath();
+    ctx.arc(845, 76, 42, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Far clouds (slow parallax)
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    for (let ci = 0; ci < 5; ci++) {
+      const cx = W - (((runGame.scrollX * 0.18 + ci * 240) % (W + 180)) - 60);
+      const cy = 62 + (ci % 3) * 32;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+      ctx.arc(cx + 26, cy - 6, 30, 0, Math.PI * 2);
+      ctx.arc(cx + 54, cy, 22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Mid rolling hills (medium parallax)
+    ctx.fillStyle = "#86EFAC";
+    for (let hi = 0; hi < 5; hi++) {
+      const hx = W - (((runGame.scrollX * 0.42 + hi * 280) % (W + 320)) - 120);
+      ctx.beginPath();
+      ctx.arc(hx, runGame.groundY + 35, 165, Math.PI, 0);
+      ctx.fill();
+    }
+
+    // Fast foreground flower meadow & sunlit path
+    ctx.fillStyle = "#4ADE80";
+    ctx.fillRect(0, runGame.groundY + 10, W, H - runGame.groundY);
+    ctx.fillStyle = "#FDE68A";
+    ctx.fillRect(0, runGame.groundY + 14, W, 38);
+    ctx.fillStyle = "#F59E0B";
+    for (let mi = 0; mi < 12; mi++) {
+      const mx = W - (((runGame.scrollX * 1.0 + mi * 95) % (W + 120)) - 40);
+      ctx.beginPath();
+      ctx.roundRect(mx, runGame.groundY + 29, 34, 8, 4);
+      ctx.fill();
+    }
+
+    // 4. Update & Draw Collectible Number Stars
+    for (let i = runGame.items.length - 1; i >= 0; i--) {
+      const it = runGame.items[i];
+      it.x -= runGame.speed * dt;
+      const iy = it.y + Math.sin(runGame.t * 5 + it.phase) * 7;
+
+      // Check collision with Kkoryong
+      if (Math.hypot(it.x - px, iy - (runGame.py - 36)) < it.r + 44) {
+        const curTarget = runGame.seq[Math.min(runGame.seqIdx, runGame.seq.length - 1)];
+        if (it.val === curTarget) {
+          runGame.items.splice(i, 1);
+          runGame.seqIdx += 1;
+          runGame.earnedPaint += 1;
+          state.paint += 1;
+          state.stats.numbersAnswered += 1;
+          saveState();
+          refreshHUD();
+          playSfx("coin", 0.68, 1.0 + runGame.seqIdx * 0.04);
+          playSfx("sparkle", 0.62);
+          speakNumber(curTarget);
+          for (let k = 0; k < 14; k++) {
+            const ang = (Math.PI * 2 * k) / 14;
+            runGame.particles.push({
+              x: it.x,
+              y: iy,
+              vx: Math.cos(ang) * 190,
+              vy: Math.sin(ang) * 190,
+              r: 6,
+              color: ["#FACC15", "#F472B6", "#38BDF8", "#4ADE80"][k % 4],
+              life: 0.8,
+            });
+          }
+          runGame.floats.push({ x: it.x, y: iy - 16, text: `⭐ ${curTarget}! 🎨+1`, life: 1.0 });
+          updateRunnerHud();
+
+          if (runGame.seqIdx >= runGame.seq.length) {
+            runGame.finished = true;
+            const bonus = 5 + (getAgeTierMeta().bonusPaint || 0);
+            state.paint += bonus;
+            saveState();
+            refreshHUD();
+            playSfx("fanfare", 0.78);
+            setTimeout(() => speakPraise(false), 480);
+            openRewardModal({
+              img: "./assets/kkoryong_jump.png",
+              title: "🏃‍♂️ 꼬룡이 숫자 런 완주!! 🎉",
+              desc: `팔다리 힘차게 달려 숫자 ${runGame.seq.length}개를 모두 모았어요!
+완주 보너스 마법 물감 🎨 +${bonus}개!`,
+              buttons: [
+                { label: "🏃‍♂️ 한 번 더 달리기!", cls: "candy-btn candy-green", onClick: () => openRunnerGame() },
+                { label: "⚔️ 쓱쓱 베기 놀러가기!", cls: "candy-btn candy-pink", onClick: () => openSliceGame() },
+                { label: "🗺️ 월드 지도로", cls: "back-btn", onClick: () => showView("viewHome") },
+              ],
+            });
+            return;
+          }
+          // Refresh any existing on-screen stars' isTarget flag
+          const nextT = runGame.seq[runGame.seqIdx];
+          runGame.items.forEach((o) => { o.isTarget = o.val === nextT; });
+          continue;
+        } else {
+          // Non-target star gently bounces off with soft pop (never harsh!)
+          runGame.items.splice(i, 1);
+          playSfx("pop", 0.35, 0.82);
+          runGame.floats.push({ x: it.x, y: iy - 10, text: `지금은 ⭐ ${curTarget}!`, life: 0.9 });
+          continue;
+        }
+      }
+
+      if (it.x < -60) {
+        runGame.items.splice(i, 1);
+        continue;
+      }
+
+      // Draw star badge
+      if (it.isTarget) {
+        ctx.fillStyle = `rgba(250, 204, 21, ${0.35 + 0.25 * Math.sin(runGame.t * 8)})`;
+        ctx.beginPath();
+        ctx.arc(it.x, iy, it.r + 14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = it.isTarget ? "#FACC15" : "#E2E8F0";
+      ctx.beginPath();
+      ctx.arc(it.x, iy, it.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = it.isTarget ? "#EA580C" : "#94A3B8";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.fillStyle = it.isTarget ? "#7C2D12" : "#475569";
+      ctx.font = `900 ${it.isTarget ? 28 : 22}px 'Nunito', sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(it.val), it.x, iy + 2);
+    }
+
+    // 5. Update & Draw Jumpable Obstacles (Custom Slime / Crab Sprites!)
+    for (let i = runGame.obstacles.length - 1; i >= 0; i--) {
+      const ob = runGame.obstacles[i];
+      ob.x -= runGame.speed * dt;
+      if (ob.x < -70) {
+        runGame.obstacles.splice(i, 1);
+        continue;
+      }
+      if (!ob.passed && ob.x < px - 45) {
+        ob.passed = true;
+        runGame.floats.push({ x: px, y: runGame.py - 90, text: "✨ 점프 굿!", life: 0.75 });
+      }
+      if (runGame.invuln <= 0 && Math.hypot(ob.x - px, ob.y - 24 - (runGame.py - 28)) < 50) {
+        // Kid-safe funny bounce! Never game-over!
+        runGame.invuln = 1.25;
+        runGame.vy = -420;
+        playSfx("boing", 0.55, 0.78);
+        runGame.floats.push({ x: px, y: runGame.py - 84, text: "아이쿠! 통통!", life: 0.9 });
+      }
+      const oImg = ob.kind === "crab" ? spriteImgs.crab : spriteImgs.slime;
+      const oBounce = Math.abs(Math.sin(runGame.t * 8 + i)) * 8;
+      if (oImg && oImg.complete && oImg.naturalWidth > 0) {
+        ctx.drawImage(oImg, ob.x - 36, ob.y - 54 - oBounce, 72, 72);
+      }
+    }
+
+    // 6. Draw REAL ANIMATED KKORYONG (run1 <-> run2 limbs + airborne jump pose + 2nd jump flip!)
+    const isAir = runGame.py < runGame.groundY - 4;
+    let kImg = isAir
+      ? spriteImgs.k_jump
+      : Math.floor(runGame.t * 9.5) % 2 === 0
+      ? spriteImgs.k_run1
+      : spriteImgs.k_run2;
+    if (!kImg || !kImg.complete || kImg.naturalWidth === 0) kImg = towerImgs.kkoryong;
+
+    // Ground shadow shrinks as Kkoryong jumps higher!
+    const heightRatio = Math.max(0.35, 1 - (runGame.groundY - runGame.py) / 260);
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    ctx.beginPath();
+    ctx.ellipse(px, runGame.groundY + 18, 36 * heightRatio, 10 * heightRatio, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(px, runGame.py - 36);
+    if (runGame.invuln > 0 && Math.floor(runGame.t * 16) % 2 === 0) ctx.globalAlpha = 0.55;
+    if (runGame.spinAngle > 0) ctx.rotate(runGame.spinAngle);
+    const sx = 1 + runGame.squash * 0.18;
+    const sy = 1 - runGame.squash * 0.16;
+    ctx.scale(sx, sy);
+    if (kImg && kImg.complete) {
+      ctx.drawImage(kImg, -54, -56, 108, 108);
+    }
+    ctx.restore();
+
+    // 7. Particles & Floating Text
+    for (let i = runGame.particles.length - 1; i >= 0; i--) {
+      const pt = runGame.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt * 1.4;
+      if (pt.life <= 0) { runGame.particles.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, pt.life);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    for (let i = runGame.floats.length - 1; i >= 0; i--) {
+      const fl = runGame.floats[i];
+      fl.y -= 52 * dt;
+      fl.life -= dt * 1.2;
+      if (fl.life <= 0) { runGame.floats.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, fl.life);
+      ctx.font = "900 24px 'Nunito', 'Malgun Gothic', sans-serif";
+      ctx.fillStyle = "#BE185D";
+      ctx.textAlign = "center";
+      ctx.fillText(fl.text, fl.x, fl.y);
+      ctx.globalAlpha = 1;
+    }
+
+    if (!runGame.finished) runnerRaf = requestAnimationFrame(runnerTick);
+  }
+
+  // ==================== ACTION GAME 2: FRUIT/DONUT WORD SLICE (60fps Fruit-Ninja Swipe Physics!) ====================
+  let sliceRaf = null;
+  let sliceGame = null;
+
+  function stopSliceLoop() {
+    if (sliceRaf) cancelAnimationFrame(sliceRaf);
+    sliceRaf = null;
+  }
+
+  function getSliceWordPool() {
+    const base = DATA.coloringWords.filter((w) => !["kkoryong", "ttungryong", "gwiryeong", "naryong"].includes(w.id));
+    return [...base, ...(DATA.oceanExtraWords || []), ...(DATA.bakeryExtraWords || [])];
+  }
+
+  function openSliceGame() {
+    showView("viewSlicePlay");
+    const pool = getSliceWordPool();
+    sliceGame = {
+      pool,
+      target: pool[Math.floor(Math.random() * pool.length)],
+      score: 0,
+      goal: 10,
+      earnedPaint: 0,
+      combo: 0,
+      fever: false,
+      slicing: false,
+      blade: [], // [{ x, y, life }]
+      fruits: [],
+      halves: [],
+      particles: [],
+      floats: [],
+      spawnTimer: 0.25,
+      shake: 0,
+      t: 0,
+      lastTs: performance.now(),
+      finished: false,
+    };
+    pickNewSliceTarget();
+    sliceRaf = requestAnimationFrame(sliceTick);
+  }
+
+  function pickNewSliceTarget() {
+    if (!sliceGame) return;
+    if (sliceGame.score >= 7 && !sliceGame.fever) {
+      sliceGame.fever = true;
+      playSfx("fanfare", 0.65);
+      document.getElementById("sliceTargetLabel").textContent = "🌈 피버 타임!! 뭐든지 쓱쓱 베어요!! (CHÉM TẤT CẢ!)";
+      return;
+    }
+    if (sliceGame.fever) return;
+    sliceGame.target = sliceGame.pool[Math.floor(Math.random() * sliceGame.pool.length)];
+    document.getElementById("sliceTargetLabel").textContent =
+      `${sliceGame.target.emoji} ${sliceGame.target.ko} · ${sliceGame.target.vi} 만 쓱 베어요!`;
+    speakWord(sliceGame.target.id);
+  }
+
+  function spawnSliceFruit(forceTarget = false) {
+    if (!sliceGame) return;
+    const isT = forceTarget || sliceGame.fever || Math.random() < 0.48;
+    const w = isT ? sliceGame.target : sliceGame.pool[Math.floor(Math.random() * sliceGame.pool.length)];
+    const startX = 160 + Math.random() * 640;
+    const vx = (480 - startX) * (0.35 + Math.random() * 0.45) + (Math.random() - 0.5) * 90;
+    const vy = -(610 + Math.random() * 145);
+    sliceGame.fruits.push({
+      word: w,
+      x: startX,
+      y: 500,
+      vx,
+      vy,
+      rot: 0,
+      vrot: (Math.random() - 0.5) * 3.2,
+      r: 44,
+      isTarget: sliceGame.fever || w.id === sliceGame.target.id,
+      sliced: false,
+    });
+  }
+
+  function sliceAtSegment(x1, y1, x2, y2) {
+    if (!sliceGame || sliceGame.finished) return;
+    for (let i = sliceGame.fruits.length - 1; i >= 0; i--) {
+      const f = sliceGame.fruits[i];
+      if (f.sliced) continue;
+      // Distance from point (f.x, f.y) to segment (x1,y1)-(x2,y2)
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((f.x - x1) * dx + (f.y - y1) * dy) / len2));
+      const cx = x1 + t * dx;
+      const cy = y1 + t * dy;
+      if (Math.hypot(f.x - cx, f.y - cy) <= f.r + 12) {
+        f.sliced = true;
+        const ok = sliceGame.fever || f.word.id === sliceGame.target.id;
+        if (ok) {
+          sliceGame.fruits.splice(i, 1);
+          sliceGame.score += 1;
+          sliceGame.earnedPaint += 1;
+          sliceGame.combo += 1;
+          sliceGame.shake = 0.7;
+          state.paint += 1;
+          saveState();
+          refreshHUD();
+          playSfx("hit", 0.6, 1.05 + Math.min(5, sliceGame.combo) * 0.06);
+          playSfx("sparkle", 0.55);
+          if (!sliceGame.fever) speakWord(f.word.id);
+
+          // Split into 2 tumbling halves!
+          sliceGame.halves.push(
+            { emoji: f.word.emoji, x: f.x - 14, y: f.y, vx: f.vx - 110, vy: f.vy - 40, rot: f.rot, vrot: -4.5, life: 1.0, side: -1 },
+            { emoji: f.word.emoji, x: f.x + 14, y: f.y, vx: f.vx + 110, vy: f.vy - 40, rot: f.rot, vrot: 4.5, life: 1.0, side: 1 }
+          );
+          for (let k = 0; k < 18; k++) {
+            const ang = (Math.PI * 2 * k) / 18;
+            const spd = 90 + Math.random() * 190;
+            sliceGame.particles.push({
+              x: f.x,
+              y: f.y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              r: 5 + Math.random() * 6,
+              color: ["#FF5C8D", "#FACC15", "#38BDF8", "#4ADE80", "#A855F7"][k % 5],
+              life: 0.9,
+            });
+          }
+          sliceGame.floats.push({
+            x: f.x,
+            y: f.y - 18,
+            text: sliceGame.combo >= 2 ? `⚔️ ${sliceGame.combo} COMBO! 🎨+1` : `⚔️ ${f.word.ko}! 🎨+1`,
+            life: 1.0,
+          });
+
+          document.getElementById("sliceScoreInfo").textContent = `⚔️ ${sliceGame.score} / ${sliceGame.goal}`;
+          document.getElementById("slicePaintInfo").textContent = `🎨 +${sliceGame.earnedPaint}`;
+
+          if (sliceGame.score >= sliceGame.goal) {
+            sliceGame.finished = true;
+            const bonus = 5 + (getAgeTierMeta().bonusPaint || 0);
+            state.paint += bonus;
+            saveState();
+            refreshHUD();
+            playSfx("fanfare", 0.78);
+            setTimeout(() => speakPraise(false), 480);
+            openRewardModal({
+              img: "./assets/ttungryong.png",
+              title: "⚔️ 쓱쓱 베기 마스터!! 🎉",
+              desc: `번개 같은 손놀림으로 단어 ${sliceGame.goal}개를 싹 베었어요!
+보너스 마법 물감 🎨 +${bonus}개!`,
+              buttons: [
+                { label: "⚔️ 한 판 더 베기!", cls: "candy-btn candy-pink", onClick: () => openSliceGame() },
+                { label: "🏃‍♂️ 숫자 런 달리기!", cls: "candy-btn candy-green", onClick: () => openRunnerGame() },
+                { label: "🗺️ 월드 지도로", cls: "back-btn", onClick: () => showView("viewHome") },
+              ],
+            });
+            return;
+          } else if (!sliceGame.fever) {
+            pickNewSliceTarget();
+          }
+        } else {
+          // Wrong word tapped: bounce playfully & speak its name so child learns!
+          sliceGame.combo = 0;
+          f.vy = -260;
+          f.sliced = false;
+          playSfx("pop", 0.4, 0.85);
+          speakWord(f.word.id);
+          sliceGame.floats.push({ x: f.x, y: f.y - 16, text: `${f.word.ko}! (${f.word.vi})`, life: 0.95 });
+        }
+      }
+    }
+  }
+
+  function sliceTick(ts) {
+    if (!sliceGame) return;
+    const dt = Math.min(0.05, (ts - sliceGame.lastTs) / 1000);
+    sliceGame.lastTs = ts;
+    sliceGame.t += dt;
+
+    const canvas = document.getElementById("sliceCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+
+    ctx.save();
+    if (sliceGame.shake > 0) {
+      sliceGame.shake = Math.max(0, sliceGame.shake - dt * 4);
+      ctx.translate((Math.random() - 0.5) * 10 * sliceGame.shake, (Math.random() - 0.5) * 8 * sliceGame.shake);
+    }
+
+    // Cozy Dojo / Bakery Stage Background
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, sliceGame.fever ? "#FEF08A" : "#FFF1F2");
+    bg.addColorStop(0.55, sliceGame.fever ? "#FBCFE8" : "#FFEDD5");
+    bg.addColorStop(1, "#FDE68A");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle wooden plank lines
+    ctx.strokeStyle = "rgba(180, 83, 9, 0.08)";
+    ctx.lineWidth = 3;
+    for (let y = 55; y < H; y += 64) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+
+    // Ttungryong cheering at bottom-left!
+    const tImg = towerImgs.ttungryong;
+    if (tImg && tImg.complete) {
+      const tb = Math.sin(sliceGame.t * 5) * 5;
+      ctx.drawImage(tImg, 18, H - 118 + tb, 104, 104);
+    }
+
+    // Spawn flying fruits/snacks
+    sliceGame.spawnTimer -= dt;
+    if (sliceGame.spawnTimer <= 0) {
+      sliceGame.spawnTimer = sliceGame.fever ? 0.34 : 0.92;
+      const hasTarget = sliceGame.fruits.some((f) => f.word.id === sliceGame.target.id);
+      spawnSliceFruit(!hasTarget);
+      if (sliceGame.fever) spawnSliceFruit(true);
+    }
+
+    // Update & Draw Flying Items
+    for (let i = sliceGame.fruits.length - 1; i >= 0; i--) {
+      const f = sliceGame.fruits[i];
+      f.vy += 680 * dt;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      f.rot += f.vrot * dt;
+      if (f.y > H + 90) {
+        sliceGame.fruits.splice(i, 1);
+        continue;
+      }
+
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.rot);
+      const isMatch = sliceGame.fever || f.word.id === sliceGame.target.id;
+      if (isMatch) {
+        ctx.fillStyle = "rgba(250, 204, 21, 0.34)";
+        ctx.beginPath();
+        ctx.arc(0, 0, f.r + 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.beginPath();
+      ctx.arc(0, 0, f.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = isMatch ? "#F59E0B" : "#F9A8D4";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.font = "54px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(f.word.emoji, 0, 3);
+      ctx.restore();
+    }
+
+    // Update & Draw Sliced Halves
+    for (let i = sliceGame.halves.length - 1; i >= 0; i--) {
+      const h = sliceGame.halves[i];
+      h.vy += 880 * dt;
+      h.x += h.vx * dt;
+      h.y += h.vy * dt;
+      h.rot += h.vrot * dt;
+      h.life -= dt * 1.4;
+      if (h.life <= 0) { sliceGame.halves.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, h.life);
+      ctx.translate(h.x, h.y);
+      ctx.rotate(h.rot);
+      ctx.beginPath();
+      if (h.side < 0) ctx.rect(-40, -40, 40, 80);
+      else ctx.rect(0, -40, 40, 80);
+      ctx.clip();
+      ctx.font = "54px 'Segoe UI Emoji', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(h.emoji, 0, 3);
+      ctx.restore();
+    }
+
+    // Particles & Floats
+    for (let i = sliceGame.particles.length - 1; i >= 0; i--) {
+      const pt = sliceGame.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vy += 320 * dt;
+      pt.life -= dt * 1.5;
+      if (pt.life <= 0) { sliceGame.particles.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, pt.life);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    for (let i = sliceGame.floats.length - 1; i >= 0; i--) {
+      const fl = sliceGame.floats[i];
+      fl.y -= 55 * dt;
+      fl.life -= dt * 1.25;
+      if (fl.life <= 0) { sliceGame.floats.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, fl.life);
+      ctx.font = "900 24px 'Nunito', 'Malgun Gothic', sans-serif";
+      ctx.fillStyle = "#BE185D";
+      ctx.textAlign = "center";
+      ctx.fillText(fl.text, fl.x, fl.y);
+      ctx.globalAlpha = 1;
+    }
+
+    // Luminous Rainbow Swipe Blade Trail!
+    for (let i = sliceGame.blade.length - 1; i >= 0; i--) {
+      sliceGame.blade[i].life -= dt * 4.5;
+      if (sliceGame.blade[i].life <= 0) sliceGame.blade.splice(i, 1);
+    }
+    if (sliceGame.blade.length >= 2) {
+      for (let i = 1; i < sliceGame.blade.length; i++) {
+        const p0 = sliceGame.blade[i - 1];
+        const p1 = sliceGame.blade[i];
+        ctx.strokeStyle = `hsla(${(i * 22 + sliceGame.t * 260) % 360}, 95%, 60%, ${p1.life})`;
+        ctx.lineWidth = Math.max(3, 16 * p1.life);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+    if (!sliceGame.finished) sliceRaf = requestAnimationFrame(sliceTick);
+  }
+
+  // Bind Runner & Slice Input (Touch + Mouse + Keyboard!)
+  const runnerCanvasEl = document.getElementById("runnerCanvas");
+  if (runnerCanvasEl) {
+    runnerCanvasEl.addEventListener("pointerdown", (e) => { e.preventDefault(); triggerRunnerJump(); });
+    runnerCanvasEl.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+  }
+  window.addEventListener("keydown", (e) => {
+    if ((e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") && document.getElementById("viewRunnerPlay").classList.contains("active")) {
+      e.preventDefault();
+      triggerRunnerJump();
+    }
+  });
+
+  const sliceCanvasEl = document.getElementById("sliceCanvas");
+  if (sliceCanvasEl) {
+    let lastSx = 0;
+    let lastSy = 0;
+    function toSliceCoords(e) {
+      const rect = sliceCanvasEl.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * sliceCanvasEl.width,
+        y: ((e.clientY - rect.top) / rect.height) * sliceCanvasEl.height,
+      };
+    }
+    sliceCanvasEl.addEventListener("pointerdown", (e) => {
+      if (!sliceGame) return;
+      e.preventDefault();
+      sliceGame.slicing = true;
+      const pt = toSliceCoords(e);
+      lastSx = pt.x;
+      lastSy = pt.y;
+      sliceGame.blade.push({ x: pt.x, y: pt.y, life: 1.0 });
+      sliceAtSegment(pt.x - 4, pt.y - 4, pt.x + 4, pt.y + 4);
+      try { sliceCanvasEl.setPointerCapture(e.pointerId); } catch {}
+    });
+    sliceCanvasEl.addEventListener("pointermove", (e) => {
+      if (!sliceGame || !sliceGame.slicing) return;
+      e.preventDefault();
+      const pt = toSliceCoords(e);
+      sliceGame.blade.push({ x: pt.x, y: pt.y, life: 1.0 });
+      if (sliceGame.blade.length > 22) sliceGame.blade.shift();
+      sliceAtSegment(lastSx, lastSy, pt.x, pt.y);
+      lastSx = pt.x;
+      lastSy = pt.y;
+    });
+    const endSlice = () => { if (sliceGame) sliceGame.slicing = false; };
+    sliceCanvasEl.addEventListener("pointerup", endSlice);
+    sliceCanvasEl.addEventListener("pointercancel", endSlice);
+    sliceCanvasEl.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+    sliceCanvasEl.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+  }
+
   // ==================== Wire Global Events ====================
   document.getElementById("btnGoHome").onclick = () => showView("viewHome");
   document.getElementById("btnEnterNearby").onclick = () => enterLocation(worldState.nearbyLoc);
@@ -4240,6 +5040,14 @@
       showToast("💡 꼬룡이 힌트 ON! 하나씩 천천히 세어봐요!");
     };
   }
+  const openRunnerBtn = document.getElementById("btnOpenRunner");
+  if (openRunnerBtn) openRunnerBtn.onclick = () => { playSfx("boing", 0.55); openRunnerGame(); };
+  const jumpBtn = document.getElementById("btnRunnerJump");
+  if (jumpBtn) jumpBtn.onclick = triggerRunnerJump;
+  const openSliceBtn = document.getElementById("btnOpenSlice");
+  if (openSliceBtn) openSliceBtn.onclick = () => { playSfx("sparkle", 0.55); openSliceGame(); };
+  const replaySliceBtn = document.getElementById("btnReplaySliceTarget");
+  if (replaySliceBtn) replaySliceBtn.onclick = () => { if (sliceGame && sliceGame.target && !sliceGame.fever) speakWord(sliceGame.target.id); };
   const openWorldHubBtn = document.getElementById("btnOpenWorldHub");
   if (openWorldHubBtn) openWorldHubBtn.onclick = () => { playSfx("chime", 0.55, 1.1); openWorldHub(); };
   const closeWorldHubBtn = document.getElementById("btnCloseWorldHub");
