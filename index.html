@@ -6,7 +6,7 @@
   <title>꼬룡이 월드 · Thế Giới Kkoryong</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#FF8C42" />
-  <link rel="stylesheet" href="./styles.css?v=10" />
+  <link rel="stylesheet" href="./styles.css?v=12" />
 </head>
 <body>
   <div class="app-shell">
@@ -31,12 +31,48 @@
       </div>
     </header>
 
+    <!-- VIEW 0 (DEFAULT LANDING!): TEENIEPING × PINKFONG MAGIC TOY PLAYGROUND (글자 최소 · 즉각 터치 반응!) -->
+    <main id="viewPlayground" class="view active">
+      <section class="toy-playground-card">
+        <div class="toy-top-bar">
+          <div class="toy-char-dock" id="toyCharDock">
+            <button class="toy-char-btn active" data-toychar="gwiryeong" title="귀룡이"><img src="./assets/gwiryeong.png" alt="귀룡이" /></button>
+            <button class="toy-char-btn" data-toychar="kkoryong" title="꼬룡이"><img src="./assets/kkoryong.png" alt="꼬룡이" /></button>
+            <button class="toy-char-btn" data-toychar="ttungryong" title="뚱룡이"><img src="./assets/ttungryong.png" alt="뚱룡이" /></button>
+            <button class="toy-char-btn" data-toychar="naryong" title="나룡이"><img src="./assets/naryong.png" alt="나룡이" /></button>
+          </div>
+          <div class="toy-nav-dock">
+            <button class="toy-nav-pill toy-nav-color" id="btnToyToColor">🎨 색칠하기</button>
+            <button class="toy-nav-pill toy-nav-world" id="btnToyToWorld">🗺️ 동화 마을</button>
+            <button class="toy-nav-pill toy-nav-icon" id="btnToyBgm" title="음악">🎵</button>
+            <button class="toy-nav-pill toy-nav-icon" id="btnToyParent" title="부모">🔒</button>
+          </div>
+        </div>
+
+        <div class="toy-stage-wrap">
+          <canvas id="toyStageCanvas" width="960" height="540"></canvas>
+          <div class="toy-speech-bubble" id="toySpeechBubble">안녕! 나를 톡톡 만져봐! 💖</div>
+        </div>
+
+        <div class="toy-mode-tabs" id="toyModeTabs">
+          <button class="toy-mode-btn active" data-toymode="magic"><span>💖</span><b>마법 변신</b></button>
+          <button class="toy-mode-btn" data-toymode="egg"><span>🥚</span><b>하트 알</b></button>
+          <button class="toy-mode-btn" data-toymode="snack"><span>🍰</span><b>간식 먹방</b></button>
+          <button class="toy-mode-btn" data-toymode="bubble"><span>🫧</span><b>비눗방울</b></button>
+          <button class="toy-mode-btn" data-toymode="dance"><span>🎵</span><b>댄스 파티</b></button>
+        </div>
+
+        <div class="toy-action-tray" id="toyActionTray"></div>
+      </section>
+    </main>
+
     <!-- VIEW 1: MULTI-WORLD OPEN-WORLD MAP (Sago Mini / Toca Boca Hub!) -->
-    <main id="viewHome" class="view active">
+    <main id="viewHome" class="view">
       <section class="world-card">
         <div class="world-hint-bar">
           <div class="world-hint-text" id="worldHintText">🗺️ World 1 동화 마을 · 나무·구름·강·열기구를 만져보세요!</div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button class="sky-toggle-btn" id="btnOpenPlayground" style="background:linear-gradient(135deg,#FCE7F3,#FDE68A);border-color:#EC4899;color:#9D174D;">💖 마법 놀이터</button>
             <button class="sky-toggle-btn" id="btnOpenWorldHub" style="background:linear-gradient(135deg,#FFEDD5,#FCE7F3);border-color:#F97316;color:#9A3412;">🎈 월드 이동 (World 1~4)</button>
             <button class="sky-toggle-btn" id="btnSkyToggle" title="낮·노을·밤 바꾸기">☀️ 낮 · Ngày</button>
             <div style="font-size:13px;font-weight:900;color:#92400E;" id="homeWorldProgress">🛡️ 0/20 · 🎨 0/18</div>
@@ -509,7 +545,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data.js?v=11"></script>
-  <script src="./app.js?v=11"></script>
+  <script src="./data.js?v=12"></script>
+  <script src="./app.js?v=12"></script>
 </body>
 </html>

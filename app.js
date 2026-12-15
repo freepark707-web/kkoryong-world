@@ -243,6 +243,13 @@
     playVoiceSequence(seq);
   }
 
+  function speakReact(reactId) {
+    const seq = [];
+    if (state.langMode === "both" || state.langMode === "ko") seq.push(`./audio/${reactId}_ko.mp3`);
+    if (state.langMode === "vi") seq.push(`./audio/${reactId}_vi.mp3`);
+    playVoiceSequence(seq);
+  }
+
   function speakPraise(isUnlock = false) {
     const base = isUnlock ? "unlock" : "praise";
     const seq = [];
@@ -291,12 +298,15 @@
     stopBubbleLoop();
     stopRunnerLoop();
     stopSliceLoop();
+    stopToyLoop();
     document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
     const target = document.getElementById(id);
     if (target) target.classList.add("active");
+    document.body.classList.toggle("toy-landing", id === "viewPlayground");
     switchBgm(id === "viewDefensePlay" || id === "viewBubblePlay" || id === "viewRunnerPlay" || id === "viewSlicePlay" ? "defense" : "village");
     refreshHUD();
     if (id === "viewHome") startWorldMapLoop();
+    if (id === "viewPlayground") startToyLoop();
   }
 
   function getTotalStickers() {
@@ -5405,8 +5415,923 @@
     showToast("초기화되었습니다!");
   };
 
-  // Boot into Fairytale Village Open-World Map + Duolingo Daily Streak Check!
-  refreshHUD();
-  startWorldMapLoop();
-  checkDailyStreakOnBoot();
+  // ==================== TEENIEPING x PINKFONG MAGIC TOY PLAYGROUND (DEFAULT LANDING!) ====================
+  const TOY_ACCESSORIES = [
+    { id: "tiara",  icon: "👑", label: "공주 왕관" },
+    { id: "wings",  icon: "🪽", label: "요정 날개" },
+    { id: "bow",    icon: "🎀", label: "핑크 리본" },
+    { id: "wand",   icon: "🪄", label: "하트 마법봉" },
+    { id: "shades", icon: "🕶️", label: "별 선글라스" },
+    { id: "aura",   icon: "🌈", label: "무지개 오라" },
+  ];
+
+  const TOY_SNACKS = [
+    { id: "donut",    icon: "🍩", label: "딸기 도넛",   react: "yummy" },
+    { id: "chili",    icon: "🌶️", label: "매운 고추🔥", react: "spicy" },
+    { id: "icecream", icon: "🍦", label: "아이스크림❄️", react: "cold"  },
+    { id: "cake",     icon: "🎂", label: "생일 케이크", react: "yummy" },
+    { id: "fart",     icon: "💨", label: "배 간지럼!",  react: "fart"  },
+  ];
+
+  const toyBgImg = new Image();
+  toyBgImg.src = "./assets/bg_magic_stage.jpg";
+  const toyEggImg = new Image();
+  toyEggImg.src = "./assets/sprite_heart_egg.png";
+
+  const toyCharImgs = {};
+  ["gwiryeong", "kkoryong", "ttungryong", "naryong"].forEach((cid) => {
+    const im = new Image();
+    im.src = `./assets/${cid}.png`;
+    toyCharImgs[cid] = im;
+  });
+  const toyKkRun1 = new Image(); toyKkRun1.src = "./assets/kkoryong_run1.png";
+  const toyKkRun2 = new Image(); toyKkRun2.src = "./assets/kkoryong_run2.png";
+  const toyKkJump = new Image(); toyKkJump.src = "./assets/kkoryong_jump.png";
+
+  let toyRaf = null;
+  let toyLastTs = 0;
+  const toy = {
+    charId: "gwiryeong",
+    mode: "magic", // magic | egg | snack | bubble | dance
+    equipped: new Set(["tiara", "wings"]),
+    t: 0,
+    reactType: null, // giggle | yummy | spicy | cold | fart | transform
+    reactTimer: 0,
+    flashAlpha: 0,
+    ringRadius: 0,
+    ringAlpha: 0,
+    bellyTaps: 0,
+    eggActive: false,
+    eggTaps: 0,
+    eggWobble: 0,
+    eggOpenFx: 0,
+    danceOn: false,
+    popNoteIdx: 0,
+    particles: [],
+    bubbles: [],
+    floats: [],
+    flyingFood: null,
+  };
+
+  function setToySpeech(text) {
+    const el = document.getElementById("toySpeechBubble");
+    if (el) el.textContent = text;
+  }
+
+  function spawnToyParticles(x, y, kind = "heart", count = 18) {
+    const cols = ["#FF4D94", "#FACC15", "#38BDF8", "#A855F7", "#4ADE80", "#FB7185", "#FFFFFF"];
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 80 + Math.random() * 260;
+      toy.particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - (kind === "fire" ? 40 : 110),
+        size: 10 + Math.random() * 14,
+        color: kind === "fire"
+          ? ["#EF4444", "#F97316", "#FACC15", "#FEF08A"][Math.floor(Math.random() * 4)]
+          : kind === "ice"
+          ? ["#38BDF8", "#BAE6FD", "#E0F2FE", "#FFFFFF"][Math.floor(Math.random() * 4)]
+          : kind === "fart"
+          ? ["#4ADE80", "#FACC15", "#F472B6", "#C084FC"][Math.floor(Math.random() * 4)]
+          : cols[Math.floor(Math.random() * cols.length)],
+        kind,
+        life: 0.75 + Math.random() * 0.65,
+        maxLife: 1.4,
+        rot: Math.random() * Math.PI * 2,
+      });
+    }
+  }
+
+  function spawnToyBubbles(count = 14) {
+    const W = 960;
+    const H = 540;
+    for (let i = 0; i < count; i++) {
+      toy.bubbles.push({
+        x: 70 + Math.random() * (W - 140),
+        y: H + 20 + Math.random() * 140,
+        r: 28 + Math.random() * 24,
+        vy: -(48 + Math.random() * 54),
+        wobblePhase: Math.random() * Math.PI * 2,
+        hue: Math.floor(Math.random() * 360),
+      });
+    }
+  }
+
+  function triggerToyTransformFx(msg = "짜잔! 반짝반짝 마법 변신! 💖✨") {
+    toy.reactType = "transform";
+    toy.reactTimer = 1.65;
+    toy.flashAlpha = 0.85;
+    toy.ringRadius = 30;
+    toy.ringAlpha = 1.0;
+    spawnToyParticles(480, 320, "heart", 38);
+    spawnToyParticles(480, 320, "star", 26);
+    playSfx("fanfare", 0.62, 1.08);
+    playSfx("sparkle", 0.72, 1.15);
+    speakReact("react_transform");
+    setToySpeech(msg);
+  }
+
+  function triggerToySnack(snack) {
+    ensureBgmPlaying();
+    toy.eggActive = false;
+    toy.flyingFood = { icon: snack.icon, x: 480, y: 500, tx: 480, ty: 310, p: 0 };
+    if (snack.react === "spicy") {
+      toy.reactType = "spicy";
+      toy.reactTimer = 2.6;
+      playSfx("hit", 0.65, 1.15);
+      speakReact("react_spicy");
+      setToySpeech("악!! 매워 매워! 입에서 불 나와요!! 🔥🌶️");
+      toy.floats.push({ x: 480, y: 200, text: "🔥🔥 매워!! 🔥🔥", life: 1.5 });
+    } else if (snack.react === "cold") {
+      toy.reactType = "cold";
+      toy.reactTimer = 2.6;
+      playSfx("chime", 0.65, 1.25);
+      spawnToyParticles(480, 290, "ice", 34);
+      speakReact("react_cold");
+      setToySpeech("으으으~ 너무 차가워요! 부르르! ❄️🍦");
+      toy.floats.push({ x: 480, y: 200, text: "❄️ 덜덜 추워!! ❄️", life: 1.5 });
+    } else if (snack.react === "fart") {
+      toy.reactType = "fart";
+      toy.reactTimer = 2.2;
+      playSfx("boing", 0.75, 0.72);
+      spawnToyParticles(540, 385, "fart", 28);
+      speakReact("react_fart");
+      setToySpeech("어머! 방귀 뽕~! 부끄러워요! 💨🙈");
+      toy.floats.push({ x: 560, y: 310, text: "💨 뽕~!! 🌈", life: 1.4 });
+    } else {
+      toy.reactType = "yummy";
+      toy.reactTimer = 2.2;
+      playSfx("crunch", 0.72, 1.05);
+      setTimeout(() => playSfx("sparkle", 0.65, 1.12), 180);
+      spawnToyParticles(480, 300, "heart", 30);
+      speakReact("react_yummy");
+      setToySpeech("냠냠! 우와 진짜 맛있어요! 하트 뿅뿅! 😍🍰");
+      toy.floats.push({ x: 480, y: 200, text: "😍 맛있어! 💖", life: 1.4 });
+    }
+  }
+
+  function spawnSurpriseHeartEgg() {
+    ensureBgmPlaying();
+    toy.eggActive = true;
+    toy.eggTaps = 0;
+    toy.eggWobble = 0.8;
+    toy.eggOpenFx = 0;
+    playSfx("sparkle", 0.68, 1.1);
+    setToySpeech("반짝이는 하트 알을 3번 톡! 톡! 톡! 두드려 봐요! 🥚💖");
+  }
+
+  function tapSurpriseHeartEgg() {
+    if (!toy.eggActive) return;
+    toy.eggTaps += 1;
+    toy.eggWobble = 1.0;
+    if (toy.eggTaps < 3) {
+      playSfx("pop", 0.72, 0.95 + toy.eggTaps * 0.16);
+      playSfx("chime", 0.55, 1.0 + toy.eggTaps * 0.14);
+      spawnToyParticles(480, 320, "star", 16);
+      setToySpeech(toy.eggTaps === 1 ? "금이 갔어요! 두 번 더 톡! ✨" : "우와 빛이 나와요! 마지막 한 번 톡!! 💥");
+    } else {
+      toy.eggActive = false;
+      toy.eggOpenFx = 1.0;
+      toy.flashAlpha = 0.92;
+      toy.ringRadius = 35;
+      toy.ringAlpha = 1.0;
+      spawnToyParticles(480, 320, "heart", 46);
+      spawnToyParticles(480, 320, "star", 40);
+      playSfx("fanfare", 0.76, 1.06);
+      speakReact("react_egg");
+
+      // Pick a surprise accessory (prefer one not yet equipped!)
+      const unequipped = TOY_ACCESSORIES.filter((a) => !toy.equipped.has(a.id));
+      const pool = unequipped.length ? unequipped : TOY_ACCESSORIES;
+      const prize = pool[Math.floor(Math.random() * pool.length)];
+      toy.equipped.add(prize.id);
+      state.paint += 2;
+      saveState();
+      refreshHUD();
+      toy.reactType = "transform";
+      toy.reactTimer = 2.0;
+      toy.floats.push({ x: 480, y: 190, text: `🎉 ${prize.icon} ${prize.label} + 🎨2!`, life: 1.9 });
+      setToySpeech(`우와!! ${prize.icon} ${prize.label} 선물 당첨!! 바로 장착했어요! 💖`);
+      renderToyActionTray();
+    }
+  }
+
+  function setToyMode(mode) {
+    toy.mode = mode;
+    document.querySelectorAll("[data-toymode]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-toymode") === mode);
+    });
+    if (mode === "egg") {
+      spawnSurpriseHeartEgg();
+    } else {
+      toy.eggActive = false;
+    }
+    if (mode === "bubble") {
+      spawnToyBubbles(16);
+      playSfx("bubble", 0.65, 1.08);
+      setToySpeech("둥실둥실 무지개 비눗방울을 톡톡 터트려요! 🫧✨");
+    }
+    if (mode === "dance") {
+      toy.danceOn = true;
+      ensureBgmPlaying();
+      switchBgm("defense");
+      playSfx("fanfare", 0.55, 1.12);
+      speakReact("react_dance");
+      setToySpeech("신나는 댄스 파티! 화면 아무 데나 눌러 폭죽을 쏴요! 🎵🎉");
+    } else {
+      toy.danceOn = false;
+      switchBgm("village");
+    }
+    if (mode === "magic") {
+      setToySpeech("왕관·요정날개·마법봉으로 반짝반짝 변신해요! 💖👑");
+    }
+    if (mode === "snack") {
+      setToySpeech("맛있는 간식을 눌러 먹여주세요! 고추는 매워요! 🍰🌶️");
+    }
+    renderToyActionTray();
+  }
+
+  function renderToyActionTray() {
+    const tray = document.getElementById("toyActionTray");
+    if (!tray) return;
+    tray.innerHTML = "";
+    if (toy.mode === "magic") {
+      TOY_ACCESSORIES.forEach((acc) => {
+        const b = document.createElement("button");
+        b.className = `toy-item-btn ${toy.equipped.has(acc.id) ? "equipped" : ""}`;
+        b.innerHTML = `<span class="ti-ico">${acc.icon}</span><span>${acc.label}</span>`;
+        b.onclick = () => {
+          ensureBgmPlaying();
+          if (toy.equipped.has(acc.id)) {
+            toy.equipped.delete(acc.id);
+            playSfx("pop", 0.52, 0.9);
+          } else {
+            toy.equipped.add(acc.id);
+            triggerToyTransformFx(`짜잔! ${acc.icon} ${acc.label} 반짝 변신! ✨`);
+          }
+          renderToyActionTray();
+        };
+        tray.appendChild(b);
+      });
+      const fullBtn = document.createElement("button");
+      fullBtn.className = "candy-btn candy-pink";
+      fullBtn.style.cssText = "padding:10px 18px;font-size:15px;";
+      fullBtn.textContent = "✨ 풀 마법 변신!";
+      fullBtn.onclick = () => {
+        ensureBgmPlaying();
+        TOY_ACCESSORIES.forEach((a) => toy.equipped.add(a.id));
+        triggerToyTransformFx("하츄핑처럼 풀 마법 변신 완료!! 💖👑🪽");
+        renderToyActionTray();
+      };
+      tray.appendChild(fullBtn);
+    } else if (toy.mode === "egg") {
+      const b = document.createElement("button");
+      b.className = "candy-btn candy-pink";
+      b.style.cssText = "padding:12px 26px;font-size:18px;";
+      b.textContent = toy.eggActive ? "👆 하트 알 톡! 두드리기!" : "🥚 새 서프라이즈 하트 알 뽑기!";
+      b.onclick = () => {
+        if (toy.eggActive) tapSurpriseHeartEgg();
+        else spawnSurpriseHeartEgg();
+        renderToyActionTray();
+      };
+      tray.appendChild(b);
+    } else if (toy.mode === "snack") {
+      TOY_SNACKS.forEach((sn) => {
+        const b = document.createElement("button");
+        b.className = "toy-item-btn";
+        b.innerHTML = `<span class="ti-ico">${sn.icon}</span><span>${sn.label}</span>`;
+        b.onclick = () => triggerToySnack(sn);
+        tray.appendChild(b);
+      });
+    } else if (toy.mode === "bubble") {
+      const b1 = document.createElement("button");
+      b1.className = "candy-btn candy-blue";
+      b1.style.cssText = "padding:12px 24px;font-size:17px;";
+      b1.textContent = "🫧 비눗방울 20개 더 불기!";
+      b1.onclick = () => {
+        spawnToyBubbles(20);
+        playSfx("bubble", 0.68, 1.12);
+      };
+      tray.appendChild(b1);
+    } else if (toy.mode === "dance") {
+      const b1 = document.createElement("button");
+      b1.className = "candy-btn candy-pink";
+      b1.style.cssText = "padding:12px 24px;font-size:17px;";
+      b1.textContent = "🎆 무지개 폭죽 팡팡!";
+      b1.onclick = () => {
+        spawnToyParticles(240 + Math.random() * 480, 120 + Math.random() * 180, "heart", 32);
+        spawnToyParticles(240 + Math.random() * 480, 120 + Math.random() * 180, "star", 28);
+        playSfx("sparkle", 0.7, 1.05 + Math.random() * 0.2);
+      };
+      tray.appendChild(b1);
+    }
+  }
+
+  function drawHeartShape(ctx, x, y, size) {
+    ctx.beginPath();
+    const s = size * 0.5;
+    ctx.moveTo(x, y + s * 0.35);
+    ctx.bezierCurveTo(x, y - s * 0.45, x - s, y - s * 0.45, x - s, y + s * 0.15);
+    ctx.bezierCurveTo(x - s, y + s * 0.72, x, y + s * 1.05, x, y + s * 1.25);
+    ctx.bezierCurveTo(x, y + s * 1.05, x + s, y + s * 0.72, x + s, y + s * 0.15);
+    ctx.bezierCurveTo(x + s, y - s * 0.45, x, y - s * 0.45, x, y + s * 0.35);
+    ctx.closePath();
+  }
+
+  function drawStarShape(ctx, x, y, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 === 0 ? r : r * 0.45;
+      const a = (Math.PI * i) / 5 - Math.PI / 2;
+      const px = x + Math.cos(a) * rad;
+      const py = y + Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  function drawToyAccessoriesBack(ctx, cx, cy, t) {
+    if (toy.equipped.has("aura")) {
+      ctx.save();
+      ctx.translate(cx, cy + 12);
+      ctx.rotate(t * 0.8);
+      const grad = ctx.createRadialGradient(0, 0, 50, 0, 0, 185);
+      grad.addColorStop(0, "rgba(255, 235, 130, 0.48)");
+      grad.addColorStop(0.55, "rgba(244, 114, 182, 0.32)");
+      grad.addColorStop(1, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 185, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(253, 224, 71, 0.85)";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([14, 12]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 152, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI * 2 * i) / 6;
+        ctx.fillStyle = i % 2 === 0 ? "#FF4D94" : "#FDE047";
+        drawHeartShape(ctx, Math.cos(a) * 152, Math.sin(a) * 152 - 5, 18);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (toy.equipped.has("wings")) {
+      const flap = Math.sin(t * (toy.danceOn ? 14 : 6.5)) * 0.24;
+      [-1, 1].forEach((dir) => {
+        ctx.save();
+        ctx.translate(cx + dir * 48, cy + 8);
+        ctx.scale(dir, 1);
+        ctx.rotate(-0.18 + flap);
+        const wg = ctx.createLinearGradient(0, -60, 120, 60);
+        wg.addColorStop(0, "rgba(255, 245, 252, 0.95)");
+        wg.addColorStop(0.5, "rgba(244, 114, 182, 0.78)");
+        wg.addColorStop(1, "rgba(192, 132, 252, 0.72)");
+        ctx.fillStyle = wg;
+        ctx.strokeStyle = "#FDE047";
+        ctx.lineWidth = 4;
+        // Upper fairy wing
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(45, -105, 138, -80, 120, -4);
+        ctx.bezierCurveTo(106, 32, 42, 26, 0, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Lower fairy wing
+        ctx.beginPath();
+        ctx.moveTo(0, 12);
+        ctx.bezierCurveTo(55, 18, 98, 72, 62, 92);
+        ctx.bezierCurveTo(28, 108, 4, 62, 0, 24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+  }
+
+  function drawToyAccessoriesFront(ctx, cx, cy, t) {
+    if (toy.equipped.has("tiara")) {
+      ctx.save();
+      ctx.translate(cx, cy - 122);
+      const tg = ctx.createLinearGradient(-46, -34, 46, 12);
+      tg.addColorStop(0, "#FEF08A");
+      tg.addColorStop(0.5, "#F59E0B");
+      tg.addColorStop(1, "#FDE047");
+      ctx.fillStyle = tg;
+      ctx.strokeStyle = "#B45309";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-44, 12);
+      ctx.lineTo(-50, -24);
+      ctx.lineTo(-22, -4);
+      ctx.lineTo(0, -40);
+      ctx.lineTo(22, -4);
+      ctx.lineTo(50, -24);
+      ctx.lineTo(44, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Faceted pink Teenieping heart gem in center
+      ctx.fillStyle = "#EC4899";
+      drawHeartShape(ctx, 0, -14, 18);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.arc(-3, -14, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (toy.equipped.has("bow")) {
+      ctx.save();
+      ctx.translate(cx + 58, cy - 92);
+      ctx.rotate(0.28);
+      ctx.fillStyle = "#FF4D94";
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(-22, 0, 24, 15, -0.25, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(22, 0, 24, 15, 0.25, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#FDE047";
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    if (toy.equipped.has("shades")) {
+      ctx.save();
+      ctx.translate(cx, cy - 52);
+      ctx.strokeStyle = "#FDE047";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-22, 0);
+      ctx.lineTo(22, 0);
+      ctx.stroke();
+      [-32, 32].forEach((ox) => {
+        ctx.fillStyle = "rgba(236, 72, 153, 0.86)";
+        drawStarShape(ctx, ox, 0, 24);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    if (toy.equipped.has("wand")) {
+      const wy = cy + 6 + Math.sin(t * 4.5) * 14;
+      const wx = cx + 116;
+      ctx.save();
+      ctx.translate(wx, wy);
+      ctx.rotate(0.22 + Math.sin(t * 3.5) * 0.14);
+      ctx.strokeStyle = "#F59E0B";
+      ctx.lineWidth = 8;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, 62);
+      ctx.lineTo(0, -14);
+      ctx.stroke();
+      ctx.fillStyle = "#EC4899";
+      ctx.strokeStyle = "#FEF08A";
+      ctx.lineWidth = 4;
+      drawHeartShape(ctx, 0, -28, 36);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function toyTick(ts) {
+    const cv = document.getElementById("toyStageCanvas");
+    if (!cv) return;
+    const ctx = cv.getContext("2d");
+    const dt = toyLastTs ? Math.min(0.05, (ts - toyLastTs) / 1000) : 0.016;
+    toyLastTs = ts;
+    toy.t += dt;
+
+    const W = cv.width;
+    const H = cv.height;
+
+    // 1. Dreamy Teenieping x Pinkfong Heart Castle Stage Background
+    if (toyBgImg.complete && toyBgImg.naturalWidth > 0) {
+      ctx.drawImage(toyBgImg, 0, 0, W, H);
+    } else {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#FCE7F3");
+      g.addColorStop(1, "#FEF9C3");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // 2. Pinkfong Disco Spotlights during Dance Party!
+    if (toy.danceOn) {
+      const cols = ["rgba(244,114,182,0.28)", "rgba(56,189,248,0.26)", "rgba(250,204,21,0.28)"];
+      for (let i = 0; i < 3; i++) {
+        const ang = Math.sin(toy.t * (1.8 + i * 0.5) + i * 2) * 0.45;
+        ctx.save();
+        ctx.translate(220 + i * 260, -20);
+        ctx.rotate(ang);
+        ctx.fillStyle = cols[i];
+        ctx.beginPath();
+        ctx.moveTo(-25, 0);
+        ctx.lineTo(25, 0);
+        ctx.lineTo(135, H + 60);
+        ctx.lineTo(-135, H + 60);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      if (Math.random() < dt * 3.5) {
+        toy.floats.push({
+          x: 120 + Math.random() * (W - 240),
+          y: H - 40,
+          text: ["🎵", "🎶", "💖", "⭐"][Math.floor(Math.random() * 4)],
+          life: 1.6,
+        });
+      }
+    }
+
+    // Ambient floating fairytale sparkles
+    for (let i = 0; i < 12; i++) {
+      const sx = ((i * 97 + toy.t * 14) % (W - 40)) + 20;
+      const sy = 50 + ((i * 63 + Math.sin(toy.t * 1.4 + i) * 28) % 240);
+      const a = 0.35 + 0.5 * Math.sin(toy.t * 3.2 + i * 1.7);
+      ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0, a)})`;
+      drawStarShape(ctx, sx, sy, 5 + (i % 3) * 2);
+      ctx.fill();
+    }
+
+    // 3. Giant Living Character OR Bouncing Heart Surprise Egg
+    const cx = W / 2;
+    let cy = 352;
+
+    if (toy.reactTimer > 0) {
+      toy.reactTimer = Math.max(0, toy.reactTimer - dt);
+      if (toy.reactType === "spicy" && Math.random() < dt * 28) {
+        spawnToyParticles(cx + 38, cy - 30, "fire", 3);
+      }
+      if (toy.reactType === "cold" && Math.random() < dt * 16) {
+        spawnToyParticles(cx + (Math.random() * 160 - 80), cy - 110, "ice", 2);
+      }
+      if (toy.reactTimer <= 0) toy.reactType = null;
+    }
+
+    // Soft glowing shadow on castle stage pedestal
+    ctx.fillStyle = "rgba(190, 24, 93, 0.16)";
+    ctx.beginPath();
+    ctx.ellipse(cx, 466, 108, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (toy.eggActive) {
+      // Giant Glossy Teenieping Heart Surprise Egg!
+      toy.eggWobble = Math.max(0, toy.eggWobble - dt * 2.2);
+      const rot = Math.sin(toy.t * 24) * 0.22 * toy.eggWobble + Math.sin(toy.t * 3.5) * 0.05;
+      const bob = Math.abs(Math.sin(toy.t * 4.2)) * -18;
+      // Glowing light rays behind egg
+      ctx.save();
+      ctx.translate(cx, cy + bob);
+      ctx.rotate(toy.t * 0.6);
+      for (let i = 0; i < 10; i++) {
+        ctx.rotate((Math.PI * 2) / 10);
+        ctx.fillStyle = i % 2 === 0 ? "rgba(253, 224, 71, 0.25)" : "rgba(244, 114, 182, 0.22)";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-22, -210);
+        ctx.lineTo(22, -210);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(cx, cy + bob);
+      ctx.rotate(rot);
+      const esc = 1 + toy.eggWobble * 0.12;
+      ctx.scale(esc, esc);
+      if (toyEggImg.complete && toyEggImg.naturalWidth > 0) {
+        ctx.drawImage(toyEggImg, -135, -135, 270, 270);
+      }
+      // Draw glowing golden crack lines after tap 1 & 2!
+      if (toy.eggTaps >= 1) {
+        ctx.strokeStyle = "#FEF08A";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(-25, -40); ctx.lineTo(4, -12); ctx.lineTo(-14, 16); ctx.lineTo(22, 42);
+        ctx.stroke();
+      }
+      if (toy.eggTaps >= 2) {
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(32, -55); ctx.lineTo(12, -20); ctx.lineTo(44, 6);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else {
+      // Draw Living Character with 60fps squash/stretch, dance limbs, & Teenieping accessories!
+      let sx = 1 + Math.sin(toy.t * 3.4) * 0.03;
+      let sy = 1 - Math.sin(toy.t * 3.4) * 0.03;
+      let rot = Math.sin(toy.t * 2.2) * 0.035;
+      let dx = 0;
+      let dy = Math.sin(toy.t * 3.4) * 6;
+
+      if (toy.danceOn) {
+        const beat = Math.abs(Math.sin(toy.t * 7.5));
+        dy = -beat * 42;
+        rot = Math.sin(toy.t * 7.5) * 0.14;
+        sx = 1 + beat * 0.08;
+        sy = 1 - beat * 0.06;
+      }
+      if (toy.reactType === "giggle" || toy.reactType === "transform") {
+        dy = -Math.abs(Math.sin(toy.t * 14)) * 48;
+        rot = Math.sin(toy.t * 16) * 0.16;
+      } else if (toy.reactType === "yummy") {
+        dy = -Math.abs(Math.sin(toy.t * 10)) * 34;
+        rot = Math.sin(toy.t * 8) * 0.22;
+      } else if (toy.reactType === "spicy") {
+        dx = Math.sin(toy.t * 44) * 14;
+        dy = -Math.abs(Math.sin(toy.t * 18)) * 52;
+      } else if (toy.reactType === "cold") {
+        dx = Math.sin(toy.t * 58) * 10;
+      } else if (toy.reactType === "fart") {
+        dy = -Math.abs(Math.sin(toy.t * 11)) * 30;
+        rot = -0.15;
+      }
+
+      const charX = cx + dx;
+      const charY = cy + dy;
+
+      drawToyAccessoriesBack(ctx, charX, charY, toy.t);
+
+      // Select sprite (use real animated limbs on Kkoryong during dance/jump!)
+      let spr = toyCharImgs[toy.charId] || toyCharImgs.gwiryeong;
+      if (toy.charId === "kkoryong" && (toy.danceOn || toy.reactType === "giggle" || toy.reactType === "spicy")) {
+        if (dy < -24 && toyKkJump.complete && toyKkJump.naturalWidth > 0) spr = toyKkJump;
+        else if (Math.floor(toy.t * 7) % 2 === 0 && toyKkRun1.complete && toyKkRun1.naturalWidth > 0) spr = toyKkRun1;
+        else if (toyKkRun2.complete && toyKkRun2.naturalWidth > 0) spr = toyKkRun2;
+      }
+
+      ctx.save();
+      ctx.translate(charX, charY);
+      ctx.rotate(rot);
+      ctx.scale(sx, sy);
+      if (spr && spr.complete && spr.naturalWidth > 0) {
+        if (toy.reactType === "spicy") ctx.filter = "sepia(0.55) saturate(3.2) hue-rotate(-38deg)";
+        else if (toy.reactType === "cold") ctx.filter = "hue-rotate(150deg) saturate(1.4) brightness(1.12)";
+        ctx.drawImage(spr, -125, -125, 250, 250);
+        ctx.filter = "none";
+      }
+      ctx.restore();
+
+      drawToyAccessoriesFront(ctx, charX, charY, toy.t);
+    }
+
+    // 4. Flying Snack Animation
+    if (toy.flyingFood) {
+      toy.flyingFood.p += dt * 3.6;
+      const p = Math.min(1, toy.flyingFood.p);
+      const fx = toy.flyingFood.x + (toy.flyingFood.tx - toy.flyingFood.x) * p;
+      const fy = toy.flyingFood.y + (toy.flyingFood.ty - toy.flyingFood.y) * p - Math.sin(p * Math.PI) * 90;
+      ctx.font = "60px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(toy.flyingFood.icon, fx, fy);
+      if (p >= 1) toy.flyingFood = null;
+    }
+
+    // 5. Interactive Iridescent Soap Bubbles
+    for (let i = toy.bubbles.length - 1; i >= 0; i--) {
+      const b = toy.bubbles[i];
+      b.y += b.vy * dt;
+      b.x += Math.sin(toy.t * 2.5 + b.wobblePhase) * 26 * dt;
+      if (b.y < -60) {
+        toy.bubbles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      const bg = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, 4, b.x, b.y, b.r);
+      bg.addColorStop(0, "rgba(255,255,255,0.92)");
+      bg.addColorStop(0.5, `hsla(${b.hue}, 92%, 78%, 0.42)`);
+      bg.addColorStop(1, `hsla(${(b.hue + 60) % 360}, 95%, 68%, 0.72)`);
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.beginPath();
+      ctx.ellipse(b.x - b.r * 0.32, b.y - b.r * 0.32, b.r * 0.22, b.r * 0.12, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 6. Teenieping Expanding Magic Transformation Ring & Flash
+    if (toy.ringAlpha > 0) {
+      toy.ringRadius += 420 * dt;
+      toy.ringAlpha = Math.max(0, toy.ringAlpha - dt * 1.4);
+      ctx.save();
+      ctx.strokeStyle = `rgba(244, 114, 182, ${toy.ringAlpha})`;
+      ctx.lineWidth = 14 * toy.ringAlpha;
+      ctx.beginPath();
+      ctx.arc(cx, cy, toy.ringRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (toy.flashAlpha > 0) {
+      toy.flashAlpha = Math.max(0, toy.flashAlpha - dt * 2.1);
+      ctx.fillStyle = `rgba(255, 240, 250, ${toy.flashAlpha * 0.65})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // 7. 60fps Heart / Star / Fire / Ice / Rainbow Particles
+    for (let i = toy.particles.length - 1; i >= 0; i--) {
+      const p = toy.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += (p.kind === "fire" ? -120 : p.kind === "ice" ? 65 : 220) * dt;
+      p.life -= dt;
+      if (p.life <= 0) {
+        toy.particles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, p.life / 0.45);
+      ctx.fillStyle = p.color;
+      if (p.kind === "heart") {
+        drawHeartShape(ctx, p.x, p.y, p.size);
+        ctx.fill();
+      } else if (p.kind === "star") {
+        drawStarShape(ctx, p.x, p.y, p.size * 0.6);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 8. Floating Reaction Text
+    for (let i = toy.floats.length - 1; i >= 0; i--) {
+      const f = toy.floats[i];
+      f.y -= 55 * dt;
+      f.life -= dt;
+      if (f.life <= 0) {
+        toy.floats.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, f.life);
+      ctx.font = "900 32px 'Nunito', 'Malgun Gothic', sans-serif";
+      ctx.textAlign = "center";
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 6;
+      ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = "#DB2777";
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.restore();
+    }
+
+    toyRaf = requestAnimationFrame(toyTick);
+  }
+
+  function startToyLoop() {
+    stopToyLoop();
+    toyLastTs = 0;
+    renderToyActionTray();
+    toyRaf = requestAnimationFrame(toyTick);
+  }
+
+  function stopToyLoop() {
+    if (toyRaf) {
+      cancelAnimationFrame(toyRaf);
+      toyRaf = null;
+    }
+  }
+
+  function wireToyPlayground() {
+    const cv = document.getElementById("toyStageCanvas");
+    if (!cv || cv.dataset.wired) return;
+    cv.dataset.wired = "1";
+
+    function handleStageHit(ev, isMove = false) {
+      const r = cv.getBoundingClientRect();
+      const x = ((ev.clientX - r.left) / r.width) * cv.width;
+      const y = ((ev.clientY - r.top) / r.height) * cv.height;
+
+      // 1. Check bubble pop first (works on tap AND finger swipe!)
+      for (let i = toy.bubbles.length - 1; i >= 0; i--) {
+        const b = toy.bubbles[i];
+        if (Math.hypot(x - b.x, y - b.y) <= b.r + 18) {
+          toy.bubbles.splice(i, 1);
+          const scalePitches = [0.85, 0.94, 1.02, 1.1, 1.18, 1.26, 1.35, 1.44];
+          playSfx("pop", 0.68, scalePitches[toy.popNoteIdx % scalePitches.length]);
+          toy.popNoteIdx += 1;
+          spawnToyParticles(b.x, b.y, "heart", 12);
+          return;
+        }
+      }
+      if (isMove) return;
+
+      ensureBgmPlaying();
+      // 2. Surprise Heart Egg tap!
+      if (toy.eggActive && Math.hypot(x - 480, y - 340) <= 165) {
+        tapSurpriseHeartEgg();
+        renderToyActionTray();
+        return;
+      }
+
+      // 3. Tap Character -> Giggle & Hearts (every 3rd belly tap = hilarious rainbow fart!)
+      if (!toy.eggActive && Math.hypot(x - 480, y - 345) <= 135) {
+        if (y > 350) {
+          toy.bellyTaps += 1;
+          if (toy.bellyTaps >= 3) {
+            toy.bellyTaps = 0;
+            triggerToySnack(TOY_SNACKS[4]);
+            return;
+          }
+        }
+        toy.reactType = "giggle";
+        toy.reactTimer = 1.4;
+        playSfx("giggle", 0.72, 1.0 + Math.random() * 0.14);
+        spawnToyParticles(x, y, "heart", 22);
+        speakReact("react_giggle");
+        setToySpeech("히히히! 간지러워요! 또 만져줘요! 💖😆");
+        return;
+      }
+
+      // 4. Tap empty fairytale sky -> Spawn rainbow heart fireworks & clickable bubble!
+      playSfx("sparkle", 0.58, 0.96 + Math.random() * 0.22);
+      spawnToyParticles(x, y, Math.random() < 0.5 ? "heart" : "star", 18);
+      toy.bubbles.push({
+        x, y,
+        r: 30 + Math.random() * 18,
+        vy: -(52 + Math.random() * 32),
+        wobblePhase: Math.random() * Math.PI * 2,
+        hue: Math.floor(Math.random() * 360),
+      });
+    }
+
+    cv.addEventListener("pointerdown", (ev) => {
+      ev.preventDefault();
+      handleStageHit(ev, false);
+    });
+    cv.addEventListener("pointermove", (ev) => {
+      if (ev.buttons > 0 || ev.pointerType === "touch") handleStageHit(ev, true);
+    });
+
+    document.querySelectorAll("[data-toychar]").forEach((btn) => {
+      btn.onclick = () => {
+        ensureBgmPlaying();
+        toy.charId = btn.getAttribute("data-toychar") || "gwiryeong";
+        document.querySelectorAll("[data-toychar]").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-toychar") === toy.charId);
+        });
+        toy.eggActive = false;
+        triggerToyTransformFx("짠! 새 친구 등장!! 반짝반짝 놀아보자! ✨💖");
+      };
+    });
+
+    document.querySelectorAll("[data-toymode]").forEach((btn) => {
+      btn.onclick = () => {
+        playSfx("pop", 0.52, 1.1);
+        setToyMode(btn.getAttribute("data-toymode") || "magic");
+      };
+    });
+
+    const bCol = document.getElementById("btnToyToColor");
+    if (bCol) bCol.onclick = () => { playSfx("pop", 0.55); openColorMenu(); };
+    const bWld = document.getElementById("btnToyToWorld");
+    if (bWld) bWld.onclick = () => { playSfx("pop", 0.55); showView("viewHome"); };
+    const bBgm = document.getElementById("btnToyBgm");
+    if (bBgm) {
+      bBgm.onclick = () => {
+        state.bgmEnabled = !state.bgmEnabled;
+        saveState();
+        applyBgmVolume();
+        refreshHUD();
+        bBgm.textContent = state.bgmEnabled ? "🎵" : "🔇";
+        playSfx("pop", 0.45);
+      };
+    }
+    const bPar = document.getElementById("btnToyParent");
+    if (bPar) bPar.onclick = openParentGate;
+    const bOpenPlay = document.getElementById("btnOpenPlayground");
+    if (bOpenPlay) bOpenPlay.onclick = () => { playSfx("sparkle", 0.6); showView("viewPlayground"); };
+  }
+
+  // Boot directly into the Teenieping x Pinkfong Magic Toy Playground (Zero Clutter, Instant Fun!)
+  wireToyPlayground();
+  showView("viewPlayground");
 })();

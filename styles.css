@@ -2231,3 +2231,291 @@ button {
   font-size: 21px;
   padding: 15px 24px;
 }
+
+
+/* ==================== TEENIEPING x PINKFONG MAGIC TOY PLAYGROUND (DEFAULT LANDING!) ==================== */
+body.toy-landing .topbar {
+  display: none;
+}
+
+body.toy-landing .app-shell {
+  padding-top: 10px;
+}
+
+.toy-playground-card {
+  background: linear-gradient(180deg, #FFF0F8 0%, #FFFBEB 55%, #F0F9FF 100%);
+  border: 4px solid #FFFFFF;
+  border-radius: 34px;
+  padding: 12px 14px 16px;
+  box-shadow: 0 18px 42px rgba(236, 72, 153, 0.18);
+}
+
+.toy-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.toy-char-dock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toy-char-btn {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 3px solid #FBCFE8;
+  box-shadow: 0 5px 0 #F472B6, 0 8px 14px rgba(236, 72, 153, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.toy-char-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.toy-char-btn.active {
+  border-color: #EC4899;
+  background: linear-gradient(135deg, #FEF08A, #FCE7F3);
+  transform: scale(1.12) translateY(-2px);
+  box-shadow: 0 0 0 4px #FDE047, 0 6px 0 #DB2777;
+}
+
+.toy-nav-dock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.toy-nav-pill {
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 900;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.14);
+  transition: transform 0.1s;
+}
+
+.toy-nav-pill:active {
+  transform: translateY(3px);
+}
+
+.toy-nav-color {
+  background: linear-gradient(135deg, #F472B6, #FB7185);
+  color: #FFFFFF;
+  box-shadow: 0 5px 0 #BE185D;
+}
+
+.toy-nav-world {
+  background: linear-gradient(135deg, #38BDF8, #22C55E);
+  color: #FFFFFF;
+  box-shadow: 0 5px 0 #0284C7;
+}
+
+.toy-nav-icon {
+  background: #FFFFFF;
+  color: #475569;
+  border-color: #E2E8F0;
+  padding: 10px 13px;
+}
+
+.toy-stage-wrap {
+  position: relative;
+  border-radius: 28px;
+  overflow: hidden;
+  border: 4px solid #FFFFFF;
+  box-shadow: 0 10px 26px rgba(236, 72, 153, 0.22);
+  background: #FCE7F3;
+}
+
+#toyStageCanvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.toy-speech-bubble {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.94);
+  border: 3px solid #F472B6;
+  border-radius: 999px;
+  padding: 8px 20px;
+  font-size: 17px;
+  font-weight: 900;
+  color: #9D174D;
+  box-shadow: 0 6px 16px rgba(236, 72, 153, 0.22);
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toy-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+@media (max-width: 680px) {
+  .toy-playground-card {
+    padding: 8px 10px 12px;
+    border-radius: 24px;
+  }
+  .toy-top-bar {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .toy-char-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .toy-nav-dock {
+    gap: 5px;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .toy-nav-pill {
+    padding: 7px 11px;
+    font-size: 13px;
+  }
+  .toy-mode-tabs {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .toy-mode-btn {
+    padding: 7px 3px;
+    border-radius: 16px;
+  }
+  .toy-mode-btn span {
+    font-size: 24px;
+  }
+  .toy-mode-btn b {
+    font-size: 11px;
+  }
+  .toy-speech-bubble {
+    font-size: 13px;
+    padding: 5px 12px;
+    top: 8px;
+  }
+  .toy-action-tray {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    padding: 8px;
+    margin-top: 8px;
+  }
+  .toy-item-btn {
+    padding: 8px 10px;
+    font-size: 13.5px;
+    justify-content: center;
+  }
+  .toy-item-btn .ti-ico {
+    font-size: 22px;
+  }
+  .toy-action-tray .candy-btn {
+    grid-column: 1 / -1;
+  }
+}
+
+.toy-mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px 6px;
+  border-radius: 22px;
+  background: #FFFFFF;
+  border: 3px solid #FBCFE8;
+  box-shadow: 0 6px 0 #F9A8D4;
+  color: #831843;
+  transition: transform 0.1s, background 0.14s;
+}
+
+.toy-mode-btn span {
+  font-size: 30px;
+  line-height: 1.05;
+}
+
+.toy-mode-btn b {
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.toy-mode-btn.active {
+  background: linear-gradient(180deg, #FDF2F8 0%, #FBCFE8 100%);
+  border-color: #EC4899;
+  box-shadow: 0 0 0 3px #FDE047, 0 6px 0 #DB2777;
+  transform: translateY(-2px);
+}
+
+.toy-mode-btn:active {
+  transform: translateY(3px);
+}
+
+.toy-action-tray {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 3px solid #FDE68A;
+  min-height: 76px;
+}
+
+.toy-item-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF7ED 100%);
+  border: 3px solid #FED7AA;
+  box-shadow: 0 5px 0 #FB923C;
+  font-size: 16px;
+  font-weight: 900;
+  color: #27224C;
+  transition: transform 0.1s;
+}
+
+.toy-item-btn .ti-ico {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.toy-item-btn.equipped {
+  background: linear-gradient(135deg, #FEF08A, #FBCFE8);
+  border-color: #EC4899;
+  box-shadow: 0 0 0 3px #FDE047, 0 5px 0 #DB2777;
+  color: #9D174D;
+}
+
+.toy-item-btn:active {
+  transform: translateY(3px);
+}
