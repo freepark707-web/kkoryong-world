@@ -10,6 +10,10 @@
       paint: 6, // Starter paint so child can immediately play BOTH modes!
       langMode: "both", // "both" | "ko" | "vi"
       clearedStages: [], // [1, 2, ...]
+      stageStickers: {}, // { "1": 3, "2": 2, ... } (Candy Crush 3-Sticker system for 4~7yo!)
+      bubbleWins: 0,
+      memoryWins: 0,
+      streak: { count: 0, lastDate: "" }, // Duolingo Daily Streak 🔥
       unlockedWords: ["kkoryong", "ttungryong", "apple", "butterfly"], // 2 Kkoryong Brothers + 2 Words free!
       completedWords: [], // ["apple", ...]
       ownedDecos: [], // ["deco_flowers", ...]
@@ -34,6 +38,8 @@
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       return Object.assign(defaultState(), parsed, {
+        stageStickers: Object.assign({}, parsed.stageStickers || {}),
+        streak: Object.assign({ count: 0, lastDate: "" }, parsed.streak || {}),
         stats: Object.assign(defaultState().stats, parsed.stats || {}),
       });
     } catch {
@@ -226,8 +232,63 @@
     if (id === "viewHome") startWorldMapLoop();
   }
 
+  function getTotalStickers() {
+    return Object.values(state.stageStickers || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+  }
+
+  function getVillageRestorationPct() {
+    // 6 village zones contribute to restoring the fairytale village from grayscale -> vivid full color!
+    let pts = 1; // Home always starts warm in color (1/6)
+    if (state.clearedStages.length >= 1) pts += 1;
+    if (state.clearedStages.length >= 3) pts += 0.5;
+    if ((state.bubbleWins || 0) >= 1) pts += 1;
+    if (state.completedWords.length >= 1) pts += 1;
+    if (state.completedWords.length >= 3) pts += 0.5;
+    if (state.ownedDecos.length >= 1) pts += 0.5;
+    if (isCastleUnlocked()) pts += 0.5;
+    return Math.min(100, Math.round((pts / 6.0) * 100));
+  }
+
+  function checkDailyStreakOnBoot() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const yest = new Date(now.getTime() - 86400000);
+    const yestStr = `${yest.getFullYear()}-${pad(yest.getMonth() + 1)}-${pad(yest.getDate())}`;
+
+    if (state.streak.lastDate === todayStr) return;
+
+    const nextCount = state.streak.lastDate === yestStr ? (state.streak.count || 0) + 1 : 1;
+    state.streak = { count: nextCount, lastDate: todayStr };
+    const bonus = nextCount >= 7 && nextCount % 7 === 0 ? 10 : nextCount % 3 === 0 ? 5 : nextCount === 1 ? 2 : 3;
+    state.paint += bonus;
+    saveState();
+    refreshHUD();
+
+    setTimeout(() => {
+      openRewardModal({
+        img: "./assets/kkoryong.png",
+        title: `🔥 ${nextCount}일 연속 출석! 꼬룡이가 춤춰요!`,
+        desc: `오늘도 동화 마을에 놀러 왔군요! (Điểm danh ngày ${nextCount}!)\n출석 선물 마법 물감 🎨 +${bonus}개를 드려요!\n${nextCount < 3 ? "3일 연속 오면 물감 +5개 보너스!" : nextCount < 7 ? "7일 연속 오면 물감 +10개 대박 보너스!" : "와! 꾸준한 동화 마을 탐험왕이에요! 👑"}`,
+        buttons: [
+          {
+            label: "🎉 고마워 꼬룡아! 마을 탐험 시작!",
+            cls: "candy-btn candy-green",
+            onClick: () => {
+              ensureBgmPlaying();
+              playSfx("fanfare", 0.65);
+              playSfx("giggle", 0.55);
+            },
+          },
+        ],
+      });
+    }, 450);
+  }
+
   function refreshHUD() {
     const unlocked = getUnlockedTowers();
+    const stPill = document.getElementById("hudStreak");
+    if (stPill) stPill.textContent = `🔥 ${Math.max(1, (state.streak && state.streak.count) || 1)}일`;
     document.getElementById("hudPaint").textContent = `🎨 물감 ${state.paint}`;
     document.getElementById("hudTowers").textContent = `🛡️ ${unlocked.length}/${DATA.towers.length}`;
     const bgmBtn = document.getElementById("btnBgmToggle");
@@ -240,7 +301,7 @@
 
     const wp = document.getElementById("homeWorldProgress");
     if (wp) {
-      wp.textContent = `🛡️ 숲 ${state.clearedStages.length}/10 · 🎨 공방 ${state.completedWords.length}/10 · 🏪 장식 ${state.ownedDecos.length}/${DATA.shopItems.length}`;
+      wp.textContent = `🌈 마을 복원 ${getVillageRestorationPct()}% · 🌟 스티커 ${getTotalStickers()}/30 · 🎨 공방 ${state.completedWords.length}/${DATA.coloringWords.length}`;
     }
 
     renderTowerSquad();
@@ -280,11 +341,13 @@
     grid.innerHTML = "";
     DATA.defenseStages.forEach((st) => {
       const cleared = state.clearedStages.includes(st.id);
+      const earnedSt = Number((state.stageStickers || {})[String(st.id)] || (cleared ? 1 : 0));
+      const stickerBar = earnedSt > 0 ? "🌟".repeat(earnedSt) + "☆".repeat(Math.max(0, 3 - earnedSt)) : "☆☆☆";
       const card = document.createElement("button");
       card.className = `stage-card ${cleared ? "cleared" : ""}`;
       card.innerHTML = `
         <div class="stage-emoji">${st.icon}</div>
-        <div class="stage-num">STAGE ${st.id} ${cleared ? "⭐" : ""}</div>
+        <div class="stage-num">STAGE ${st.id} · ${stickerBar}</div>
         <div class="stage-ko">${st.titleKo}</div>
         <div class="stage-vi">${st.titleVi}</div>
         <div class="stage-reward">🎨 +${st.rewardPaint}</div>
@@ -406,6 +469,11 @@
       hearts: 5,
       earnedPaint: 0,
       shake: 0,
+      combo: 0,
+      comboBanner: "",
+      comboTimer: 0,
+      cheerJump: 0,
+      splashRings: [],
       enemy: makeWaveEnemy(stage, 0),
       bolts: [],
       particles: [],
@@ -462,16 +530,31 @@
 
     if (num === en.answer) {
       state.stats.numbersAnswered += 1;
+      defGame.combo += 1;
+      defGame.cheerJump = 1.0;
       saveState();
       const sp = SPELL_META[selectedSpell] || SPELL_META.bubble;
-      playSfx("boing", 0.58, 0.96 + (num % 5) * 0.04);
-      setTimeout(() => playSfx("shoot", 0.5, 1.05), 60);
+      const comboPitch = 1.0 + Math.min(6, defGame.combo - 1) * 0.055;
+      playSfx("boing", 0.62, comboPitch);
+      setTimeout(() => playSfx("shoot", 0.52, comboPitch), 55);
       speakNumber(num);
 
+      if (defGame.combo >= 2) {
+        defGame.comboBanner =
+          defGame.combo >= 5 ? `🔥 ${defGame.combo} MEGA COMBO!! 와!!` : `🔥 ${defGame.combo} COMBO! 우와!`;
+        defGame.comboTimer = 1.5;
+        if (defGame.combo === 3 || defGame.combo === 5) {
+          state.paint += 1;
+          defGame.earnedPaint += 1;
+          saveState();
+          setTimeout(() => playSfx("giggle", 0.6, 1.06), 180);
+        }
+      }
+
       const tIdx = defGame.waveIdx % defGame.towers.length;
-      const sx = 128;
-      const tStartY = Math.max(54, 212 - (defGame.towers.length * 84) / 2);
-      const sy = tStartY + tIdx * 84 + 46;
+      const sx = 148;
+      const tStartY = Math.max(96, 265 - (defGame.towers.length * 74) / 2);
+      const sy = tStartY + tIdx * 74 + 42;
 
       defGame.bolts.push({
         x: sx,
@@ -482,10 +565,12 @@
         emoji: sp.emoji,
         dmg: sp.dmg,
         answer: num,
+        combo: defGame.combo,
         progress: 0,
       });
       en.pendingHit = true;
     } else {
+      defGame.combo = 0;
       playSfx("pop", 0.35);
       btnEl.classList.remove("wobble");
       void btnEl.offsetWidth;
@@ -499,6 +584,12 @@
     defGame.finished = true;
     const st = defGame.stage;
     const totalBonus = st.rewardPaint;
+    // Candy-Crush 3-Sticker Rating (kid-safe: 5 hearts=3, 4=2, <=3=1 — NEVER 0!)
+    const earnedStickers = defGame.hearts >= 5 ? 3 : defGame.hearts === 4 ? 2 : 1;
+    const prevSt = Number((state.stageStickers || {})[String(st.id)] || 0);
+    state.stageStickers = state.stageStickers || {};
+    state.stageStickers[String(st.id)] = Math.max(prevSt, earnedStickers);
+
     state.paint += totalBonus;
     state.stats.stagesCleared += 1;
     if (!state.clearedStages.includes(st.id)) state.clearedStages.push(st.id);
@@ -508,10 +599,13 @@
     playSfx("fanfare", 0.72);
     setTimeout(() => speakPraise(false), 550);
 
+    const stickerStr = "🌟".repeat(earnedStickers) + "☆".repeat(3 - earnedStickers);
+    const retryHint = earnedStickers < 3 ? "\n(하트를 지키면 스티커 3장 🌟🌟🌟 받을 수 있어요!)" : "\n완벽해요! 최고 스티커 3장 획득! 🌈";
+
     openRewardModal({
       img: "./assets/kkoryong.png",
-      title: `STAGE ${st.id} 클리어! 🎉`,
-      desc: `마법 물감 🎨 +${totalBonus}개를 모았어요! (현재 물감: ${state.paint}개)\n이제 물감으로 한·베 단어를 색칠해 볼까요?`,
+      title: `STAGE ${st.id} 클리어! ${stickerStr}`,
+      desc: `마법 물감 🎨 +${totalBonus}개 획득! (마을이 더 화사하게 물들었어요 🌈)${retryHint}`,
       buttons: [
         {
           label: "🎨 물감으로 색칠하러 가기! (Đi tô màu!)",
@@ -563,16 +657,17 @@
       ctx.fillRect(0, 0, W, H);
     }
 
-    // Draw unlocked Kkoryong towers right in front of the Storybook Treehouse Fort!
+    // Draw unlocked Kkoryong towers right in front of the Storybook Treehouse Fort (with Combo Cheer Jump!)
+    if (defGame.cheerJump > 0) defGame.cheerJump = Math.max(0, defGame.cheerJump - dt * 3.0);
+    const cheerLift = Math.sin(defGame.cheerJump * Math.PI) * 26;
     const tStep = 74;
     const tStartY = Math.max(96, 265 - (defGame.towers.length * tStep) / 2);
     defGame.towers.forEach((tw, idx) => {
       const im = towerImgs[tw.id];
-      const by = tStartY + idx * tStep + Math.sin(defGame.t * 4 + idx) * 4;
-      // Soft ground shadow
+      const by = tStartY + idx * tStep + Math.sin(defGame.t * 4 + idx) * 4 - cheerLift;
       ctx.fillStyle = "rgba(0,0,0,0.18)";
       ctx.beginPath();
-      ctx.ellipse(152, by + 84, 34, 10, 0, 0, Math.PI * 2);
+      ctx.ellipse(152, tStartY + idx * tStep + 84, 34, 10, 0, 0, Math.PI * 2);
       ctx.fill();
       if (im && im.complete) {
         ctx.drawImage(im, 106, by, 92, 92);
@@ -705,10 +800,14 @@
       if (b.progress >= 1) {
         defGame.bolts.splice(i, 1);
         defGame.shake = 1.0;
-        playSfx("hit", 0.65, 1.05);
-        playSfx("sparkle", 0.62);
-        setTimeout(() => playSfx("coin", 0.5, 1.08), 110);
-        spawnParticles(b.tx, b.ty, b.color, 26);
+        const cPitch = 1.0 + Math.min(6, (b.combo || 1) - 1) * 0.055;
+        playSfx("hit", 0.68, cPitch);
+        playSfx("sparkle", 0.65, cPitch);
+        setTimeout(() => playSfx("coin", 0.52, cPitch + 0.06), 110);
+        // Rainbow Suika-style paint splash burst!
+        const splashCols = ["#FF5C8D", "#FACC15", "#38BDF8", "#4ADE80", "#A855F7"];
+        splashCols.forEach((sc) => spawnParticles(b.tx, b.ty, sc, 7));
+        defGame.splashRings.push({ x: b.tx, y: b.ty, r: 16, color: b.color, life: 1.0 });
 
         const enNow = defGame.enemy;
         if (enNow && enNow.hp > 1) {
@@ -777,6 +876,46 @@
       ctx.textAlign = "center";
       ctx.fillText(f.text, f.x, f.y);
       ctx.globalAlpha = 1;
+    }
+
+    // Expanding Rainbow Paint Splash Rings
+    for (let i = defGame.splashRings.length - 1; i >= 0; i--) {
+      const sr = defGame.splashRings[i];
+      sr.r += 190 * dt;
+      sr.life -= dt * 2.1;
+      if (sr.life <= 0) {
+        defGame.splashRings.splice(i, 1);
+        continue;
+      }
+      ctx.strokeStyle = sr.color;
+      ctx.globalAlpha = sr.life;
+      ctx.lineWidth = 8 * sr.life;
+      ctx.beginPath();
+      ctx.arc(sr.x, sr.y, sr.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Giant Subway-Surfers / Suika Combo Banner ("🔥 3 COMBO! 우와!")
+    if (defGame.comboTimer > 0 && defGame.comboBanner) {
+      defGame.comboTimer = Math.max(0, defGame.comboTimer - dt);
+      const popSc = 1 + Math.sin(Math.min(1, defGame.comboTimer) * Math.PI) * 0.14;
+      ctx.save();
+      ctx.translate(W / 2, 74);
+      ctx.scale(popSc, popSc);
+      ctx.fillStyle = "rgba(255, 251, 235, 0.95)";
+      ctx.beginPath();
+      ctx.roundRect(-165, -26, 330, 52, 26);
+      ctx.fill();
+      ctx.strokeStyle = "#F59E0B";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.fillStyle = "#C2410C";
+      ctx.font = "900 26px 'Nunito', 'Malgun Gothic', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(defGame.comboBanner, 0, 1);
+      ctx.restore();
     }
 
     ctx.restore();
@@ -1690,10 +1829,45 @@
       renderMapShortcuts();
     }
 
-    // 2. Draw Illustrated Storybook Fairytale Village Map (Toca/Sago Day · Sunset · Starry Night!)
+    // 2. Draw Gardenscapes-Style Grayscale -> Living Full-Color Fairytale Village Map!
     const sky = state.skyMode || "day";
     if (bgImgs.village && bgImgs.village.complete && bgImgs.village.naturalWidth > 0) {
-      ctx.drawImage(bgImgs.village, 0, 0, W, H);
+      const restPct = getVillageRestorationPct();
+      if (restPct >= 100) {
+        ctx.drawImage(bgImgs.village, 0, 0, W, H);
+      } else {
+        // Base: soft storybook monochrome sketch waiting to be brought back to life!
+        ctx.save();
+        ctx.filter = "grayscale(92%) brightness(1.06)";
+        ctx.drawImage(bgImgs.village, 0, 0, W, H);
+        ctx.restore();
+
+        // Clip vivid full-color portals around every restored village landmark + Kkoryong's live walking aura!
+        ctx.save();
+        ctx.beginPath();
+        // Kkoryong's magical walking color aura (grass blooms wherever he walks!)
+        ctx.moveTo(worldState.x + 95, worldState.y);
+        ctx.arc(worldState.x, worldState.y, 95, 0, Math.PI * 2);
+        // Home always starts warmly restored!
+        const locRadii = {
+          home: (state.memoryWins || 0) >= 1 ? 175 : 125,
+          forest: state.clearedStages.length > 0 ? Math.min(240, 125 + state.clearedStages.length * 24) : 0,
+          pond: (state.bubbleWins || 0) > 0 ? 185 : 0,
+          studio: state.completedWords.length > 0 ? Math.min(240, 130 + state.completedWords.length * 22) : 0,
+          shop: state.ownedDecos.length > 0 ? Math.min(220, 135 + state.ownedDecos.length * 20) : 0,
+          castle: isCastleUnlocked() ? 240 : 0,
+        };
+        DATA.mapLocations.forEach((loc) => {
+          const rad = locRadii[loc.id] || 0;
+          if (rad > 0) {
+            ctx.moveTo(loc.x + rad, loc.y);
+            ctx.arc(loc.x, loc.y, rad, 0, Math.PI * 2);
+          }
+        });
+        ctx.clip();
+        ctx.drawImage(bgImgs.village, 0, 0, W, H);
+        ctx.restore();
+      }
       if (sky === "sunset") {
         ctx.fillStyle = "rgba(251, 146, 60, 0.24)";
         ctx.fillRect(0, 0, W, H);
@@ -2132,6 +2306,7 @@
         if (bubbleGame.score >= bubbleGame.goal) {
           bubbleGame.finished = true;
           state.paint += 4;
+          state.bubbleWins = (state.bubbleWins || 0) + 1;
           saveState();
           refreshHUD();
           playSfx("fanfare", 0.72);
@@ -2241,6 +2416,7 @@
           if (memState.matchedPairs >= memState.pairCount) {
             const reward = memState.pairCount + 2;
             state.paint += reward;
+            state.memoryWins = (state.memoryWins || 0) + 1;
             saveState();
             refreshHUD();
             setTimeout(() => {
@@ -2402,7 +2578,8 @@
     showToast("초기화되었습니다!");
   };
 
-  // Boot into Fairytale Village Open-World Map!
+  // Boot into Fairytale Village Open-World Map + Duolingo Daily Streak Check!
   refreshHUD();
   startWorldMapLoop();
+  checkDailyStreakOnBoot();
 })();
