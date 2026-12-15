@@ -2543,6 +2543,71 @@
       ctx.fillText(worldState.speechText, sx, sy);
     }
 
+    // Phase 3: Living 4-World Storybook Ambient Atmosphere (Sago Mini / Pok Pok Polish!)
+    if (state.currentWorld === "world_1") {
+      // Drifting pastel blossom petals
+      const petalCols = ["rgba(251,113,133,0.55)", "rgba(253,224,71,0.55)", "rgba(255,255,255,0.68)"];
+      for (let pi = 0; pi < 10; pi++) {
+        const px = ((pi * 107 + worldState.t * 22) % (W + 40)) - 20;
+        const py = ((pi * 63 + Math.sin(worldState.t * 1.8 + pi) * 24 + worldState.t * 9) % (H - 40)) + 20;
+        ctx.fillStyle = petalCols[pi % 3];
+        ctx.beginPath();
+        ctx.ellipse(px, py, 5, 3, worldState.t + pi, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (state.currentWorld === "world_2") {
+      // Shimmering ocean lagoon glints & rising bubbles
+      for (let oi = 0; oi < 14; oi++) {
+        const ox = ((oi * 89 + Math.sin(worldState.t + oi) * 14) % (W - 60)) + 30;
+        const oy = H - (((oi * 53 + worldState.t * 24) % (H - 80)) + 40);
+        const alpha = 0.28 + 0.35 * Math.sin(worldState.t * 3 + oi);
+        ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 4 + (oi % 4), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (state.currentWorld === "world_3") {
+      // Floating pastel candy sprinkles
+      const spCols = ["#F472B6", "#38BDF8", "#FACC15", "#4ADE80", "#C084FC"];
+      for (let si = 0; si < 14; si++) {
+        const sx = ((si * 79 + worldState.t * 18) % (W + 20)) - 10;
+        const sy = ((si * 49 + worldState.t * 15) % (H - 40)) + 20;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(worldState.t * 1.2 + si);
+        ctx.fillStyle = spCols[si % spCols.length];
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.roundRect(-5, -2, 10, 4, 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    } else if (state.currentWorld === "world_4") {
+      // Twinkling starlight & golden shooting star across space!
+      for (let gi = 0; gi < 18; gi++) {
+        const gx = ((gi * 67 + 31) % (W - 40)) + 20;
+        const gy = ((gi * 43 + 19) % (H - 40)) + 20;
+        const tw = 0.35 + 0.65 * Math.abs(Math.sin(worldState.t * 2.6 + gi));
+        ctx.fillStyle = `rgba(254, 240, 138, ${tw})`;
+        ctx.beginPath();
+        ctx.arc(gx, gy, 2.4 + (gi % 2), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const shootPhase = (worldState.t * 0.42) % 1;
+      if (shootPhase < 0.35) {
+        const p = shootPhase / 0.35;
+        const shx = 120 + p * 720;
+        const shy = 32 + p * 110;
+        ctx.strokeStyle = `rgba(254, 240, 138, ${1 - p})`;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(shx, shy);
+        ctx.lineTo(shx - 52, shy - 8);
+        ctx.stroke();
+      }
+    }
+
     // Drifting clouds + Interactive Floating Multi-World Airship Balloon (Sago Mini Hub!)
     ctx.fillStyle = "rgba(255,255,255,0.68)";
     [160, 560].forEach((cx, i) => {
@@ -2688,6 +2753,8 @@
     const choices = [target, ...distractors].sort(() => Math.random() - 0.5);
 
     bubbleGame.target = target;
+    bubbleGame.roundT = 0;
+    bubbleGame.wrongs = 0;
     document.getElementById("bubbleTargetLabel").textContent = `${target.ko} · ${target.vi}`;
 
     // Spawn 5 giant floating iridescent bubbles spaced nicely across canvas
@@ -2716,6 +2783,8 @@
       bubbles: [],
       pops: [],
       t: 0,
+      roundT: 0,
+      wrongs: 0,
       lastTs: performance.now(),
       finished: false,
     };
@@ -2730,6 +2799,7 @@
     const dt = Math.min(0.05, (ts - bubbleGame.lastTs) / 1000);
     bubbleGame.lastTs = ts;
     bubbleGame.t += dt;
+    bubbleGame.roundT = (bubbleGame.roundT || 0) + dt;
 
     const canvas = document.getElementById("bubbleCanvas");
     if (!canvas) return;
@@ -2775,8 +2845,18 @@
       ctx.beginPath();
       ctx.arc(bx, by, b.r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.9)";
-      ctx.lineWidth = 4;
+      const showHintHalo = bubbleGame.target && b.word.id === bubbleGame.target.id && ((bubbleGame.roundT || 0) > 5.2 || (bubbleGame.wrongs || 0) >= 1);
+      if (showHintHalo) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(250, 204, 21, ${0.65 + 0.35 * Math.sin(bubbleGame.t * 8)})`;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(bx, by, b.r + 7, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.strokeStyle = showHintHalo ? "#FACC15" : "rgba(255,255,255,0.9)";
+      ctx.lineWidth = showHintHalo ? 5 : 4;
       ctx.stroke();
 
       // Gloss highlight
@@ -2876,7 +2956,9 @@
       } else {
         // Gentle bounce + speak tapped bubble word so kid learns even from wrong taps!
         hit.wobble = 1.0;
+        bubbleGame.wrongs = (bubbleGame.wrongs || 0) + 1;
         playSfx("pop", 0.4, 0.85);
+        showToast("💡 황금빛으로 반짝이는 방울을 찾아보세요!");
         speakWord(hit.word.id);
       }
     });
@@ -3317,8 +3399,11 @@
         itemEl.style.left = `${placedObj.x}%`;
         itemEl.style.top = `${placedObj.y}%`;
         itemEl.title = `${def.ko} · ${def.vi} (드래그해서 옮기기)`;
+        const visualHtml = def.img
+          ? `<img class="room-item-img" src="${def.img}" alt="${def.ko}" style="width:${def.size || 88}px;height:${def.size || 88}px;" />`
+          : `<div class="room-item-emoji" style="font-size:${def.size || 58}px;">${def.emoji}</div>`;
         itemEl.innerHTML = `
-          <div class="room-item-emoji" style="font-size:${def.size || 58}px;">${def.emoji}</div>
+          ${visualHtml}
           <div class="room-item-shadow"></div>
         `;
         bindRoomDraggable(
@@ -3332,10 +3417,16 @@
             placedObj.x = nx;
             placedObj.y = ny;
             saveState();
+            itemEl.classList.remove("jelly-drop");
+            void itemEl.offsetWidth;
+            itemEl.classList.add("jelly-drop");
             setRoomSpeech(`${def.emoji} ${def.ko} 자리를 예쁘게 옮겼어요! ✨`);
           },
           (cx, cy) => {
             playSfx(def.sfx || "sparkle", 0.62, 0.96 + Math.random() * 0.14);
+            itemEl.classList.remove("jelly-drop");
+            void itemEl.offsetWidth;
+            itemEl.classList.add("jelly-drop");
             spawnRoomFx([def.emoji, "✨", "💖"], cx, cy, 5);
             setRoomSpeech(def.react || `${def.ko}!`);
           }
@@ -3404,8 +3495,11 @@
         const placed = (room.placed || []).some((p) => p.id === f.id);
         const card = document.createElement("button");
         card.className = `room-furn-card ${placed ? "placed" : !owned ? "locked" : ""}`;
+        const thumb = f.img
+          ? `<img class="room-furn-thumb" src="${f.img}" alt="${f.ko}" />`
+          : `<div style="font-size:34px;line-height:1.1;">${f.emoji}</div>`;
         card.innerHTML = `
-          <div style="font-size:34px;line-height:1.1;">${f.emoji}</div>
+          ${thumb}
           <div style="font-size:13px;">${f.ko}</div>
           <div style="font-size:11px;color:#64608A;font-weight:700;">${f.vi}</div>
           <div class="room-furn-badge">${placed ? "✅ 놓여있음 (빼기)" : owned ? "➕ 방에 놓기" : `🎨 ${f.cost} 물감`}</div>
@@ -3562,19 +3656,31 @@
     const targetW = (DATA.worlds || []).find((w) => w.id === worldId && !w.comingSoon);
     if (!targetW) return;
     closeWorldHub();
-    state.currentWorld = targetW.id;
-    worldState.x = targetW.startX || 260;
-    worldState.y = targetW.startY || 320;
-    worldState.tx = worldState.x;
-    worldState.ty = worldState.y;
-    worldState.targetLoc = null;
-    worldState.trail = [];
-    worldState.nearbyLoc = targetW.locations[0] || null;
-    saveState();
-    playSfx("fanfare", 0.65);
-    showView("viewHome");
-    refreshHUD();
-    showToast(`🎈 ${targetW.emoji} World ${targetW.num} ${targetW.ko} 도착!`);
+    const overlay = document.getElementById("airshipTransition");
+    const label = document.getElementById("airshipFlyLabel");
+    if (label) label.textContent = `🎈 ${targetW.emoji} World ${targetW.num} ${targetW.ko}로 날아가요!`;
+    if (overlay) overlay.classList.add("show");
+    playSfx("chime", 0.65, 1.12);
+
+    const applySwitch = () => {
+      state.currentWorld = targetW.id;
+      worldState.x = targetW.startX || 260;
+      worldState.y = targetW.startY || 320;
+      worldState.tx = worldState.x;
+      worldState.ty = worldState.y;
+      worldState.targetLoc = null;
+      worldState.trail = [];
+      worldState.nearbyLoc = targetW.locations[0] || null;
+      saveState();
+      showView("viewHome");
+      refreshHUD();
+      playSfx("fanfare", 0.62);
+      setTimeout(() => {
+        if (overlay) overlay.classList.remove("show");
+        showToast(`🎈 ${targetW.emoji} World ${targetW.num} ${targetW.ko} 도착!`);
+      }, 260);
+    };
+    setTimeout(applySwitch, 360);
   }
 
   // World 2 New Mini-Game: Pearl Compare Fishing (크기 비교 + Khan Academy Auto-Scaffolding!)
@@ -4121,6 +4227,19 @@
   document.getElementById("btnGoHome").onclick = () => showView("viewHome");
   document.getElementById("btnEnterNearby").onclick = () => enterLocation(worldState.nearbyLoc);
   document.getElementById("btnQuitDefense").onclick = () => openDefenseMenu(defenseMenuWorld);
+  const defHintBtn = document.getElementById("btnDefenseHint");
+  if (defHintBtn) {
+    defHintBtn.onclick = () => {
+      if (!defGame || !defGame.enemy) return;
+      defGame.enemy.scaffoldActive = true;
+      defGame.enemy.scaffoldStep = 1;
+      defGame.enemy.scaffoldTimer = 0;
+      defGame.enemy.hintPulse = 1.0;
+      defGame.enemy.x = Math.min(820, defGame.enemy.x + 60);
+      playSfx("chime", 0.6, 1.15);
+      showToast("💡 꼬룡이 힌트 ON! 하나씩 천천히 세어봐요!");
+    };
+  }
   const openWorldHubBtn = document.getElementById("btnOpenWorldHub");
   if (openWorldHubBtn) openWorldHubBtn.onclick = () => { playSfx("chime", 0.55, 1.1); openWorldHub(); };
   const closeWorldHubBtn = document.getElementById("btnCloseWorldHub");

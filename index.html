@@ -6,7 +6,7 @@
   <title>꼬룡이 월드 · Thế Giới Kkoryong</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#FF8C42" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
   <div class="app-shell">
@@ -320,6 +320,7 @@
       <div class="sub-header">
         <button class="back-btn" id="btnQuitDefense">⬅ 스테이지</button>
         <div style="font-size:18px;font-weight:900;" id="defenseStageTitle">Stage 1</div>
+        <button class="lang-btn" id="btnDefenseHint" style="background:#FEF3C7;border-color:#F59E0B;color:#92400E;">💡 꼬룡이 힌트</button>
       </div>
       <div class="arena-wrap">
         <div class="arena-hud">
@@ -453,9 +454,15 @@
     </div>
   </div>
 
+  <!-- Sago Mini Airship Flight World Transition Overlay -->
+  <div class="airship-transition" id="airshipTransition">
+    <img src="./assets/sprite_airship.png" alt="열기구" class="airship-fly-img" />
+    <div class="airship-fly-label" id="airshipFlyLabel">🎈 반짝 바다 섬으로 날아가요!</div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
-  <script src="./data.js?v=7"></script>
-  <script src="./app.js?v=7"></script>
+  <script src="./data.js?v=8"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>
