@@ -2019,6 +2019,7 @@
       viewColorPlay: "🎨 색칠 공방",
       viewRoomDeco: "🛋️ 방 꾸미기",
       viewStickerBook: "📒 스티커북",
+      viewTracingPlay: "✏️ 한글·숫자 쓰기",
     };
     const label = map[viewId];
     if (label) {
@@ -2042,11 +2043,12 @@
     const todayMins = Math.max(1, Math.round(((state.playSecByDay && state.playSecByDay[getTodayKey()]) || 60) / 60));
     const stkCount = (state.collectedStickers && state.collectedStickers.length) || 0;
     const memWins = state.memoryWins || 0;
+    const traceCnt = (state.tracedChars && state.tracedChars.length) || 0;
     g.innerHTML = `
       <div class="pstat"><div class="pstat-k">오늘 놀이 시간</div><div class="pstat-v">⏱️ ${todayMins}분</div></div>
       <div class="pstat"><div class="pstat-k">가장 좋아한 놀이</div><div class="pstat-v" style="font-size:15px;">${getFavoriteActivityLabel()}</div></div>
       <div class="pstat"><div class="pstat-k">모은 스티커</div><div class="pstat-v">🌟 ${stkCount} / 24</div></div>
-      <div class="pstat"><div class="pstat-k">카드·색칠 완료</div><div class="pstat-v" style="font-size:15px;white-space:nowrap;">🃏${memWins} · 🎨${state.completedWords.length}/${DATA.coloringWords.length}</div></div>
+      <div class="pstat"><div class="pstat-k">쓰기·카드·색칠</div><div class="pstat-v" style="font-size:14px;white-space:nowrap;">✏️${traceCnt} · 🃏${memWins} · 🎨${state.completedWords.length}</div></div>
       <div class="pstat"><div class="pstat-k">들은 한·베 단어</div><div class="pstat-v">🔊 ${state.stats.wordsHeard}회</div></div>
       <div class="pstat"><div class="pstat-k">연속 출석</div><div class="pstat-v">🔥 ${Math.max(1, (state.streak && state.streak.count) || 1)}일</div></div>
     `;
@@ -2409,6 +2411,15 @@
       puzChip.onclick = () => { playSfx("pop", 0.5); openShadowGame(shadowCurrentTheme); };
       wrap.appendChild(puzChip);
     }
+    // v24: Quick 1-tap Finger Tracing Studio chip in BOTH Simple & Full Village!
+    const traceChip = document.createElement("button");
+    traceChip.className = "loc-chip";
+    traceChip.style.background = "linear-gradient(135deg,#DCFCE7,#FEF3C7)";
+    traceChip.style.borderColor = "#22C55E";
+    traceChip.style.color = "#166534";
+    traceChip.textContent = "✏️ 한글·숫자 쓰기";
+    traceChip.onclick = () => { playSfx("pop", 0.52, 1.1); if (window.KKORYONG_TRACING) window.KKORYONG_TRACING.open(); };
+    wrap.appendChild(traceChip);
     const enterBtn = document.getElementById("btnEnterNearby");
     if (enterBtn && worldState.nearbyLoc) {
       enterBtn.textContent = `🚪 ${worldState.nearbyLoc.emoji} ${worldState.nearbyLoc.ko} 들어가기!`;
@@ -8168,6 +8179,8 @@
     if (bPar) bPar.onclick = openParentGate;
     const bPuz = document.getElementById("btnToyToPuzzle");
     if (bPuz) bPuz.onclick = () => { playSfx("pop", 0.55, 1.12); openShadowGame(shadowCurrentTheme); };
+    const bTrc = document.getElementById("btnToyToTrace");
+    if (bTrc) bTrc.onclick = () => { playSfx("pop", 0.55, 1.15); if (window.KKORYONG_TRACING) window.KKORYONG_TRACING.open(); };
     const bStk = document.getElementById("btnToyToStickers");
     if (bStk) bStk.onclick = () => { playSfx("sparkle", 0.55, 1.15); openStickerBook(); };
     const bOpenPlay = document.getElementById("btnOpenPlayground");
@@ -8844,6 +8857,18 @@
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     });
   }
+
+  // Expose clean bridge for modular studios (Tracing v24, Storybook v25, etc.)
+  window.KKORYONG_API = {
+    getState: () => state,
+    saveState,
+    refreshHUD,
+    showToast,
+    showView,
+    playSfx,
+    playVoiceSequence,
+    awardRandomSticker,
+  };
 
   // Boot directly into the 100% Full-Screen Living Character Playground!
   ensureStickerState();

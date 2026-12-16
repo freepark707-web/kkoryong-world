@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="꼬룡이 월드" />
   <link rel="apple-touch-icon" href="./assets/kkoryong.png?v=19" />
   <link rel="icon" type="image/png" href="./assets/kkoryong.png?v=19" />
-  <link rel="stylesheet" href="./styles.css?v=23" />
+  <link rel="stylesheet" href="./styles.css?v=24" />
 </head>
 <body>
   <div class="app-shell">
@@ -50,10 +50,11 @@
             <button class="toy-char-btn" data-toychar="naryong" title="나룡이"><img src="./assets/naryong.png?v=19" alt="나룡이" /></button>
           </div>
           <div class="toy-nav-dock">
+            <button class="toy-nav-pill toy-nav-trace" id="btnToyToTrace">✏️ 쓰기</button>
             <button class="toy-nav-pill toy-nav-card" id="btnToyToMemory">🃏 카드</button>
             <button class="toy-nav-pill toy-nav-puzzle" id="btnToyToPuzzle">🧩 퍼즐</button>
             <button class="toy-nav-pill toy-nav-color" id="btnToyToColor">🎨 색칠</button>
-            <button class="toy-nav-pill toy-nav-sticker" id="btnToyToStickers">📒 도감</button>
+            <button class="toy-nav-pill toy-nav-icon toy-nav-sticker" id="btnToyToStickers" title="스티커북">📒</button>
             <button class="toy-nav-pill toy-nav-icon toy-nav-world" id="btnToyToWorld" title="동화 마을">🗺️</button>
             <button class="toy-nav-pill toy-nav-icon" id="btnToyBgm" title="음악">🎵</button>
             <button class="toy-nav-pill toy-nav-icon" id="btnToyParent" title="부모">🔒</button>
@@ -623,6 +624,39 @@
         <div class="sticker-book-grid" id="stickerBookGrid"></div>
       </div>
     </section>
+
+    <!-- VIEW 19: 100dvh FINGER TRACING STUDIO (숫자 1~10 · 한글 자음/모음 따라쓰기 v24!) -->
+    <section id="viewTracingPlay" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="playground">⬅ 놀이터</button>
+        <div class="sub-title">✏️ 꼬룡이 따라 쓰기</div>
+        <div class="pill pill-paint compact-paint-pill" id="traceCountPill">⭐ 0 / 34</div>
+      </div>
+
+      <div class="color-cat-strip" id="traceCatStrip">
+        <button class="color-cat-btn active" data-tracecat="numbers">🔢 숫자 1~10</button>
+        <button class="color-cat-btn" data-tracecat="consonants">🇰🇷 자음 ㄱ~ㅎ</button>
+        <button class="color-cat-btn" data-tracecat="vowels">✨ 모음 ㅏ~ㅣ</button>
+      </div>
+
+      <div class="trace-char-strip" id="traceCharStrip"></div>
+
+      <div class="trace-word-card" id="traceWordCard"></div>
+
+      <div class="focus-banner" id="traceBanner">⭐ 초록 별 1번부터 반짝길을 따라 쓱~ 그려보세요!</div>
+
+      <div class="trace-canvas-stage">
+        <div class="trace-canvas-frame">
+          <canvas id="traceCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="trace-controls">
+        <button class="back-btn trace-ctrl-btn" id="btnTracePrev">⬅ 이전</button>
+        <button class="back-btn trace-ctrl-btn trace-reset-btn" id="btnTraceReset">🔄 다시</button>
+        <button class="candy-btn candy-green trace-next-btn" id="btnTraceNext">다음 글자 ➡️</button>
+      </div>
+    </section>
   </div>
 
   <!-- Global Floating Drag Ghost for Touch/Mouse Drag Puzzles -->
@@ -702,7 +736,8 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data.js?v=23"></script>
-  <script src="./app.js?v=23"></script>
+  <script src="./data.js?v=24"></script>
+  <script src="./tracing.js?v=24"></script>
+  <script src="./app.js?v=24"></script>
 </body>
 </html>

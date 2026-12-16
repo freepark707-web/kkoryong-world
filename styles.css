@@ -4641,3 +4641,190 @@ html, body {
   justify-content: center;
   font-size: 40px;
 }
+
+
+/* ==================== v24: FINGER TRACING STUDIO (100dvh NATIVE) ==================== */
+.toy-nav-trace {
+  background: linear-gradient(135deg, #22C55E, #10B981) !important;
+  color: #FFFFFF !important;
+  border-color: #FFFFFF !important;
+  box-shadow: 0 4px 0 #15803D, 0 8px 16px rgba(16, 185, 129, 0.35) !important;
+}
+
+#viewTracingPlay.active {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding: 8px 10px 10px;
+  gap: 6px;
+  background: linear-gradient(180deg, #FFF7ED 0%, #F0FDF4 55%, #EFF6FF 100%);
+}
+
+.trace-char-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.trace-char-strip::-webkit-scrollbar { display: none; }
+
+.trace-char-chip {
+  position: relative;
+  min-width: 44px;
+  height: 40px;
+  border-radius: 14px;
+  border: 2.5px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #334155;
+  font-size: 19px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 3px 0 #CBD5E1;
+  transition: transform 0.12s;
+}
+.trace-char-chip.active {
+  background: linear-gradient(135deg, #34D399, #10B981);
+  color: #FFFFFF;
+  border-color: #059669;
+  box-shadow: 0 3px 0 #047857;
+  transform: translateY(-1px);
+}
+.trace-char-chip.done {
+  border-color: #F59E0B;
+  background: #FEF3C7;
+  color: #92400E;
+}
+.trace-char-chip.done.active {
+  background: linear-gradient(135deg, #F59E0B, #EC4899);
+  color: #FFFFFF;
+  border-color: #D97706;
+}
+.trace-done-dot {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  font-size: 11px;
+  font-style: normal;
+}
+
+.trace-word-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 2.5px solid #FDE68A;
+  border-radius: 18px;
+  padding: 6px 12px;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.12);
+  flex-shrink: 0;
+}
+.trace-word-emoji {
+  font-size: 32px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.trace-count-icons {
+  font-size: 17px;
+  line-height: 1.15;
+  max-width: 116px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  flex-shrink: 0;
+}
+.trace-word-info {
+  flex: 1;
+  min-width: 0;
+}
+.trace-word-ko {
+  font-size: 15px;
+  font-weight: 900;
+  color: #1E293B;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trace-word-vi {
+  font-size: 12px;
+  font-weight: 800;
+  color: #64748B;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trace-speak-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2.5px solid #38BDF8;
+  background: #E0F2FE;
+  font-size: 19px;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 3px 0 #0284C7;
+}
+.trace-speak-btn:active { transform: translateY(2px); }
+
+#traceBanner.celebrate {
+  background: linear-gradient(135deg, #FEF3C7, #FCE7F3);
+  border-color: #F59E0B;
+  color: #9A3412;
+}
+
+.trace-canvas-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+}
+.trace-canvas-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#traceCanvas {
+  border-radius: 26px;
+  border: 5px solid #FDBA74;
+  box-shadow: 0 10px 26px rgba(249, 115, 22, 0.18), inset 0 0 0 3px #FEF3C7;
+  touch-action: none;
+  cursor: crosshair;
+  background: #FFFDF7;
+}
+
+.trace-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+.trace-ctrl-btn {
+  padding: 10px 14px !important;
+  font-size: 14px !important;
+  border-radius: 16px !important;
+}
+.trace-next-btn {
+  flex: 1;
+  padding: 11px 16px !important;
+  font-size: 16px !important;
+  border-radius: 18px !important;
+}
+.trace-next-btn.pulse-ready {
+  animation: traceNextPulse 0.9s ease-in-out infinite;
+}
+@keyframes traceNextPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
