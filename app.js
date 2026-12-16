@@ -5860,7 +5860,7 @@
   const toyCharImgs = {};
   ["gwiryeong", "kkoryong", "ttungryong", "naryong"].forEach((cid) => {
     const im = new Image();
-    im.src = `./assets/${cid}.png`;
+    im.src = `./assets/${cid}.png?v=19`;
     toyCharImgs[cid] = im;
   });
   const toyKkRun1 = new Image(); toyKkRun1.src = "./assets/kkoryong_run1.png";
