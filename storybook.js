@@ -524,6 +524,7 @@
     } else {
       api.showToast(`📖 《${book.titleKo}》 또 읽었어요! 정말 멋져요! ✨`);
     }
+    if (window.KKORYONG_ADVENTURE) window.KKORYONG_ADVENTURE.markStepDone("story");
     sb.bookIdx = (sb.bookIdx + 1) % STORY_BOOKS.length;
     sb.pageIdx = 0;
     renderStoryPage(true);

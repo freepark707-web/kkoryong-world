@@ -2021,6 +2021,7 @@
       viewStickerBook: "📒 스티커북",
       viewTracingPlay: "✏️ 한글·숫자 쓰기",
       viewStoryPlay: "📖 꼬룡이 동화극장",
+      viewAdventure: "⭐ 오늘의 모험",
     };
     const label = map[viewId];
     if (label) {
@@ -3754,6 +3755,7 @@
     const reward = Math.max(4, Math.min(10, memState.pairCount + 2));
     state.paint += reward;
     state.memoryWins = (state.memoryWins || 0) + 1;
+        if (window.KKORYONG_ADVENTURE) window.KKORYONG_ADVENTURE.markStepDone("focus");
     const stkRes = awardRandomSticker();
     saveState();
     refreshHUD();
@@ -8206,6 +8208,8 @@
     if (bTLang) bTLang.onclick = cycleGlobalLanguage;
     const bHLang = document.getElementById("btnHomeLang");
     if (bHLang) bHLang.onclick = cycleGlobalLanguage;
+    const bAdv = document.getElementById("btnToyToAdventure");
+    if (bAdv) bAdv.onclick = () => { playSfx("sparkle", 0.6, 1.15); if (window.KKORYONG_ADVENTURE) window.KKORYONG_ADVENTURE.open(); };
     const bSty = document.getElementById("btnToyToStory");
     if (bSty) bSty.onclick = () => { playSfx("sparkle", 0.58, 1.12); if (window.KKORYONG_STORYBOOK) window.KKORYONG_STORYBOOK.open(); };
     const bTrc = document.getElementById("btnToyToTrace");
@@ -8529,6 +8533,7 @@
           const reward = 6;
           state.paint += reward;
           const stkRes = awardRandomSticker();
+        if (window.KKORYONG_ADVENTURE) window.KKORYONG_ADVENTURE.markStepDone("focus");
           saveState();
           refreshHUD();
           const stkLine = stkRes && stkRes.sticker
@@ -8775,6 +8780,7 @@
         const reward = puzState.total === 9 ? 9 : puzState.total === 6 ? 7 : 5;
         state.paint += reward;
         const stkRes = awardRandomSticker(puzState.picId);
+        if (window.KKORYONG_ADVENTURE) window.KKORYONG_ADVENTURE.markStepDone("focus");
         saveState();
         refreshHUD();
         const picKeys = Object.keys(PUZZLE_PICTURES);
@@ -8989,6 +8995,7 @@
 
     if (window.KKORYONG_TRACING && window.KKORYONG_TRACING.refreshUI) window.KKORYONG_TRACING.refreshUI();
     if (window.KKORYONG_STORYBOOK && window.KKORYONG_STORYBOOK.refreshUI) window.KKORYONG_STORYBOOK.refreshUI();
+    if (window.KKORYONG_ADVENTURE && window.KKORYONG_ADVENTURE.refreshUI) window.KKORYONG_ADVENTURE.refreshUI();
   }
 
   // Expose clean bridge for modular studios (Tracing v24, Storybook v25, etc.)
@@ -9001,6 +9008,9 @@
     playSfx,
     playVoiceSequence,
     awardRandomSticker,
+    openMemory: () => openMemoryGame(4, memCurrentTheme, "listen_open"),
+    openShadow: () => openShadowGame(shadowCurrentTheme),
+    openPuzzle: () => openPuzzleGame(puzCurrentPic, 4),
   };
 
   // Boot directly into the 100% Full-Screen Living Character Playground!

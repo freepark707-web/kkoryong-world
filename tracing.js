@@ -451,6 +451,7 @@
         } else {
           api.showToast(`✨ "${item.ch}" 또 한 번 멋지게 썼어요! 최고!`);
         }
+        if (window.KKORYONG_ADVENTURE) window.KKORYONG_ADVENTURE.markStepDone("trace");
         setTimeout(() => speakItem(item), 380);
       }
       renderTopUI();
