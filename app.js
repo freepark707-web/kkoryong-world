@@ -1696,6 +1696,7 @@
     if (allowCelebration && pct >= 100 && !state.completedWords.includes(currentWord.id)) {
       const prevTowers = getUnlockedTowers().length;
       state.completedWords.push(currentWord.id);
+      awardRandomSticker(currentWord.id);
       saveState();
       refreshHUD();
       const newTowers = getUnlockedTowers();
@@ -3255,30 +3256,71 @@
   let memState = null;
   let memCurrentTheme = "brothers";
   let memCurrentPairs = 4;
+  let memCurrentMode = "pairs"; // "pairs" | "listen_open" | "listen_flip"
   let memPeekTimer = null;
 
-  function getMemoryGridDims(pairCount) {
+  function getMemoryGridDims(totalCards) {
     const isPortrait = window.innerHeight > window.innerWidth;
-    if (pairCount <= 2) return { cols: 2, rows: 2 };
-    if (pairCount === 3) return isPortrait ? { cols: 2, rows: 3 } : { cols: 3, rows: 2 };
-    if (pairCount === 4) return isPortrait ? { cols: 2, rows: 4 } : { cols: 4, rows: 2 };
-    if (pairCount === 6) return isPortrait ? { cols: 3, rows: 4 } : { cols: 4, rows: 3 };
-    return { cols: 4, rows: 4 }; // 8 pairs = 16 cards (4x4 fits 100dvh!)
+    if (totalCards <= 4) return { cols: 2, rows: 2 };
+    if (totalCards <= 6) return isPortrait ? { cols: 2, rows: 3 } : { cols: 3, rows: 2 };
+    if (totalCards <= 8) return isPortrait ? { cols: 2, rows: 4 } : { cols: 4, rows: 2 };
+    if (totalCards <= 12) return isPortrait ? { cols: 3, rows: 4 } : { cols: 4, rows: 3 };
+    return { cols: 4, rows: 4 };
   }
 
   function applyMemoryGridLayout() {
     if (!memState) return;
     const grid = document.getElementById("memoryGrid");
     if (!grid) return;
-    const { cols, rows } = getMemoryGridDims(memState.pairCount);
+    const totalCards = memState.deck ? memState.deck.length : (memState.pairCount * 2);
+    const { cols, rows } = getMemoryGridDims(totalCards);
     grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
     grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
-    grid.classList.toggle("dense-16", memState.pairCount >= 8);
+    grid.classList.toggle("dense-16", totalCards >= 16);
   }
 
-  function buildMemoryDeck(themeId, pairCount) {
+  function buildUniqueListenPool(themeId) {
+    const tDef = MEMORY_THEMES[themeId] || MEMORY_THEMES.brothers;
+    if (tDef.pairMode === "number_dots") {
+      return tDef.pairs.map((p) => ({
+        uid: `ls_num_${p.key}`, matchKey: p.key, kind: "num",
+        num: p.num, ko: p.ko, vi: p.vi, sayNum: p.num, flipped: false, matched: false,
+      }));
+    }
+    if (tDef.pairMode === "color_match") {
+      return tDef.pairs.map((p) => ({
+        uid: `ls_col_${p.key}`, matchKey: p.key, kind: "color_obj",
+        hex: p.hex, emoji: p.emoji, ko: p.ko, vi: p.vi, sayColor: p.colorId, flipped: false, matched: false,
+      }));
+    }
+    let pool = [];
+    if (themeId === "mix") {
+      pool = [
+        ...MEMORY_THEMES.brothers.cards,
+        ...MEMORY_THEMES.animals.cards,
+        ...MEMORY_THEMES.bakery.cards,
+        ...MEMORY_THEMES.space.cards,
+      ];
+    } else {
+      pool = tDef.cards || [];
+    }
+    return pool.map((c) => ({
+      uid: `ls_${c.key}`, matchKey: c.key, kind: "img", ...c, flipped: false, matched: false,
+    }));
+  }
+
+  function buildMemoryDeck(themeId, pairCount, mode = "pairs") {
     const tDef = MEMORY_THEMES[themeId] || MEMORY_THEMES.brothers;
     const deck = [];
+
+    if (mode !== "pairs") {
+      const targetCards = pairCount <= 2 ? 4 : pairCount === 3 ? 6 : 8;
+      const pool = buildUniqueListenPool(themeId);
+      const chosen = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(targetCards, pool.length));
+      chosen.forEach((c) => deck.push({ ...c, flipped: false, matched: false }));
+      deck.sort(() => Math.random() - 0.5);
+      return deck;
+    }
 
     if (tDef.pairMode === "number_dots") {
       const chosen = [...tDef.pairs].sort(() => Math.random() - 0.5).slice(0, pairCount);
@@ -3316,15 +3358,33 @@
   }
 
   function speakMemoryCard(card) {
+    if (!card) return;
     if (card.sayNum) speakNumber(card.sayNum);
     else if (card.sayColor) speakColor(card.sayColor);
     else if (card.sayWord) speakWord(card.sayWord);
     else if (card.sayReact) speakReact(card.sayReact);
   }
 
-  function setMemoryBanner(msg) {
+  function setMemoryBanner(msg, isAudioPrompt = false) {
     const el = document.getElementById("memoryBanner");
-    if (el) el.textContent = msg;
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle("audio-prompt-banner", !!isAudioPrompt);
+  }
+
+  function announceListenTarget(playAudio = true) {
+    if (!memState || memState.mode === "pairs") return;
+    const tIdx = memState.listenQueue[memState.listenPos];
+    if (tIdx === undefined) return;
+    const targetCard = memState.deck[tIdx];
+    if (!targetCard) return;
+    const viPart = targetCard.vi ? ` (${targetCard.vi})` : "";
+    const verb = memState.mode === "listen_open" ? "찾아 톡! 눌러봐요!" : "어디 있지? 뒤집어 봐요!";
+    setMemoryBanner(`🔊 "${targetCard.ko}"${viPart} ${verb}`, true);
+    if (playAudio) {
+      playSfx("chime", 0.35, 1.15);
+      setTimeout(() => speakMemoryCard(targetCard), 120);
+    }
   }
 
   function spawnMemoryCardSparkles(cardIndex) {
@@ -3354,57 +3414,101 @@
     }
   }
 
-  function openMemoryGame(pairCount = memCurrentPairs || 4, themeId = memCurrentTheme || "brothers") {
+  function openMemoryGame(pairCount = memCurrentPairs || 4, themeId = memCurrentTheme || "brothers", mode = memCurrentMode || "pairs") {
     clearTimeout(memPeekTimer);
     memCurrentPairs = [2, 3, 4, 6, 8].includes(pairCount) ? pairCount : 4;
     memCurrentTheme = MEMORY_THEMES[themeId] ? themeId : "brothers";
+    memCurrentMode = ["pairs", "listen_open", "listen_flip"].includes(mode) ? mode : "pairs";
     showView("viewMemoryPlay");
 
     const shell = document.getElementById("memShell");
     if (shell) {
       shell.className = `mem-fullscreen-shell theme-${memCurrentTheme}`;
     }
+    document.querySelectorAll("[data-memmode]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-memmode") === memCurrentMode);
+    });
     document.querySelectorAll("[data-memtheme]").forEach((b) => {
       b.classList.toggle("active", b.getAttribute("data-memtheme") === memCurrentTheme);
     });
     document.querySelectorAll("[data-memlevel]").forEach((b) => {
-      b.classList.toggle("active", Number(b.getAttribute("data-memlevel")) === memCurrentPairs);
+      const lv = Number(b.getAttribute("data-memlevel"));
+      b.classList.toggle("active", lv === memCurrentPairs);
+      // In listen modes, max unique cards is 8 (levels 2=4장, 3=6장, 4=8장)
+      if (memCurrentMode !== "pairs" && lv >= 6) {
+        b.style.display = "none";
+      } else {
+        b.style.display = "";
+      }
     });
+    if (memCurrentMode !== "pairs" && memCurrentPairs >= 6) {
+      memCurrentPairs = 4;
+      document.querySelectorAll("[data-memlevel]").forEach((b) => {
+        b.classList.toggle("active", Number(b.getAttribute("data-memlevel")) === 4);
+      });
+    }
 
-    const deck = buildMemoryDeck(memCurrentTheme, memCurrentPairs);
-    // Start with brief opening peek so 4~6yo child sees all cards & focuses immediately!
-    deck.forEach((c) => { c.flipped = true; });
+    const deck = buildMemoryDeck(memCurrentTheme, memCurrentPairs, memCurrentMode);
+    const listenQueue = deck.map((_, i) => i).sort(() => Math.random() - 0.5);
+
+    if (memCurrentMode === "listen_open") {
+      deck.forEach((c) => { c.flipped = true; });
+    } else {
+      // Brief opening peek for pairs & listen_flip
+      deck.forEach((c) => { c.flipped = true; });
+    }
 
     memState = {
+      mode: memCurrentMode,
       themeId: memCurrentTheme,
-      pairCount: memCurrentPairs,
+      pairCount: memCurrentMode === "pairs" ? memCurrentPairs : deck.length,
       deck,
+      listenQueue,
+      listenPos: 0,
       picked: [],
       matchedPairs: 0,
       combo: 0,
-      locked: true,
+      locked: memCurrentMode !== "listen_open",
     };
 
     const tDef = MEMORY_THEMES[memCurrentTheme];
-    setMemoryBanner(`👀 ${tDef.name} — 어디 있는지 반짝 기억해봐요!`);
     buildMemoryBoardDOM();
     syncMemoryCardClasses();
 
-    const peekMs = memCurrentPairs >= 6 ? 1900 : 1350;
-    memPeekTimer = setTimeout(() => {
-      if (!memState) return;
-      memState.deck.forEach((c) => { if (!c.matched) c.flipped = false; });
-      memState.locked = false;
-      syncMemoryCardClasses();
-      playSfx("pop", 0.45, 0.92);
-      setMemoryBanner(
-        tDef.pairMode === "number_dots"
-          ? "🔢 숫자와 같은 개수 그림을 짝지어 보세요!"
-          : tDef.pairMode === "color_match"
-          ? "🎨 같은 색깔 짝꿍 카드를 찾아보세요!"
-          : "🃏 똑같은 짝꿍 카드 2장을 찾아 뒤집어 보세요!"
-      );
-    }, peekMs);
+    if (memCurrentMode === "listen_open") {
+      setMemoryBanner("🔊 소리를 잘 듣고 맞는 그림을 톡! 눌러봐요!", true);
+      memPeekTimer = setTimeout(() => {
+        if (!memState || memState.mode !== "listen_open") return;
+        announceListenTarget(true);
+      }, 320);
+    } else if (memCurrentMode === "listen_flip") {
+      setMemoryBanner(`👀 ${tDef.name} — 2초 동안 그림 위치를 기억해봐요!`);
+      memPeekTimer = setTimeout(() => {
+        if (!memState || memState.mode !== "listen_flip") return;
+        memState.deck.forEach((c) => { if (!c.matched) c.flipped = false; });
+        memState.locked = false;
+        syncMemoryCardClasses();
+        playSfx("pop", 0.45, 0.92);
+        announceListenTarget(true);
+      }, 2150);
+    } else {
+      setMemoryBanner(`👀 ${tDef.name} — 어디 있는지 반짝 기억해봐요!`);
+      const peekMs = memCurrentPairs >= 6 ? 1900 : 1350;
+      memPeekTimer = setTimeout(() => {
+        if (!memState || memState.mode !== "pairs") return;
+        memState.deck.forEach((c) => { if (!c.matched) c.flipped = false; });
+        memState.locked = false;
+        syncMemoryCardClasses();
+        playSfx("pop", 0.45, 0.92);
+        setMemoryBanner(
+          tDef.pairMode === "number_dots"
+            ? "🔢 숫자와 같은 개수 그림을 짝지어 보세요!"
+            : tDef.pairMode === "color_match"
+            ? "🎨 같은 색깔 짝꿍 카드를 찾아보세요!"
+            : "🃏 똑같은 짝꿍 카드 2장을 찾아 뒤집어 보세요!"
+        );
+      }, peekMs);
+    }
   }
 
   function buildMemoryBoardDOM() {
@@ -3468,7 +3572,8 @@
   function syncMemoryCardClasses() {
     if (!memState) return;
     const prog = document.getElementById("memoryProgressInfo");
-    if (prog) prog.textContent = `🃏 ${memState.matchedPairs} / ${memState.pairCount}`;
+    const icon = memState.mode === "pairs" ? "🃏" : "🔊";
+    if (prog) prog.textContent = `${icon} ${memState.matchedPairs} / ${memState.pairCount}`;
     const comboEl = document.getElementById("memoryComboBadge");
     if (comboEl) {
       if (memState.combo >= 2) {
@@ -3492,6 +3597,22 @@
     if (!memState || memState.locked) return;
     const grid = document.getElementById("memoryGrid");
     if (!grid) return;
+
+    if (memState.mode !== "pairs") {
+      const tIdx = memState.listenQueue[memState.listenPos];
+      if (tIdx === undefined) return;
+      playSfx("sparkle", 0.65, 1.15);
+      announceListenTarget(true);
+      const el = grid.children[tIdx];
+      if (el) {
+        el.classList.remove("hint-wiggle");
+        void el.offsetWidth;
+        el.classList.add("hint-wiggle");
+        setTimeout(() => el.classList.remove("hint-wiggle"), 1250);
+      }
+      return;
+    }
+
     let targetKey = null;
     if (memState.picked.length === 1) {
       targetKey = memState.deck[memState.picked[0]].matchKey;
@@ -3515,12 +3636,98 @@
     });
   }
 
+  function celebrateMemoryVictory() {
+    const reward = Math.max(4, Math.min(10, memState.pairCount + 2));
+    state.paint += reward;
+    state.memoryWins = (state.memoryWins || 0) + 1;
+    const stkRes = awardRandomSticker();
+    saveState();
+    refreshHUD();
+
+    const themeKeys = Object.keys(MEMORY_THEMES);
+    const nextTheme = themeKeys[(themeKeys.indexOf(memCurrentTheme) + 1) % themeKeys.length];
+    const nextLevel = memCurrentPairs === 2 ? 3 : memCurrentPairs === 3 ? 4 : memCurrentPairs === 4 ? 6 : memCurrentPairs === 6 ? 8 : 8;
+    const stkLine = stkRes && stkRes.sticker
+      ? `\n${stkRes.isNew ? "🌟 새 스티커 획득!" : "✨ 반짝 스티커 보너스!"} [${stkRes.sticker.emoji} ${stkRes.sticker.ko}] (${stkRes.total}/${stkRes.max})`
+      : "";
+
+    setTimeout(() => {
+      playSfx("fanfare", 0.72);
+      setTimeout(() => speakPraise(false), 500);
+      openRewardModal({
+        img: (stkRes && stkRes.sticker && stkRes.sticker.img) || "./assets/gwiryeong.png",
+        title: memState.mode === "pairs" ? "🃏 짝꿍 카드 모두 찾았어요! 🎉" : "🔊 소리 듣고 모두 맞혔어요! 🎉",
+        desc: `집중력 최고!! 마법 물감 🎨 +${reward}개 선물!${stkLine}`,
+        buttons: [
+          { label: `✨ ${MEMORY_THEMES[nextTheme].name} 도전!`, cls: "candy-btn candy-pink", onClick: () => openMemoryGame(memCurrentPairs, nextTheme, memCurrentMode) },
+          { label: "📒 스티커북 구경하기!", cls: "candy-btn candy-blue", onClick: () => openStickerBook() },
+          { label: nextLevel > memCurrentPairs && memCurrentMode === "pairs" ? `👑 ${nextLevel * 2}장 도전!` : "🃏 한 판 더!", cls: "candy-btn candy-green", onClick: () => openMemoryGame(memCurrentMode === "pairs" ? nextLevel : memCurrentPairs, memCurrentTheme, memCurrentMode) },
+          { label: "💖 놀이터로", cls: "back-btn", onClick: () => showView("viewPlayground") },
+        ],
+      });
+    }, 440);
+  }
+
   function onFlipMemoryCard(idx) {
     if (!memState || memState.locked) return;
     const card = memState.deck[idx];
-    if (card.flipped || card.matched) return;
+    if (card.matched) return;
 
     ensureBgmPlaying();
+
+    // ---- LISTEN MODES (listen_open & listen_flip) ----
+    if (memState.mode !== "pairs") {
+      const targetIdx = memState.listenQueue[memState.listenPos];
+      const targetCard = memState.deck[targetIdx];
+      if (!targetCard) return;
+
+      if (memState.mode === "listen_flip" && card.flipped) return;
+
+      memState.locked = true;
+      card.flipped = true;
+      syncMemoryCardClasses();
+
+      if (idx === targetIdx || card.matchKey === targetCard.matchKey) {
+        card.matched = true;
+        memState.matchedPairs += 1;
+        memState.combo += 1;
+        memState.listenPos += 1;
+        const comboPitch = Math.min(1.4, 1.0 + (memState.combo - 1) * 0.1);
+        playSfx("sparkle", 0.68, comboPitch);
+        playSfx("coin", 0.52, comboPitch);
+        spawnMemoryCardSparkles(idx);
+        syncMemoryCardClasses();
+        setMemoryBanner(`🎉 딩동댕! "${card.ko}" 정확하게 찾았어요! 💖`);
+
+        if (memState.matchedPairs >= memState.pairCount) {
+          celebrateMemoryVictory();
+        } else {
+          setTimeout(() => {
+            if (!memState) return;
+            memState.locked = false;
+            announceListenTarget(true);
+          }, 760);
+        }
+      } else {
+        const grid = document.getElementById("memoryGrid");
+        if (grid && grid.children[idx]) grid.children[idx].classList.add("mismatch");
+        memState.combo = 0;
+        playSfx("pop", 0.35, 0.75);
+        setMemoryBanner(`앗! 이건 "${card.ko}"예요~ 다시 들어봐요! 🔊`, true);
+        setTimeout(() => {
+          if (!memState) return;
+          if (memState.mode === "listen_flip") card.flipped = false;
+          if (grid && grid.children[idx]) grid.children[idx].classList.remove("mismatch");
+          memState.locked = false;
+          syncMemoryCardClasses();
+          announceListenTarget(true);
+        }, 850);
+      }
+      return;
+    }
+
+    // ---- CLASSIC PAIRS MODE ----
+    if (card.flipped) return;
     card.flipped = true;
     playSfx("pop", 0.55, 1.04 + memState.picked.length * 0.12);
     speakMemoryCard(card);
@@ -3555,28 +3762,7 @@
           );
 
           if (memState.matchedPairs >= memState.pairCount) {
-            const reward = memState.pairCount + 2;
-            state.paint += reward;
-            state.memoryWins = (state.memoryWins || 0) + 1;
-            saveState();
-            refreshHUD();
-            const themeKeys = Object.keys(MEMORY_THEMES);
-            const nextTheme = themeKeys[(themeKeys.indexOf(memCurrentTheme) + 1) % themeKeys.length];
-            const nextLevel = memCurrentPairs === 2 ? 3 : memCurrentPairs === 3 ? 4 : memCurrentPairs === 4 ? 6 : memCurrentPairs === 6 ? 8 : 8;
-            setTimeout(() => {
-              playSfx("fanfare", 0.72);
-              setTimeout(() => speakPraise(false), 500);
-              openRewardModal({
-                img: "./assets/gwiryeong.png",
-                title: "🃏 짝꿍 카드 모두 찾았어요! 🎉",
-                desc: `집중력 최고!! 마법 물감 🎨 +${reward}개를 선물로 드려요!\n다른 테마나 더 많은 카드에도 도전해 볼까요?`,
-                buttons: [
-                  { label: `✨ ${MEMORY_THEMES[nextTheme].name} 도전!`, cls: "candy-btn candy-pink", onClick: () => openMemoryGame(memCurrentPairs, nextTheme) },
-                  { label: nextLevel > memCurrentPairs ? `👑 ${nextLevel * 2}장 도전!` : "🃏 한 판 더!", cls: "candy-btn candy-green", onClick: () => openMemoryGame(nextLevel, memCurrentTheme) },
-                  { label: "💖 마법 놀이터로", cls: "back-btn", onClick: () => showView("viewPlayground") },
-                ],
-              });
-            }, 460);
+            celebrateMemoryVictory();
           }
         }, 300);
       } else {
@@ -5647,19 +5833,33 @@
   document.querySelectorAll("[data-memlevel]").forEach((btn) => {
     btn.onclick = () => {
       playSfx("pop", 0.5);
-      openMemoryGame(Number(btn.getAttribute("data-memlevel")) || 4, memCurrentTheme);
+      openMemoryGame(Number(btn.getAttribute("data-memlevel")) || 4, memCurrentTheme, memCurrentMode);
+    };
+  });
+  document.querySelectorAll("[data-memmode]").forEach((btn) => {
+    btn.onclick = () => {
+      playSfx("pop", 0.5, 1.12);
+      openMemoryGame(memCurrentPairs, memCurrentTheme, btn.getAttribute("data-memmode") || "pairs");
     };
   });
   document.querySelectorAll("[data-memtheme]").forEach((btn) => {
     btn.onclick = () => {
-      playSfx("pop", 0.55, 1.12);
-      openMemoryGame(memCurrentPairs, btn.getAttribute("data-memtheme") || "brothers");
+      playSfx("pop", 0.5, 1.08);
+      openMemoryGame(memCurrentPairs, btn.getAttribute("data-memtheme") || "brothers", memCurrentMode);
     };
   });
+  const memBannerBtn = document.getElementById("memoryBanner");
+  if (memBannerBtn) {
+    memBannerBtn.onclick = () => {
+      if (memState && memState.mode !== "pairs" && !memState.locked) {
+        announceListenTarget(true);
+      }
+    };
+  }
   const btnMemHint = document.getElementById("btnMemHint");
   if (btnMemHint) btnMemHint.onclick = triggerMemoryHint;
   const btnMemRestart = document.getElementById("btnMemRestart");
-  if (btnMemRestart) btnMemRestart.onclick = () => { playSfx("pop", 0.5); openMemoryGame(memCurrentPairs, memCurrentTheme); };
+  if (btnMemRestart) btnMemRestart.onclick = () => { playSfx("pop", 0.5); openMemoryGame(memCurrentPairs, memCurrentTheme, memCurrentMode); };
   const btnMemBackPlay = document.getElementById("btnMemBackPlay");
   if (btnMemBackPlay) btnMemBackPlay.onclick = () => { playSfx("pop", 0.5); showView("viewPlayground"); };
 
@@ -7557,11 +7757,638 @@
     }
     const bPar = document.getElementById("btnToyParent");
     if (bPar) bPar.onclick = openParentGate;
+    const bPuz = document.getElementById("btnToyToPuzzle");
+    if (bPuz) bPuz.onclick = () => { playSfx("pop", 0.55, 1.12); openShadowGame(shadowCurrentTheme); };
+    const bStk = document.getElementById("btnToyToStickers");
+    if (bStk) bStk.onclick = () => { playSfx("sparkle", 0.55, 1.15); openStickerBook(); };
     const bOpenPlay = document.getElementById("btnOpenPlayground");
     if (bOpenPlay) bOpenPlay.onclick = () => { playSfx("sparkle", 0.6); showView("viewPlayground"); };
   }
 
+  // ============================================================================
+  // v21: 24-STICKER COLLECTIBLE ALBUM + SHADOW MATCHING + 4/6/9 JIGSAW PUZZLE
+  // ============================================================================
+  const STICKER_ALBUM = [
+    { id: "gwiryeong",  ko: "귀룡이",   vi: "Gwiryeong",  emoji: "💙", img: "./assets/gwiryeong.png?v=19",  tint: "#FCE7F3", sayWord: "gwiryeong" },
+    { id: "kkoryong",   ko: "꼬룡이",   vi: "Kkoryong",   emoji: "💚", img: "./assets/kkoryong.png?v=19",   tint: "#DCFCE7", sayWord: "kkoryong" },
+    { id: "ttungryong", ko: "뚱룡이",   vi: "Ttungryong", emoji: "🩷", img: "./assets/ttungryong.png?v=19", tint: "#FFEDD5", sayWord: "ttungryong" },
+    { id: "naryong",    ko: "나룡이",   vi: "Naryong",    emoji: "💛", img: "./assets/naryong.png?v=19",    tint: "#EDE9FE", sayWord: "naryong" },
+    { id: "tiara",      ko: "마법 왕관", vi: "Vương miện", emoji: "👑", img: "./assets/prop_tiara_3d.png",  tint: "#FEF3C7", sayReact: "transform" },
+    { id: "wand",       ko: "별 마법봉", vi: "Đũa phép",   emoji: "🪄", img: "./assets/prop_wand_3d.png",   tint: "#FCE7F3", sayReact: "transform" },
+    { id: "heart_egg",  ko: "하트알",   vi: "Trứng tim",  emoji: "🥚", img: "./assets/sprite_heart_egg.png", tint: "#FFE4E6", sayReact: "egg" },
+    { id: "airship",    ko: "열기구",   vi: "Khinh khí cầu", emoji: "🎈", img: "./assets/sprite_airship.png", tint: "#E0F2FE", sayReact: "giggle" },
+    { id: "duck",       ko: "오리",     vi: "Con vịt",    emoji: "🦆", tint: "#FEF08A", sayWord: "duck" },
+    { id: "rabbit",     ko: "토끼",     vi: "Con thỏ",    emoji: "🐰", tint: "#FCE7F3", sayWord: "rabbit" },
+    { id: "butterfly",  ko: "나비",     vi: "Con bướm",   emoji: "🦋", tint: "#DDD6FE", sayWord: "butterfly" },
+    { id: "whale",      ko: "고래",     vi: "Cá voi",     emoji: "🐳", tint: "#BAE6FD", sayWord: "whale" },
+    { id: "turtle",     ko: "거북이",   vi: "Con rùa",    emoji: "🐢", tint: "#BBF7D0", sayWord: "turtle" },
+    { id: "octopus",    ko: "문어",     vi: "Bạch tuộc",  emoji: "🐙", tint: "#FBCFE8", sayWord: "octopus" },
+    { id: "apple",      ko: "사과",     vi: "Quả táo",    emoji: "🍎", tint: "#FECACA", sayWord: "apple" },
+    { id: "donut",      ko: "도넛",     vi: "Bánh donut", emoji: "🍩", tint: "#FDE68A", sayWord: "donut" },
+    { id: "cake",       ko: "케이크",   vi: "Bánh kem",   emoji: "🎂", tint: "#FBCFE8", sayWord: "cake" },
+    { id: "icecream",   ko: "아이스크림", vi: "Kem",       emoji: "🍦", tint: "#DBEAFE", sayWord: "icecream" },
+    { id: "cookie",     ko: "쿠키",     vi: "Bánh quy",   emoji: "🍪", tint: "#FED7AA", sayWord: "cookie" },
+    { id: "pizza",      ko: "피자",     vi: "Pizza",      emoji: "🍕", tint: "#FEF08A", sayWord: "pizza" },
+    { id: "rocket",     ko: "로켓",     vi: "Tên lửa",    emoji: "🚀", tint: "#C7D2FE", sayWord: "rocket" },
+    { id: "planet",     ko: "행성",     vi: "Hành tinh",  emoji: "🪐", tint: "#DDD6FE", sayWord: "planet" },
+    { id: "moon",       ko: "달",       vi: "Mặt trăng",  emoji: "🌙", tint: "#FEF08A", sayWord: "moon" },
+    { id: "rainbow",    ko: "무지개",   vi: "Cầu vồng",   emoji: "🌈", tint: "#BAE6FD", sayWord: "rainbow" },
+  ];
+
+  function ensureStickerState() {
+    if (!Array.isArray(state.collectedStickers)) {
+      state.collectedStickers = ["gwiryeong", "kkoryong"]; // 2 starter stickers so album feels welcoming!
+    }
+    return state.collectedStickers;
+  }
+
+  function awardRandomSticker(preferredId = null) {
+    const owned = ensureStickerState();
+    let picked = null;
+    if (preferredId) {
+      const exact = STICKER_ALBUM.find((s) => s.id === preferredId && !owned.includes(s.id));
+      if (exact) picked = exact;
+    }
+    if (!picked) {
+      const remaining = STICKER_ALBUM.filter((s) => !owned.includes(s.id));
+      if (remaining.length > 0) {
+        picked = remaining[Math.floor(Math.random() * remaining.length)];
+      }
+    }
+    if (picked) {
+      owned.push(picked.id);
+      saveState();
+      return { sticker: picked, isNew: true, total: owned.length, max: STICKER_ALBUM.length };
+    }
+    const bonus = STICKER_ALBUM[Math.floor(Math.random() * STICKER_ALBUM.length)];
+    return { sticker: bonus, isNew: false, total: owned.length, max: STICKER_ALBUM.length };
+  }
+
+  function openStickerBook() {
+    const owned = ensureStickerState();
+    const pill = document.getElementById("stickerCountPill");
+    if (pill) pill.textContent = `🌟 ${owned.length} / ${STICKER_ALBUM.length}`;
+    const grid = document.getElementById("stickerBookGrid");
+    if (grid) {
+      grid.innerHTML = "";
+      STICKER_ALBUM.forEach((stk) => {
+        const isOwned = owned.includes(stk.id);
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `sticker-album-card ${isOwned ? "owned" : "locked"}`;
+        const visual = stk.img
+          ? `<img class="stk-art-img" src="${stk.img}" alt="${stk.ko}" />`
+          : `<div class="stk-emoji-badge" style="background:${stk.tint};">${stk.emoji}</div>`;
+        card.innerHTML = `
+          <div class="stk-visual-box">${visual}</div>
+          <div class="stk-ko">${isOwned ? stk.ko : "???"}</div>
+          <div class="stk-vi">${isOwned ? stk.vi : "놀면 열려요!"}</div>
+        `;
+        card.onclick = () => {
+          if (isOwned) {
+            playSfx("sparkle", 0.58, 1.12);
+            speakMemoryCard(stk);
+            card.classList.remove("stk-pop");
+            void card.offsetWidth;
+            card.classList.add("stk-pop");
+            const ban = document.getElementById("stickerBookBanner");
+            if (ban) ban.textContent = `✨ ${stk.emoji} ${stk.ko} (${stk.vi})! 반짝반짝 멋져요!`;
+          } else {
+            playSfx("pop", 0.35, 0.85);
+            const ban = document.getElementById("stickerBookBanner");
+            if (ban) ban.textContent = "🎁 카드·그림자·퍼즐·색칠을 1판 깨면 이 스티커를 모을 수 있어요!";
+          }
+        };
+        grid.appendChild(card);
+      });
+    }
+    showView("viewStickerBook");
+  }
+
+  // ---- Shared Floating Touch/Mouse Drag Controller ----
+  const dragGhostEl = document.getElementById("dragFloatGhost");
+  let activeDragSession = null;
+
+  function startPointerDrag({ ev, sourceEl, renderGhostHTML, dropSelector, onDrop, onTapFallback }) {
+    ev.preventDefault();
+    const startX = ev.clientX;
+    const startY = ev.clientY;
+    let moved = false;
+    let lastHover = null;
+
+    const moveHandler = (e) => {
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) > 8) {
+        moved = true;
+        if (dragGhostEl) {
+          dragGhostEl.innerHTML = renderGhostHTML();
+          dragGhostEl.style.display = "flex";
+        }
+        sourceEl.classList.add("dragging-origin");
+      }
+      if (moved && dragGhostEl) {
+        dragGhostEl.style.left = `${e.clientX}px`;
+        dragGhostEl.style.top = `${e.clientY}px`;
+        dragGhostEl.style.visibility = "hidden";
+        const under = document.elementFromPoint(e.clientX, e.clientY);
+        dragGhostEl.style.visibility = "visible";
+        const zone = under ? under.closest(dropSelector) : null;
+        if (lastHover && lastHover !== zone) lastHover.classList.remove("drag-over");
+        if (zone) zone.classList.add("drag-over");
+        lastHover = zone;
+      }
+    };
+
+    const upHandler = (e) => {
+      window.removeEventListener("pointermove", moveHandler);
+      window.removeEventListener("pointerup", upHandler);
+      window.removeEventListener("pointercancel", upHandler);
+      if (lastHover) lastHover.classList.remove("drag-over");
+      sourceEl.classList.remove("dragging-origin");
+      if (dragGhostEl) {
+        dragGhostEl.style.display = "none";
+        dragGhostEl.innerHTML = "";
+      }
+      activeDragSession = null;
+
+      if (!moved) {
+        if (onTapFallback) onTapFallback();
+        return;
+      }
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const zone = under ? under.closest(dropSelector) : null;
+      if (zone && onDrop) onDrop(zone);
+    };
+
+    activeDragSession = { moveHandler, upHandler };
+    window.addEventListener("pointermove", moveHandler, { passive: false });
+    window.addEventListener("pointerup", upHandler);
+    window.addEventListener("pointercancel", upHandler);
+  }
+
+  // ---- GAME A: SHADOW MATCHING PUZZLE (#viewShadowPlay) ----
+  let shadowCurrentTheme = "brothers";
+  let shadowState = null;
+
+  function openShadowGame(themeId = shadowCurrentTheme || "brothers") {
+    shadowCurrentTheme = ["brothers", "animals", "bakery", "space"].includes(themeId) ? themeId : "brothers";
+    showView("viewShadowPlay");
+    document.querySelectorAll("[data-shadowtheme]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-shadowtheme") === shadowCurrentTheme);
+    });
+    shadowState = {
+      themeId: shadowCurrentTheme,
+      round: 1,
+      totalRounds: 4,
+      items: [],
+      matchedKeys: new Set(),
+      selectedPieceKey: null,
+    };
+    startShadowRound();
+  }
+
+  function startShadowRound() {
+    if (!shadowState) return;
+    const pool = (MEMORY_THEMES[shadowState.themeId] && MEMORY_THEMES[shadowState.themeId].cards) || MEMORY_THEMES.brothers.cards;
+    const count = shadowState.round <= 2 ? 3 : 4;
+    const chosen = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(count, pool.length));
+    shadowState.items = chosen;
+    shadowState.matchedKeys = new Set();
+    shadowState.selectedPieceKey = null;
+
+    const pill = document.getElementById("shadowRoundPill");
+    if (pill) pill.textContent = `⭐ ${shadowState.round} / ${shadowState.totalRounds}`;
+    const ban = document.getElementById("shadowBanner");
+    if (ban) ban.textContent = "👤 그림자에 꼭 맞는 친구를 끌어오거나 톡 눌러 맞춰요!";
+    renderShadowBoard();
+  }
+
+  function renderShadowVisual(item, isSilhouette) {
+    if (item.img) {
+      return `<img class="shadow-art-img ${isSilhouette ? "silhouette-img" : ""}" src="${item.img}" alt="${item.ko}" draggable="false" />`;
+    }
+    return `<div class="shadow-emoji-art ${isSilhouette ? "silhouette-emoji" : ""}" style="${isSilhouette ? "" : `background:${item.tint || "#FEF3C7"};`}">${item.emoji}</div>`;
+  }
+
+  function renderShadowBoard() {
+    if (!shadowState) return;
+    const targetsEl = document.getElementById("shadowTargetsGrid");
+    const trayEl = document.getElementById("shadowPiecesTray");
+    if (!targetsEl || !trayEl) return;
+
+    targetsEl.innerHTML = "";
+    targetsEl.style.gridTemplateColumns = `repeat(${shadowState.items.length <= 3 ? 3 : 2}, minmax(0, 1fr))`;
+
+    shadowState.items.forEach((item) => {
+      const isMatched = shadowState.matchedKeys.has(item.key);
+      const slot = document.createElement("button");
+      slot.type = "button";
+      slot.className = `shadow-slot ${isMatched ? "matched" : ""}`;
+      slot.setAttribute("data-shadow-key", item.key);
+      slot.innerHTML = `
+        <div class="shadow-slot-art">${renderShadowVisual(item, !isMatched)}</div>
+        <div class="shadow-slot-lbl">${isMatched ? `⭐ ${item.ko}` : "누구일까?"}</div>
+      `;
+      slot.onclick = () => {
+        if (isMatched) {
+          speakMemoryCard(item);
+          return;
+        }
+        if (shadowState.selectedPieceKey) {
+          attemptShadowMatch(shadowState.selectedPieceKey, item.key, slot);
+        } else {
+          playSfx("pop", 0.35, 0.9);
+          const ban = document.getElementById("shadowBanner");
+          if (ban) ban.textContent = "👇 먼저 아래에서 컬러 친구를 톡 누르거나 끌어와 보세요!";
+        }
+      };
+      targetsEl.appendChild(slot);
+    });
+
+    trayEl.innerHTML = "";
+    const shuffledPieces = [...shadowState.items].sort((a, b) => a.key.localeCompare(b.key)).reverse();
+    // Deterministic shuffle per round so pieces don't jump on tap
+    if (!shadowState.trayOrder) {
+      shadowState.trayOrder = [...shadowState.items].sort(() => Math.random() - 0.5).map((x) => x.key);
+    }
+    const ordered = shadowState.trayOrder
+      .map((k) => shadowState.items.find((x) => x.key === k))
+      .filter(Boolean);
+
+    ordered.forEach((item) => {
+      const isUsed = shadowState.matchedKeys.has(item.key);
+      const piece = document.createElement("button");
+      piece.type = "button";
+      piece.className = `shadow-piece ${isUsed ? "used" : ""} ${shadowState.selectedPieceKey === item.key ? "selected" : ""}`;
+      piece.innerHTML = `
+        <div class="shadow-piece-art">${renderShadowVisual(item, false)}</div>
+        <div class="shadow-piece-lbl">${item.ko}</div>
+      `;
+      if (!isUsed) {
+        piece.addEventListener("pointerdown", (ev) => {
+          startPointerDrag({
+            ev,
+            sourceEl: piece,
+            renderGhostHTML: () => `<div class="drag-ghost-card">${renderShadowVisual(item, false)}</div>`,
+            dropSelector: ".shadow-slot",
+            onDrop: (zone) => {
+              const targetKey = zone.getAttribute("data-shadow-key");
+              attemptShadowMatch(item.key, targetKey, zone);
+            },
+            onTapFallback: () => {
+              playSfx("pop", 0.5, 1.1);
+              speakMemoryCard(item);
+              shadowState.selectedPieceKey = shadowState.selectedPieceKey === item.key ? null : item.key;
+              const ban = document.getElementById("shadowBanner");
+              if (ban && shadowState.selectedPieceKey) {
+                ban.textContent = `👆 이제 위에서 "${item.ko}" 그림자를 톡 눌러봐요!`;
+              }
+              renderShadowBoard();
+            },
+          });
+        });
+      }
+      trayEl.appendChild(piece);
+    });
+  }
+
+  function attemptShadowMatch(pieceKey, targetKey, slotEl) {
+    if (!shadowState || shadowState.matchedKeys.has(targetKey)) return;
+    if (pieceKey === targetKey) {
+      const item = shadowState.items.find((x) => x.key === pieceKey);
+      shadowState.matchedKeys.add(pieceKey);
+      shadowState.selectedPieceKey = null;
+      playSfx("sparkle", 0.68, 1.15);
+      playSfx("coin", 0.5, 1.1);
+      if (item) speakMemoryCard(item);
+      const ban = document.getElementById("shadowBanner");
+      if (ban && item) ban.textContent = `🎉 찰칵! "${item.ko}" 그림자를 딱 맞혔어요! ✨`;
+      renderShadowBoard();
+
+      if (shadowState.matchedKeys.size >= shadowState.items.length) {
+        if (shadowState.round < shadowState.totalRounds) {
+          shadowState.round += 1;
+          shadowState.trayOrder = null;
+          setTimeout(() => {
+            playSfx("chime", 0.55);
+            startShadowRound();
+          }, 820);
+        } else {
+          const reward = 6;
+          state.paint += reward;
+          const stkRes = awardRandomSticker();
+          saveState();
+          refreshHUD();
+          const stkLine = stkRes && stkRes.sticker
+            ? `\n${stkRes.isNew ? "🌟 새 스티커 획득!" : "✨ 반짝 스티커!"} [${stkRes.sticker.emoji} ${stkRes.sticker.ko}] (${stkRes.total}/${stkRes.max})`
+            : "";
+          setTimeout(() => {
+            playSfx("fanfare", 0.72);
+            setTimeout(() => speakPraise(false), 480);
+            openRewardModal({
+              img: (stkRes && stkRes.sticker && stkRes.sticker.img) || "./assets/kkoryong.png",
+              title: "👤 그림자 짝맞추기 완벽 성공! 🎉",
+              desc: `눈썰미 최고!! 마법 물감 🎨 +${reward}개 선물!${stkLine}`,
+              buttons: [
+                { label: "🧩 조각 퍼즐도 해볼까요?", cls: "candy-btn candy-pink", onClick: () => openPuzzleGame() },
+                { label: "📒 스티커북 보기!", cls: "candy-btn candy-blue", onClick: () => openStickerBook() },
+                { label: "👤 그림자 한 판 더!", cls: "candy-btn candy-green", onClick: () => openShadowGame(shadowCurrentTheme) },
+                { label: "💖 놀이터로", cls: "back-btn", onClick: () => showView("viewPlayground") },
+              ],
+            });
+          }, 520);
+        }
+      }
+    } else {
+      playSfx("pop", 0.32, 0.72);
+      if (slotEl) {
+        slotEl.classList.remove("wrong-shake");
+        void slotEl.offsetWidth;
+        slotEl.classList.add("wrong-shake");
+      }
+      const ban = document.getElementById("shadowBanner");
+      if (ban) ban.textContent = "모양이 조금 달라요! 다른 그림자를 찾아볼까요? 💪";
+    }
+  }
+
+  // ---- GAME B: 4/6/9-PIECE JIGSAW DRAG PUZZLE (#viewPuzzlePlay) ----
+  const PUZZLE_PICTURES = {
+    gwiryeong:  { ko: "귀룡이",   src: "./assets/gwiryeong.png?v=19",  bg1: "#FCE7F3", bg2: "#FDE68A", sayWord: "gwiryeong",  isChar: true },
+    kkoryong:   { ko: "꼬룡이",   src: "./assets/kkoryong.png?v=19",   bg1: "#DCFCE7", bg2: "#BAE6FD", sayWord: "kkoryong",   isChar: true },
+    ttungryong: { ko: "뚱룡이",   src: "./assets/ttungryong.png?v=19", bg1: "#FFEDD5", bg2: "#FBCFE8", sayWord: "ttungryong", isChar: true },
+    naryong:    { ko: "나룡이",   src: "./assets/naryong.png?v=19",    bg1: "#EDE9FE", bg2: "#FEF9C3", sayWord: "naryong",    isChar: true },
+    castle:     { ko: "하트성",   src: "./assets/bg_magic_stage.jpg",  bg1: "#FCE7F3", bg2: "#E0E7FF", sayReact: "transform", isChar: false },
+    village:    { ko: "동화마을", src: "./assets/bg_village.jpg",      bg1: "#DCFCE7", bg2: "#FEF3C7", sayReact: "giggle",    isChar: false },
+  };
+  const puzzleImageCache = {};
+  let puzCurrentPic = "gwiryeong";
+  let puzCurrentSize = 4; // 4 (2x2), 6 (3x2), 9 (3x3)
+  let puzState = null;
+
+  function getPuzzleCompositeUrl(picId, cb) {
+    if (puzzleImageCache[picId]) {
+      cb(puzzleImageCache[picId]);
+      return;
+    }
+    const def = PUZZLE_PICTURES[picId] || PUZZLE_PICTURES.gwiryeong;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 512;
+      const g = c.getContext("2d");
+      const grad = g.createLinearGradient(0, 0, 512, 512);
+      grad.addColorStop(0, def.bg1);
+      grad.addColorStop(1, def.bg2);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 512, 512);
+
+      if (def.isChar) {
+        // Decorative pastel polka/star backdrop so every edge tile is visually rich & distinguishable!
+        g.save();
+        g.fillStyle = "rgba(255,255,255,0.45)";
+        g.beginPath();
+        g.arc(256, 265, 200, 0, Math.PI * 2);
+        g.fill();
+        const dots = [[70,80,"#F472B6"],[442,88,"#38BDF8"],[76,434,"#FBBF24"],[438,430,"#A78BFA"],[256,56,"#FB7185"],[58,256,"#34D399"],[454,256,"#F59E0B"]];
+        dots.forEach(([x, y, col]) => {
+          g.fillStyle = col;
+          g.globalAlpha = 0.55;
+          g.beginPath();
+          g.arc(x, y, 22, 0, Math.PI * 2);
+          g.fill();
+        });
+        g.restore();
+        const pad = 34;
+        const maxS = 512 - pad * 2;
+        const scale = Math.min(maxS / img.naturalWidth, maxS / img.naturalHeight);
+        const dw = img.naturalWidth * scale;
+        const dh = img.naturalHeight * scale;
+        g.drawImage(img, (512 - dw) / 2, (512 - dh) / 2 + 8, dw, dh);
+      } else {
+        // Center-crop square cover
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        const sx = (img.naturalWidth - side) / 2;
+        const sy = (img.naturalHeight - side) / 2;
+        g.drawImage(img, sx, sy, side, side, 0, 0, 512, 512);
+      }
+      const url = c.toDataURL("image/png");
+      puzzleImageCache[picId] = url;
+      cb(url);
+    };
+    img.onerror = () => cb(def.src);
+    img.src = def.src;
+  }
+
+  function openPuzzleGame(picId = puzCurrentPic || "gwiryeong", size = puzCurrentSize || 4) {
+    puzCurrentPic = PUZZLE_PICTURES[picId] ? picId : "gwiryeong";
+    puzCurrentSize = [4, 6, 9].includes(size) ? size : 4;
+    showView("viewPuzzlePlay");
+
+    document.querySelectorAll("[data-puzpic]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-puzpic") === puzCurrentPic);
+    });
+    document.querySelectorAll("[data-puzsize]").forEach((b) => {
+      b.classList.toggle("active", Number(b.getAttribute("data-puzsize")) === puzCurrentSize);
+    });
+
+    const cols = puzCurrentSize === 4 ? 2 : 3;
+    const rows = puzCurrentSize === 9 ? 3 : 2;
+    const total = cols * rows;
+    const trayOrder = Array.from({ length: total }, (_, i) => i).sort(() => Math.random() - 0.5);
+
+    puzState = {
+      picId: puzCurrentPic,
+      cols,
+      rows,
+      total,
+      placed: new Set(),
+      trayOrder,
+      selectedPiece: null,
+      imgUrl: "",
+    };
+
+    const ban = document.getElementById("puzzleBanner");
+    if (ban) ban.textContent = `🧩 ${PUZZLE_PICTURES[puzCurrentPic].ko} 조각을 끌어다 빈칸에 찰칵 맞춰보세요!`;
+
+    getPuzzleCompositeUrl(puzCurrentPic, (url) => {
+      if (!puzState || puzState.picId !== puzCurrentPic) return;
+      puzState.imgUrl = url;
+      renderPuzzleBoard();
+    });
+  }
+
+  function puzzleTileBgStyle(idx, cols, rows, url) {
+    const c = idx % cols;
+    const r = Math.floor(idx / cols);
+    const posX = cols > 1 ? (c / (cols - 1)) * 100 : 50;
+    const posY = rows > 1 ? (r / (rows - 1)) * 100 : 50;
+    return `background-image:url('${url}');background-size:${cols * 100}% ${rows * 100}%;background-position:${posX}% ${posY}%;`;
+  }
+
+  function renderPuzzleBoard() {
+    if (!puzState) return;
+    const board = document.getElementById("puzzleBoard");
+    const tray = document.getElementById("puzzleTray");
+    const pill = document.getElementById("puzzleProgressPill");
+    if (!board || !tray) return;
+
+    const { cols, rows, total, placed, imgUrl } = puzState;
+    if (pill) pill.textContent = `🧩 ${placed.size} / ${total}`;
+
+    board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    board.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+    board.style.aspectRatio = `${cols} / ${rows}`;
+    board.classList.toggle("completed", placed.size >= total);
+    board.innerHTML = "";
+
+    // Translucent guide backdrop inside puzzle board
+    board.style.backgroundImage = `linear-gradient(rgba(255,255,255,0.74), rgba(255,255,255,0.74)), url('${imgUrl}')`;
+    board.style.backgroundSize = "100% 100%";
+
+    for (let i = 0; i < total; i++) {
+      const isPlaced = placed.has(i);
+      const slot = document.createElement("button");
+      slot.type = "button";
+      slot.className = `puzzle-slot ${isPlaced ? "filled" : ""}`;
+      slot.setAttribute("data-puz-slot", String(i));
+      if (isPlaced) {
+        slot.setAttribute("style", puzzleTileBgStyle(i, cols, rows, imgUrl));
+      } else {
+        slot.innerHTML = `<span class="puz-slot-num">${i + 1}</span>`;
+      }
+      slot.onclick = () => {
+        if (isPlaced) return;
+        if (puzState.selectedPiece !== null) {
+          attemptPuzzlePlace(puzState.selectedPiece, i, slot);
+        } else {
+          playSfx("pop", 0.32, 0.9);
+          const ban = document.getElementById("puzzleBanner");
+          if (ban) ban.textContent = "👇 먼저 아래 조각을 톡 누르거나 끌어와 보세요!";
+        }
+      };
+      board.appendChild(slot);
+    }
+
+    tray.innerHTML = "";
+    puzState.trayOrder.forEach((pieceIdx) => {
+      if (placed.has(pieceIdx)) return;
+      const tile = document.createElement("button");
+      tile.type = "button";
+      tile.className = `puzzle-piece ${puzState.selectedPiece === pieceIdx ? "selected" : ""}`;
+      const bgStyle = puzzleTileBgStyle(pieceIdx, cols, rows, imgUrl);
+      tile.setAttribute("style", bgStyle);
+      tile.innerHTML = `<span class="puz-piece-badge">${pieceIdx + 1}</span>`;
+
+      tile.addEventListener("pointerdown", (ev) => {
+        startPointerDrag({
+          ev,
+          sourceEl: tile,
+          renderGhostHTML: () => `<div class="drag-ghost-puzzle" style="${bgStyle}"></div>`,
+          dropSelector: ".puzzle-slot",
+          onDrop: (zone) => {
+            const targetIdx = Number(zone.getAttribute("data-puz-slot"));
+            attemptPuzzlePlace(pieceIdx, targetIdx, zone);
+          },
+          onTapFallback: () => {
+            playSfx("pop", 0.48, 1.1);
+            puzState.selectedPiece = puzState.selectedPiece === pieceIdx ? null : pieceIdx;
+            const ban = document.getElementById("puzzleBanner");
+            if (ban && puzState.selectedPiece !== null) {
+              ban.textContent = `👆 이제 위 퍼즐 판에서 ${pieceIdx + 1}번 자리를 톡 눌러봐요!`;
+            }
+            renderPuzzleBoard();
+          },
+        });
+      });
+      tray.appendChild(tile);
+    });
+  }
+
+  function attemptPuzzlePlace(pieceIdx, slotIdx, slotEl) {
+    if (!puzState || puzState.placed.has(slotIdx)) return;
+    if (pieceIdx === slotIdx) {
+      puzState.placed.add(pieceIdx);
+      puzState.selectedPiece = null;
+      playSfx("sparkle", 0.65, 1.05 + puzState.placed.size * 0.05);
+      playSfx("coin", 0.45, 1.1);
+      const ban = document.getElementById("puzzleBanner");
+      if (ban) ban.textContent = `✨ 찰칵! ${puzState.placed.size}/${puzState.total} 조각 맞췄어요!`;
+      renderPuzzleBoard();
+
+      if (puzState.placed.size >= puzState.total) {
+        const def = PUZZLE_PICTURES[puzState.picId];
+        if (def) speakMemoryCard(def);
+        const reward = puzState.total === 9 ? 9 : puzState.total === 6 ? 7 : 5;
+        state.paint += reward;
+        const stkRes = awardRandomSticker(puzState.picId);
+        saveState();
+        refreshHUD();
+        const picKeys = Object.keys(PUZZLE_PICTURES);
+        const nextPic = picKeys[(picKeys.indexOf(puzCurrentPic) + 1) % picKeys.length];
+        const stkLine = stkRes && stkRes.sticker
+          ? `\n${stkRes.isNew ? "🌟 새 스티커 획득!" : "✨ 반짝 스티커!"} [${stkRes.sticker.emoji} ${stkRes.sticker.ko}] (${stkRes.total}/${stkRes.max})`
+          : "";
+        setTimeout(() => {
+          playSfx("fanfare", 0.72);
+          setTimeout(() => speakPraise(false), 500);
+          openRewardModal({
+            img: (def && def.src) || "./assets/gwiryeong.png",
+            title: `🧩 ${def ? def.ko : "꼬룡이"} 퍼즐 완성!! 🎉`,
+            desc: `${puzState.total}조각을 혼자서 다 맞췄어요! 물감 🎨 +${reward}개 선물!${stkLine}`,
+            buttons: [
+              { label: `🧩 다음 그림 (${PUZZLE_PICTURES[nextPic].ko})!`, cls: "candy-btn candy-pink", onClick: () => openPuzzleGame(nextPic, puzCurrentSize) },
+              { label: "📒 스티커북 보기!", cls: "candy-btn candy-blue", onClick: () => openStickerBook() },
+              { label: puzCurrentSize < 9 ? `👑 ${puzCurrentSize === 4 ? 6 : 9}조각 도전!` : "👤 그림자 맞추기!", cls: "candy-btn candy-green", onClick: () => puzCurrentSize < 9 ? openPuzzleGame(puzCurrentPic, puzCurrentSize === 4 ? 6 : 9) : openShadowGame() },
+              { label: "💖 놀이터로", cls: "back-btn", onClick: () => showView("viewPlayground") },
+            ],
+          });
+        }, 620);
+      }
+    } else {
+      playSfx("pop", 0.3, 0.74);
+      if (slotEl) {
+        slotEl.classList.remove("wrong-shake");
+        void slotEl.offsetWidth;
+        slotEl.classList.add("wrong-shake");
+      }
+      const ban = document.getElementById("puzzleBanner");
+      if (ban) ban.textContent = `여기가 아니에요! 숫자 힌트(${pieceIdx + 1})를 보고 맞춰봐요 💪`;
+    }
+  }
+
+  // Wire Focus Tabs (Shadow <-> Puzzle), Theme & Size Controls
+  document.querySelectorAll("[data-focusmode]").forEach((btn) => {
+    btn.onclick = () => {
+      playSfx("pop", 0.5, 1.1);
+      const fm = btn.getAttribute("data-focusmode");
+      if (fm === "shadow") openShadowGame(shadowCurrentTheme);
+      if (fm === "puzzle") openPuzzleGame(puzCurrentPic, puzCurrentSize);
+    };
+  });
+  document.querySelectorAll("[data-shadowtheme]").forEach((btn) => {
+    btn.onclick = () => {
+      playSfx("pop", 0.5, 1.08);
+      openShadowGame(btn.getAttribute("data-shadowtheme") || "brothers");
+    };
+  });
+  document.querySelectorAll("[data-puzpic]").forEach((btn) => {
+    btn.onclick = () => {
+      playSfx("pop", 0.5, 1.08);
+      openPuzzleGame(btn.getAttribute("data-puzpic") || "gwiryeong", puzCurrentSize);
+    };
+  });
+  document.querySelectorAll("[data-puzsize]").forEach((btn) => {
+    btn.onclick = () => {
+      playSfx("pop", 0.5, 1.12);
+      openPuzzleGame(puzCurrentPic, Number(btn.getAttribute("data-puzsize")) || 4);
+    };
+  });
+
   // Boot directly into the 100% Full-Screen Living Character Playground!
+  ensureStickerState();
   wireToyPlayground();
   showView("viewPlayground");
 })();

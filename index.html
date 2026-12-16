@@ -6,7 +6,7 @@
   <title>꼬룡이 월드 · Thế Giới Kkoryong</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#FF8C42" />
-  <link rel="stylesheet" href="./styles.css?v=20" />
+  <link rel="stylesheet" href="./styles.css?v=21" />
 </head>
 <body>
   <div class="app-shell">
@@ -46,8 +46,10 @@
           </div>
           <div class="toy-nav-dock">
             <button class="toy-nav-pill toy-nav-card" id="btnToyToMemory">🃏 카드</button>
+            <button class="toy-nav-pill toy-nav-puzzle" id="btnToyToPuzzle">🧩 퍼즐</button>
             <button class="toy-nav-pill toy-nav-color" id="btnToyToColor">🎨 색칠</button>
-            <button class="toy-nav-pill toy-nav-world" id="btnToyToWorld">🗺️ 마을</button>
+            <button class="toy-nav-pill toy-nav-sticker" id="btnToyToStickers">📒 도감</button>
+            <button class="toy-nav-pill toy-nav-icon toy-nav-world" id="btnToyToWorld" title="동화 마을">🗺️</button>
             <button class="toy-nav-pill toy-nav-icon" id="btnToyBgm" title="음악">🎵</button>
             <button class="toy-nav-pill toy-nav-icon" id="btnToyParent" title="부모">🔒</button>
           </div>
@@ -201,6 +203,12 @@
           </div>
         </div>
 
+        <div class="mem-mode-strip" id="memoryModeStrip">
+          <button class="mem-mode-btn active" data-memmode="pairs">🃏 짝찾기</button>
+          <button class="mem-mode-btn" data-memmode="listen_open">👀 듣고찾기</button>
+          <button class="mem-mode-btn" data-memmode="listen_flip">🙈 기억듣기</button>
+        </div>
+
         <div class="mem-theme-strip" id="memoryThemeStrip">
           <button class="mem-theme-btn active" data-memtheme="brothers">🦕 4형제</button>
           <button class="mem-theme-btn" data-memtheme="animals">🐾 동물</button>
@@ -219,7 +227,7 @@
           <button class="mem-lvl-btn" data-memlevel="8">🏆 16장</button>
         </div>
 
-        <div class="mem-banner" id="memoryBanner">👀 카드가 어디 있는지 반짝 기억해봐요!</div>
+        <button type="button" class="mem-banner" id="memoryBanner">👀 카드가 어디 있는지 반짝 기억해봐요!</button>
 
         <div class="mem-board-stage" id="memoryBoardStage">
           <div class="memory-grid" id="memoryGrid"></div>
@@ -528,7 +536,92 @@
         </aside>
       </div>
     </section>
+
+    <!-- VIEW 16: 100dvh SHADOW MATCHING PUZZLE (그림자 짝맞추기 v21!) -->
+    <section id="viewShadowPlay" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="playground">⬅ 놀이터</button>
+        <div class="focus-mode-toggle">
+          <button class="focus-tab active" data-focusmode="shadow">👤 그림자</button>
+          <button class="focus-tab" data-focusmode="puzzle">🧩 퍼즐</button>
+        </div>
+        <div class="pill compact-paint-pill" id="shadowRoundPill">⭐ 1 / 4</div>
+      </div>
+
+      <div class="color-cat-strip" id="shadowThemeStrip">
+        <button class="color-cat-btn active" data-shadowtheme="brothers">🦕 4형제</button>
+        <button class="color-cat-btn" data-shadowtheme="animals">🐾 동물</button>
+        <button class="color-cat-btn" data-shadowtheme="bakery">🍰 간식</button>
+        <button class="color-cat-btn" data-shadowtheme="space">🚀 우주</button>
+      </div>
+
+      <div class="focus-banner" id="shadowBanner">👤 그림자에 꼭 맞는 친구를 끌어오거나 톡 눌러 맞춰요!</div>
+
+      <div class="shadow-stage-shell">
+        <div class="shadow-targets-grid" id="shadowTargetsGrid"></div>
+        <div class="shadow-tray-box">
+          <div class="shadow-pieces-tray" id="shadowPiecesTray"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 17: 100dvh JIGSAW DRAG PUZZLE (꼬룡이 4·6·9조각 퍼즐 v21!) -->
+    <section id="viewPuzzlePlay" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="playground">⬅ 놀이터</button>
+        <div class="focus-mode-toggle">
+          <button class="focus-tab" data-focusmode="shadow">👤 그림자</button>
+          <button class="focus-tab active" data-focusmode="puzzle">🧩 퍼즐</button>
+        </div>
+        <div class="pill compact-paint-pill" id="puzzleProgressPill">🧩 0 / 4</div>
+      </div>
+
+      <div class="puzzle-controls-row">
+        <div class="color-cat-strip puzzle-pic-strip" id="puzzlePicStrip">
+          <button class="color-cat-btn active" data-puzpic="gwiryeong">💙 귀룡이</button>
+          <button class="color-cat-btn" data-puzpic="kkoryong">💚 꼬룡이</button>
+          <button class="color-cat-btn" data-puzpic="ttungryong">🩷 뚱룡이</button>
+          <button class="color-cat-btn" data-puzpic="naryong">💛 나룡이</button>
+          <button class="color-cat-btn" data-puzpic="castle">🏰 하트성</button>
+          <button class="color-cat-btn" data-puzpic="village">🏡 마을</button>
+        </div>
+        <div class="puzzle-lvl-strip" id="puzzleLvlStrip">
+          <button class="mem-lvl-btn active" data-puzsize="4">🐣 4조각</button>
+          <button class="mem-lvl-btn" data-puzsize="6">🌱 6조각</button>
+          <button class="mem-lvl-btn" data-puzsize="9">👑 9조각</button>
+        </div>
+      </div>
+
+      <div class="focus-banner" id="puzzleBanner">🧩 조각을 끌어다 빈칸에 찰칵 맞춰보세요!</div>
+
+      <div class="puzzle-stage-shell">
+        <div class="puzzle-board-frame">
+          <div class="puzzle-board" id="puzzleBoard"></div>
+        </div>
+        <div class="puzzle-tray-wrap">
+          <div class="puzzle-tray" id="puzzleTray"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 18: 100dvh KKORYONG STICKER ALBUM (24종 수집 스티커북 v21!) -->
+    <section id="viewStickerBook" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="playground">⬅ 놀이터</button>
+        <div class="sub-title">📒 꼬룡이 스티커북</div>
+        <div class="pill pill-paint compact-paint-pill" id="stickerCountPill">🌟 0 / 24</div>
+      </div>
+
+      <div class="focus-banner" id="stickerBookBanner">✨ 카드·퍼즐·색칠을 깰 때마다 반짝 스티커가 모여요! 모은 스티커를 톡 눌러보세요!</div>
+
+      <div class="view-scroll-body">
+        <div class="sticker-book-grid" id="stickerBookGrid"></div>
+      </div>
+    </section>
   </div>
+
+  <!-- Global Floating Drag Ghost for Touch/Mouse Drag Puzzles -->
+  <div id="dragFloatGhost" class="drag-float-ghost" style="display:none;"></div>
 
   <!-- MULTI-WORLD AIRSHIP HUB MODAL (Sago Mini / Mario World Style!) -->
   <div class="modal-backdrop" id="worldHubModal">
@@ -596,7 +689,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data.js?v=20"></script>
-  <script src="./app.js?v=20"></script>
+  <script src="./data.js?v=21"></script>
+  <script src="./app.js?v=21"></script>
 </body>
 </html>

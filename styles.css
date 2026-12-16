@@ -3938,3 +3938,684 @@ html, body {
     border-radius: 16px !important;
   }
 }
+
+
+/* ============================================================================
+   v21: FOCUS MATCHING SERIES (LISTEN MEMORY + SHADOW + JIGSAW PUZZLE)
+        & 24-STICKER COLLECTIBLE ALBUM (100dvh Zero-Scroll Native App!)
+   ============================================================================ */
+
+/* Playground Top Nav Polish for 4 Core Play Pills on Mobile */
+.toy-nav-puzzle {
+  background: linear-gradient(180deg, #E0E7FF 0%, #C7D2FE 100%) !important;
+  border-color: #818CF8 !important;
+  color: #3730A3 !important;
+}
+.toy-nav-sticker {
+  background: linear-gradient(180deg, #FEF9C3 0%, #FDE68A 100%) !important;
+  border-color: #F59E0B !important;
+  color: #92400E !important;
+}
+
+@media (max-width: 560px) {
+  .hud-float-top {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+  }
+  .toy-char-dock {
+    justify-content: center;
+  }
+  .toy-nav-dock {
+    justify-content: center;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 4px !important;
+  }
+  .toy-nav-dock::-webkit-scrollbar { display: none; }
+  .toy-nav-pill {
+    padding: 6px 9px !important;
+    font-size: 12px !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+
+/* Memory v2: 3-Mode Selector Strip & Clickable Audio Prompt Banner */
+.mem-mode-strip {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 2px 4px;
+}
+
+.mem-mode-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #475569;
+  background: rgba(255, 255, 255, 0.88);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 3px 0 rgba(30, 27, 75, 0.12);
+  white-space: nowrap;
+  transition: transform 0.1s;
+}
+
+.mem-mode-btn.active {
+  background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%);
+  color: #FFFFFF;
+  border-color: #FFFFFF;
+  box-shadow: 0 3px 0 #0369A1;
+}
+
+#memoryBanner.mem-banner {
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  width: auto;
+  max-width: 96%;
+  align-self: center;
+  cursor: default;
+}
+
+#memoryBanner.mem-banner.audio-prompt-banner {
+  background: linear-gradient(135deg, #FEF08A 0%, #FDE047 100%);
+  color: #78350F;
+  border-color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25);
+  cursor: pointer;
+}
+
+#memoryBanner.mem-banner.audio-prompt-banner:active {
+  transform: scale(0.97);
+}
+
+/* Shared Focus Mode Switcher (Shadow <-> Puzzle) */
+#viewShadowPlay { background: linear-gradient(165deg, #E0F2FE 0%, #EDE9FE 52%, #FCE7F3 100%); }
+#viewPuzzlePlay { background: linear-gradient(165deg, #FEF9C3 0%, #DCFCE7 52%, #E0F2FE 100%); }
+#viewStickerBook { background: linear-gradient(165deg, #FFF1F2 0%, #FEF3C7 52%, #FCE7F3 100%); }
+
+.focus-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #F1F5F9;
+  padding: 3px;
+  border-radius: 999px;
+  border: 2px solid #E2E8F0;
+}
+
+.focus-tab {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #64748B;
+  background: transparent;
+  white-space: nowrap;
+}
+
+.focus-tab.active {
+  background: linear-gradient(180deg, #A78BFA 0%, #7C3AED 100%);
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(124, 58, 237, 0.28);
+}
+
+.focus-banner {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #FFFFFF;
+  text-align: center;
+  font-size: clamp(12px, 3.2vw, 15px);
+  font-weight: 900;
+  color: var(--ink);
+  box-shadow: 0 3px 10px rgba(30, 27, 75, 0.07);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==================== GAME A: SHADOW MATCHING (#viewShadowPlay) ==================== */
+.shadow-stage-shell {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.shadow-targets-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 10px;
+  align-items: stretch;
+  padding: 10px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 3px solid #FFFFFF;
+  box-shadow: var(--shadow);
+}
+
+.shadow-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 22px;
+  background: #F8FAFC;
+  border: 3px dashed #CBD5E1;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.shadow-slot.drag-over {
+  border-color: #EC4899;
+  background: #FDF2F8;
+  transform: scale(1.03);
+}
+
+.shadow-slot.matched {
+  border-style: solid;
+  border-color: #22C55E;
+  background: linear-gradient(180deg, #FFFFFF 0%, #DCFCE7 100%);
+  box-shadow: 0 5px 14px rgba(34, 197, 94, 0.22);
+}
+
+.shadow-slot-art {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shadow-art-img {
+  max-width: 86%;
+  max-height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.silhouette-img {
+  filter: brightness(0) contrast(1.1) opacity(0.28);
+}
+
+.shadow-emoji-art {
+  width: clamp(54px, 14vw, 86px);
+  height: clamp(54px, 14vw, 86px);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(32px, 8vw, 52px);
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+
+.silhouette-emoji {
+  background: #E2E8F0 !important;
+  filter: brightness(0) opacity(0.24);
+  box-shadow: none;
+}
+
+.shadow-slot-lbl {
+  font-size: clamp(12px, 3vw, 15px);
+  font-weight: 900;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.shadow-slot.matched .shadow-slot-lbl {
+  color: #15803D;
+}
+
+.shadow-tray-box {
+  flex: 0 0 auto;
+  padding: 10px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 3px solid #FFFFFF;
+  box-shadow: var(--shadow);
+}
+
+.shadow-pieces-tray {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px;
+}
+.shadow-pieces-tray::-webkit-scrollbar { display: none; }
+
+.shadow-piece {
+  flex: 1 1 0;
+  min-width: 76px;
+  max-width: 132px;
+  height: clamp(88px, 15dvh, 118px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF7ED 100%);
+  border: 3px solid #FDE68A;
+  box-shadow: 0 4px 0 #F59E0B;
+  touch-action: none;
+  transition: transform 0.12s;
+}
+
+.shadow-piece.selected {
+  border-color: #EC4899;
+  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.35), 0 4px 0 #DB2777;
+  transform: translateY(-4px) scale(1.04);
+}
+
+.shadow-piece.used {
+  opacity: 0.22;
+  pointer-events: none;
+  box-shadow: none;
+  transform: scale(0.92);
+}
+
+.shadow-piece-art {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shadow-piece-art .shadow-emoji-art {
+  width: 48px;
+  height: 48px;
+  font-size: 28px;
+}
+
+.shadow-piece-lbl {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* ==================== GAME B: JIGSAW PUZZLE (#viewPuzzlePlay) ==================== */
+.puzzle-controls-row {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.puzzle-lvl-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.puzzle-stage-shell {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.puzzle-board-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 3px solid #FFFFFF;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.puzzle-board {
+  height: 100%;
+  max-width: 100%;
+  max-height: min(50dvh, 430px);
+  display: grid;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 20px;
+  border: 4px solid #FDE68A;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  transition: transform 0.25s ease, gap 0.25s ease;
+}
+
+.puzzle-board.completed {
+  gap: 0;
+  border-color: #22C55E;
+  box-shadow: 0 8px 24px rgba(34, 197, 94, 0.35);
+}
+
+.puzzle-slot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  border: 2px dashed rgba(100, 116, 139, 0.45);
+  background: rgba(255, 255, 255, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s, border-color 0.12s;
+}
+
+.puzzle-slot.drag-over {
+  border-color: #EC4899;
+  background: rgba(236, 72, 153, 0.18);
+  transform: scale(1.03);
+}
+
+.puzzle-slot.filled {
+  border: none;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+
+.puzzle-board.completed .puzzle-slot.filled {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.puz-slot-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  color: #64748B;
+  font-size: 14px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.puzzle-tray-wrap {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 3px solid #FFFFFF;
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.puzzle-tray-wrap::-webkit-scrollbar { display: none; }
+
+.puzzle-tray {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 76px;
+  width: max-content;
+  margin: 0 auto;
+}
+
+.puzzle-piece {
+  position: relative;
+  width: clamp(66px, 16vw, 88px);
+  height: clamp(66px, 16vw, 88px);
+  flex: 0 0 auto;
+  border-radius: 14px;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 4px 10px rgba(30, 27, 75, 0.2);
+  touch-action: none;
+  transition: transform 0.12s;
+}
+
+.puzzle-piece.selected {
+  border-color: #EC4899;
+  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.4), 0 6px 14px rgba(30, 27, 75, 0.25);
+  transform: translateY(-4px) scale(1.06);
+}
+
+.puz-piece-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #334155;
+  font-size: 11px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+/* ==================== 24-STICKER COLLECTIBLE ALBUM (#viewStickerBook) ==================== */
+.sticker-book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 560px) {
+  .sticker-book-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+.sticker-album-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 3px solid #FDE68A;
+  box-shadow: 0 5px 12px rgba(30, 27, 75, 0.09);
+  transition: transform 0.14s;
+}
+
+.sticker-album-card.owned {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%);
+  border-color: #FACC15;
+}
+
+.sticker-album-card.locked {
+  background: rgba(248, 250, 252, 0.85);
+  border-color: #E2E8F0;
+}
+
+.sticker-album-card.locked .stk-art-img,
+.sticker-album-card.locked .stk-emoji-badge {
+  filter: brightness(0) opacity(0.2);
+}
+
+.stk-visual-box {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stk-art-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.stk-emoji-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+}
+
+.stk-ko {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.stk-vi {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #94A3B8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.sticker-album-card.owned .stk-vi {
+  color: #EA580C;
+}
+
+.stk-pop {
+  animation: stkBounce 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@keyframes stkBounce {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(1.14) rotate(-3deg); }
+  75%  { transform: scale(0.96) rotate(2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+/* Global Floating Drag Ghost & Wrong-Shake Feedback */
+.drag-float-ghost {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(1.1);
+  align-items: center;
+  justify-content: center;
+}
+
+.drag-ghost-card {
+  width: 88px;
+  height: 88px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 3px solid #EC4899;
+  box-shadow: 0 12px 26px rgba(30, 27, 75, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+.drag-ghost-puzzle {
+  width: 86px;
+  height: 86px;
+  border-radius: 16px;
+  border: 3px solid #EC4899;
+  box-shadow: 0 12px 26px rgba(30, 27, 75, 0.3);
+}
+
+.dragging-origin {
+  opacity: 0.35 !important;
+}
+
+.wrong-shake {
+  animation: wrongShake 0.38s ease;
+}
+
+@keyframes wrongShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+
+/* ==================== v21.1 VISUAL QA POLISH PATCHES ==================== */
+/* 1. Playground Top Nav: All 7 buttons fit 100% cleanly on 360px/390px with ZERO clipping! */
+@media (max-width: 560px) {
+  .hud-float-top {
+    padding: max(8px, env(safe-area-inset-top)) 6px 0 !important;
+  }
+  .toy-nav-dock {
+    justify-content: center !important;
+    gap: 4px !important;
+    overflow-x: visible !important;
+  }
+  .toy-nav-pill {
+    padding: 5px 7px !important;
+    font-size: 11px !important;
+    letter-spacing: -0.3px;
+  }
+  .toy-nav-icon {
+    width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    font-size: 13px !important;
+  }
+}
+
+/* 2. Shadow Targets: Crisp Card Proportions instead of tall narrow strips */
+.shadow-targets-grid {
+  align-content: center !important;
+  align-items: center !important;
+}
+.shadow-slot {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: min(38dvh, 270px);
+}
+.shadow-slot .shadow-art-img {
+  max-width: 92%;
+  max-height: 92%;
+}
+
+/* 3. Sticker Book Locked Emoji: Show real silhouette shape instead of solid gray circle! */
+.sticker-album-card.locked .stk-emoji-badge {
+  background: #F1F5F9 !important;
+  border: 2px dashed #CBD5E1 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  color: transparent !important;
+  text-shadow: 0 0 0 rgba(100, 116, 139, 0.34);
+}
