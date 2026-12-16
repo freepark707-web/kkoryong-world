@@ -5069,3 +5069,128 @@ html, body {
   line-height: 1.35;
   margin-top: 3px;
 }
+
+
+/* ==================== v26: UNIFIED 7-PILL MAIN NAV & MAIN LANGUAGE SELECTOR ==================== */
+.hud-float-top {
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 7px !important;
+}
+
+.toy-top-meta-row {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.toy-util-dock {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.toy-lang-btn {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 2.5px solid #FFFFFF;
+  background: linear-gradient(180deg, #FFFFFF 0%, #EFF6FF 100%);
+  color: #1E3A8A;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 #93C5FD, 0 5px 12px rgba(37, 99, 235, 0.22);
+  cursor: pointer;
+}
+.toy-lang-btn:active { transform: translateY(2px); }
+
+.toy-util-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.5px solid #FFFFFF;
+  background: rgba(255, 255, 255, 0.92);
+  color: #475569;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 0 #CBD5E1, 0 5px 10px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.toy-util-circle:active { transform: translateY(2px); }
+
+/* All 7 Play Menu Buttons share the EXACT same 3D Candy Pill UI (Card/Puzzle Unified!) */
+.toy-nav-dock.unified-nav-grid {
+  width: 100%;
+  max-width: 720px;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 6px !important;
+  overflow: visible !important;
+}
+
+.toy-nav-story {
+  background: linear-gradient(180deg, #FB923C 0%, #F97316 100%) !important;
+  color: #FFFFFF !important;
+  border-color: #FFFFFF !important;
+  box-shadow: 0 4px 0 #C2410C, 0 8px 16px rgba(249, 115, 22, 0.34) !important;
+}
+
+.toy-nav-sticker {
+  background: linear-gradient(180deg, #FACC15 0%, #F59E0B 100%) !important;
+  border-color: #FFFFFF !important;
+  color: #78350F !important;
+  box-shadow: 0 4px 0 #B45309, 0 8px 16px rgba(245, 158, 11, 0.32) !important;
+}
+
+.toy-nav-puzzle {
+  background: linear-gradient(180deg, #60A5FA 0%, #4F46E5 100%) !important;
+  border-color: #FFFFFF !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 0 #3730A3, 0 8px 16px rgba(79, 70, 229, 0.34) !important;
+}
+
+.toy-nav-world {
+  background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%) !important;
+  border-color: #FFFFFF !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 0 #0369A1, 0 8px 16px rgba(14, 165, 233, 0.34) !important;
+}
+
+@media (max-width: 560px) {
+  .toy-char-dock {
+    padding: 3px 6px !important;
+    gap: 5px !important;
+  }
+  .toy-char-btn {
+    width: 40px !important;
+    height: 40px !important;
+    border-width: 2.5px !important;
+  }
+  .toy-nav-dock.unified-nav-grid {
+    gap: 5px !important;
+  }
+  .toy-nav-dock.unified-nav-grid .toy-nav-pill {
+    padding: 6px 11px !important;
+    font-size: 12.5px !important;
+    border-width: 2.5px !important;
+    box-shadow: 0 3.5px 0 rgba(0, 0, 0, 0.2), 0 6px 12px rgba(0, 0, 0, 0.14);
+  }
+  .toy-speech-bubble {
+    top: max(154px, calc(env(safe-area-inset-top) + 148px)) !important;
+  }
+  .world-top-bar .sky-toggle-btn,
+  .world-top-bar .back-btn {
+    padding: 5px 8px !important;
+    font-size: 11.5px !important;
+  }
+}

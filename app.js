@@ -411,14 +411,14 @@
         world_3: "🍰 World 3 도넛 베이커리 시티 · 10만들기·합20·패턴기차 탐험! (열기구로 월드 이동 🎈)",
         world_4: "🚀 World 4 별빛 우주 기지 · 시계 읽기·2·5·10 묶어세기 우주 모험! (열기구로 월드 이동 🎈)",
       };
-      hintTxt.textContent = hintMap[curW.id] || hintMap.world_1;
+      hintTxt.textContent = state.langMode === "vi" ? `🗺️ World ${curW.num} ${curW.vi} · Chạm nhà để chơi!` : (hintMap[curW.id] || hintMap.world_1);
     }
     const ageBtn = document.getElementById("btnAgeTier");
     if (ageBtn) ageBtn.textContent = getAgeTierMeta().label;
     const bgmBtn = document.getElementById("btnBgmToggle");
     if (bgmBtn) bgmBtn.textContent = state.bgmEnabled ? "🎵 BGM ON" : "🔇 BGM OFF";
     const skyBtn = document.getElementById("btnSkyToggle");
-    const skyLabels = { day: "☀️ 낮", sunset: "🌇 노을", night: "🌙 밤" };
+    const skyLabels = state.langMode === "vi" ? { day: "☀️ Ngày", sunset: "🌇 Chiều", night: "🌙 Đêm" } : { day: "☀️ 낮", sunset: "🌇 노을", night: "🌙 밤" };
     if (skyBtn) skyBtn.textContent = skyLabels[state.skyMode || "day"] || "☀️ 낮";
     const langLabels = { both: "🇰🇷+🇻🇳 한·베", ko: "🇰🇷 한국어", vi: "🇻🇳 Tiếng Việt" };
     document.getElementById("btnLangToggle").textContent = langLabels[state.langMode] || "🇰🇷+🇻🇳 한·베";
@@ -2393,11 +2393,12 @@
     const SIMPLE_KEEP = new Set(["home", "studio", "pond", "beach_studio", "cake_studio", "planet_studio"]);
     const allLocs = getActiveLocations();
     const locs = simple ? allLocs.filter((l) => SIMPLE_KEEP.has(l.id)) : allLocs;
+    const isVi = state.langMode === "vi";
     locs.forEach((loc) => {
       const isNear = worldState.nearbyLoc && worldState.nearbyLoc.id === loc.id;
       const btn = document.createElement("button");
       btn.className = `loc-chip ${isNear ? "near" : ""}`;
-      btn.textContent = `${loc.emoji} ${loc.ko}`;
+      btn.textContent = `${loc.emoji} ${isVi ? loc.vi : loc.ko}`;
       btn.onclick = () => walkToLocation(loc, true);
       wrap.appendChild(btn);
     });
@@ -2408,7 +2409,7 @@
       puzChip.style.background = "linear-gradient(135deg,#E0E7FF,#FCE7F3)";
       puzChip.style.borderColor = "#818CF8";
       puzChip.style.color = "#3730A3";
-      puzChip.textContent = "🧩 그림자·퍼즐";
+      puzChip.textContent = isVi ? "🧩 Ghép Hình" : "🧩 그림자·퍼즐";
       puzChip.onclick = () => { playSfx("pop", 0.5); openShadowGame(shadowCurrentTheme); };
       wrap.appendChild(puzChip);
     }
@@ -2418,7 +2419,7 @@
     traceChip.style.background = "linear-gradient(135deg,#DCFCE7,#FEF3C7)";
     traceChip.style.borderColor = "#22C55E";
     traceChip.style.color = "#166534";
-    traceChip.textContent = "✏️ 한글·숫자 쓰기";
+    traceChip.textContent = isVi ? "✏️ Tập Viết" : "✏️ 한글·숫자 쓰기";
     traceChip.onclick = () => { playSfx("pop", 0.52, 1.1); if (window.KKORYONG_TRACING) window.KKORYONG_TRACING.open(); };
     wrap.appendChild(traceChip);
     // v25: Interactive Read-Along Storybook Theater chip!
@@ -2427,12 +2428,14 @@
     storyChip.style.background = "linear-gradient(135deg,#FCE7F3,#FFEDD5)";
     storyChip.style.borderColor = "#EC4899";
     storyChip.style.color = "#9D174D";
-    storyChip.textContent = "📖 꼬룡이 동화극장";
+    storyChip.textContent = isVi ? "📖 Truyện Tranh" : "📖 꼬룡이 동화극장";
     storyChip.onclick = () => { playSfx("sparkle", 0.55, 1.1); if (window.KKORYONG_STORYBOOK) window.KKORYONG_STORYBOOK.open(); };
     wrap.appendChild(storyChip);
     const enterBtn = document.getElementById("btnEnterNearby");
     if (enterBtn && worldState.nearbyLoc) {
-      enterBtn.textContent = `🚪 ${worldState.nearbyLoc.emoji} ${worldState.nearbyLoc.ko} 들어가기!`;
+      enterBtn.textContent = isVi
+        ? `🚪 ${worldState.nearbyLoc.emoji} Vào ${worldState.nearbyLoc.vi}!`
+        : `🚪 ${worldState.nearbyLoc.emoji} ${worldState.nearbyLoc.ko} 들어가기!`;
     }
   }
 
@@ -2494,12 +2497,22 @@
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#1E1B4B";
-    ctx.font = "900 13.5px 'Nunito', 'Malgun Gothic', sans-serif";
-    ctx.fillText(loc.ko, 0, 49);
-    ctx.fillStyle = "#64608A";
-    ctx.font = "800 10.5px 'Nunito', sans-serif";
-    ctx.fillText(loc.vi, 0, 64);
+    if (state.langMode === "vi") {
+      ctx.fillStyle = "#1E1B4B";
+      ctx.font = "900 13px 'Nunito', sans-serif";
+      ctx.fillText(loc.vi, 0, 55);
+    } else if (state.langMode === "ko") {
+      ctx.fillStyle = "#1E1B4B";
+      ctx.font = "900 13.5px 'Nunito', 'Malgun Gothic', sans-serif";
+      ctx.fillText(loc.ko, 0, 55);
+    } else {
+      ctx.fillStyle = "#1E1B4B";
+      ctx.font = "900 13.5px 'Nunito', 'Malgun Gothic', sans-serif";
+      ctx.fillText(loc.ko, 0, 49);
+      ctx.fillStyle = "#64608A";
+      ctx.font = "800 10.5px 'Nunito', sans-serif";
+      ctx.fillText(loc.vi, 0, 64);
+    }
 
     ctx.restore();
   }
@@ -8189,6 +8202,10 @@
     if (bPar) bPar.onclick = openParentGate;
     const bPuz = document.getElementById("btnToyToPuzzle");
     if (bPuz) bPuz.onclick = () => { playSfx("pop", 0.55, 1.12); openShadowGame(shadowCurrentTheme); };
+    const bTLang = document.getElementById("btnToyLang");
+    if (bTLang) bTLang.onclick = cycleGlobalLanguage;
+    const bHLang = document.getElementById("btnHomeLang");
+    if (bHLang) bHLang.onclick = cycleGlobalLanguage;
     const bSty = document.getElementById("btnToyToStory");
     if (bSty) bSty.onclick = () => { playSfx("sparkle", 0.58, 1.12); if (window.KKORYONG_STORYBOOK) window.KKORYONG_STORYBOOK.open(); };
     const bTrc = document.getElementById("btnToyToTrace");
@@ -8870,6 +8887,110 @@
     });
   }
 
+
+  // ==================== v26: GLOBAL LANGUAGE CONTEXT SYNC (KO / VI / BOTH) ====================
+  function cycleGlobalLanguage() {
+    const order = ["both", "ko", "vi"];
+    state.langMode = order[(order.indexOf(state.langMode || "both") + 1) % order.length];
+    saveState();
+    refreshHUD();
+    applyGlobalLanguageUI();
+    playSfx("pop", 0.52, 1.12);
+    const toastMap = {
+      both: "🇰🇷+🇻🇳 한·베 동시 모드로 전환했어요!",
+      ko: "🇰🇷 한국어 전용 모드로 전환했어요!",
+      vi: "🇻🇳 Đã chuyển sang chế độ Tiếng Việt!",
+    };
+    showToast(toastMap[state.langMode] || toastMap.both);
+  }
+
+  function applyGlobalLanguageUI() {
+    const lang = state.langMode || "both";
+    const isVi = lang === "vi";
+    const shortLbl = lang === "both" ? "🇰🇷+🇻🇳 한·베" : lang === "ko" ? "🇰🇷 한국어" : "🇻🇳 Tiếng Việt";
+    const miniLbl = lang === "both" ? "🇰🇷+🇻🇳" : lang === "ko" ? "🇰🇷 KO" : "🇻🇳 VI";
+
+    const bToyLang = document.getElementById("btnToyLang");
+    if (bToyLang) bToyLang.textContent = shortLbl;
+    const bHomeLang = document.getElementById("btnHomeLang");
+    if (bHomeLang) bHomeLang.textContent = miniLbl;
+
+    // 1. Unified 7 Play Menu Pills on Main Playground
+    const setTxt = (id, ko, vi) => { const el = document.getElementById(id); if (el) el.textContent = isVi ? vi : ko; };
+    setTxt("btnToyToTrace",    "✏️ 쓰기",      "✏️ Tập viết");
+    setTxt("btnToyToMemory",   "🃏 카드",      "🃏 Thẻ nhớ");
+    setTxt("btnToyToPuzzle",   "🧩 퍼즐",      "🧩 Xếp hình");
+    setTxt("btnToyToColor",    "🎨 색칠",      "🎨 Tô màu");
+    setTxt("btnToyToStory",    "📖 동화",      "📖 Truyện");
+    setTxt("btnToyToStickers", "📒 스티커북",  "📒 Sticker");
+    setTxt("btnToyToWorld",    "🗺️ 마을",      "🗺️ Làng");
+
+    // 2. Playground Bottom 5 Mode Tabs
+    const modeMap = {
+      magic:  ["변신", "Biến hình"],
+      egg:    ["하트알", "Trứng"],
+      snack:  ["간식", "Bánh"],
+      bubble: ["돌보기", "Chăm sóc"],
+      dance:  ["댄스", "Nhảy"],
+    };
+    document.querySelectorAll("#toyModeTabs [data-toymode]").forEach((btn) => {
+      const k = btn.getAttribute("data-toymode");
+      const b = btn.querySelector("b");
+      if (b && modeMap[k]) b.textContent = isVi ? modeMap[k][1] : modeMap[k][0];
+    });
+
+    // 3. Common Back-to-Playground Buttons across ALL sub-views
+    document.querySelectorAll('.back-btn[data-nav="playground"]').forEach((btn) => {
+      btn.textContent = isVi ? "⬅ Sân chơi" : "⬅ 놀이터";
+    });
+
+    // 4. Village Top Buttons & Hint Bar
+    setTxt("btnOpenWorldHub", "🎈 월드", "🎈 Thế giới");
+    setTxt("btnOpenRoomDeco", "🛋️ 방", "🛋️ Phòng");
+    setTxt("btnOpenPetRoom",  "💖 알", "💖 Trứng");
+    const skyBtn = document.getElementById("btnSkyToggle"); if (skyBtn) { const sk = state.skyMode || "day"; skyBtn.textContent = isVi ? (sk === "night" ? "🌙 Đêm" : sk === "sunset" ? "🌅 Chiều" : "☀️ Ngày") : (sk === "night" ? "🌙 밤" : sk === "sunset" ? "🌅 노을" : "☀️ 낮"); }
+    const bub = document.getElementById("toySpeechBubble"); if (bub) bub.textContent = isVi ? "Chào bé! Chạm vào mình chơi nhé! 💖" : "안녕! 나를 톡톡 만져봐! 💖";
+    const w = getCurrentWorld();
+    const wHint = document.getElementById("worldHintText");
+    if (wHint && w) {
+      wHint.textContent = isVi
+        ? `🗺️ World ${w.num} ${w.vi} · Chạm nhà để chơi!`
+        : `🗺️ World ${w.num} ${w.ko} · 건물을 톡 눌러 놀러가요!`;
+    }
+    renderMapShortcuts();
+
+    // 5. Sub-view Headers & Tabs (Tracing, Storybook, Sticker Book, Puzzle, Memory)
+    const setSel = (sel, ko, vi) => { const el = document.querySelector(sel); if (el) el.textContent = isVi ? vi : ko; };
+    setSel("#viewTracingPlay .sub-title", "✏️ 꼬룡이 따라 쓰기", "✏️ Tập Viết Kkoryong");
+    setSel('#traceCatStrip [data-tracecat="numbers"]', "🔢 숫자 1~10", "🔢 Số 1~10");
+    setSel('#traceCatStrip [data-tracecat="consonants"]', "🇰🇷 자음 ㄱ~ㅎ", "🇰🇷 Phụ âm");
+    setSel('#traceCatStrip [data-tracecat="vowels"]', "✨ 모음 ㅏ~ㅣ", "✨ Nguyên âm");
+    setTxt("btnTracePrev",  "⬅ 이전",      "⬅ Trước");
+    setTxt("btnTraceReset", "🔄 다시",      "🔄 Viết lại");
+    setTxt("btnTraceNext",  "다음 글자 ➡️", "Tiếp theo ➡️");
+
+    setSel("#viewStoryPlay .sub-title", "📖 꼬룡이 동화극장", "📖 Truyện Kkoryong");
+    setSel(".story-tap-hint", "👆 캐릭터·소품을 톡톡 눌러보세요!", "👆 Chạm nhân vật để nghe nhé!");
+    setTxt("btnStoryPrev", "⬅ 이전 장", "⬅ Trang trước");
+
+    setSel("#viewStickerBook .sub-title", "📒 꼬룡이 스티커북", "📒 Album Sticker");
+    setTxt("stickerBookBanner",
+      "✨ 카드·퍼즐·색칠을 깰 때마다 반짝 스티커가 모여요! 모은 스티커를 톡 눌러보세요!",
+      "✨ Chơi thẻ, xếp hình và tô màu để sưu tầm Sticker nhé! Chạm sticker để nghe!");
+
+    document.querySelectorAll('.focus-tab[data-focusmode="shadow"]').forEach((el) => { el.textContent = isVi ? "👤 Tìm bóng" : "👤 그림자"; });
+    document.querySelectorAll('.focus-tab[data-focusmode="puzzle"]').forEach((el) => { el.textContent = isVi ? "🧩 Xếp hình" : "🧩 퍼즐"; });
+    setTxt("shadowBanner", "👤 그림자에 꼭 맞는 친구를 끌어오거나 톡 눌러 맞춰요!", "👤 Kéo hoặc chạm hình khớp với bóng nhé!");
+    setTxt("puzzleBanner", "🧩 조각을 끌어다 빈칸에 찰칵 맞춰보세요!", "🧩 Kéo mảnh ghép vào đúng ô trống nhé!");
+
+    setSel('#memoryModeStrip [data-memmode="pairs"]', "🃏 짝찾기", "🃏 Ghép cặp");
+    setSel('#memoryModeStrip [data-memmode="listen_open"]', "👀 듣고찾기", "👀 Nghe tìm");
+    setSel('#memoryModeStrip [data-memmode="listen_flip"]', "🙈 기억듣기", "🙈 Ghi nhớ");
+
+    if (window.KKORYONG_TRACING && window.KKORYONG_TRACING.refreshUI) window.KKORYONG_TRACING.refreshUI();
+    if (window.KKORYONG_STORYBOOK && window.KKORYONG_STORYBOOK.refreshUI) window.KKORYONG_STORYBOOK.refreshUI();
+  }
+
   // Expose clean bridge for modular studios (Tracing v24, Storybook v25, etc.)
   window.KKORYONG_API = {
     getState: () => state,
@@ -8886,5 +9007,6 @@
   ensureStickerState();
   wireToyPlayground();
   applyAgeTierMenuSimplification();
+  applyGlobalLanguageUI();
   showView("viewPlayground");
 })();

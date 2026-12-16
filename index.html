@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="꼬룡이 월드" />
   <link rel="apple-touch-icon" href="./assets/kkoryong.png?v=19" />
   <link rel="icon" type="image/png" href="./assets/kkoryong.png?v=19" />
-  <link rel="stylesheet" href="./styles.css?v=25" />
+  <link rel="stylesheet" href="./styles.css?v=26" />
 </head>
 <body>
   <div class="app-shell">
@@ -41,26 +41,29 @@
       <div class="toy-fullscreen-shell">
         <canvas id="toyStageCanvas"></canvas>
 
-        <!-- Floating Top Game HUD (Zero Webpage Header Bar!) -->
+        <!-- Floating Top Game HUD (v26 Unified 3D Candy Pill Nav + Main Language Switcher!) -->
         <div class="hud-float-top">
-          <div class="toy-char-row">
+          <div class="toy-top-meta-row">
             <div class="toy-char-dock" id="toyCharDock">
               <button class="toy-char-btn active" data-toychar="gwiryeong" title="귀룡이"><img src="./assets/gwiryeong.png?v=19" alt="귀룡이" /></button>
               <button class="toy-char-btn" data-toychar="kkoryong" title="꼬룡이"><img src="./assets/kkoryong.png?v=19" alt="꼬룡이" /></button>
               <button class="toy-char-btn" data-toychar="ttungryong" title="뚱룡이"><img src="./assets/ttungryong.png?v=19" alt="뚱룡이" /></button>
               <button class="toy-char-btn" data-toychar="naryong" title="나룡이"><img src="./assets/naryong.png?v=19" alt="나룡이" /></button>
             </div>
-            <button class="toy-story-fab" id="btnToyToStory" title="그림책 동화극장">📖<span>동화</span></button>
+            <div class="toy-util-dock">
+              <button class="toy-lang-btn" id="btnToyLang" title="언어 전환 · Đổi ngôn ngữ">🇰🇷+🇻🇳 한·베</button>
+              <button class="toy-util-circle" id="btnToyBgm" title="음악">🎵</button>
+              <button class="toy-util-circle" id="btnToyParent" title="부모">🔒</button>
+            </div>
           </div>
-          <div class="toy-nav-dock">
+          <div class="toy-nav-dock unified-nav-grid">
             <button class="toy-nav-pill toy-nav-trace" id="btnToyToTrace">✏️ 쓰기</button>
             <button class="toy-nav-pill toy-nav-card" id="btnToyToMemory">🃏 카드</button>
             <button class="toy-nav-pill toy-nav-puzzle" id="btnToyToPuzzle">🧩 퍼즐</button>
             <button class="toy-nav-pill toy-nav-color" id="btnToyToColor">🎨 색칠</button>
-            <button class="toy-nav-pill toy-nav-icon toy-nav-sticker" id="btnToyToStickers" title="스티커북">📒</button>
-            <button class="toy-nav-pill toy-nav-icon toy-nav-world" id="btnToyToWorld" title="동화 마을">🗺️</button>
-            <button class="toy-nav-pill toy-nav-icon" id="btnToyBgm" title="음악">🎵</button>
-            <button class="toy-nav-pill toy-nav-icon" id="btnToyParent" title="부모">🔒</button>
+            <button class="toy-nav-pill toy-nav-story" id="btnToyToStory">📖 동화</button>
+            <button class="toy-nav-pill toy-nav-sticker" id="btnToyToStickers">📒 스티커북</button>
+            <button class="toy-nav-pill toy-nav-world" id="btnToyToWorld">🗺️ 마을</button>
           </div>
         </div>
 
@@ -90,6 +93,7 @@
             <button class="sky-toggle-btn" id="btnOpenWorldHub" style="background:linear-gradient(135deg,#FFEDD5,#FCE7F3);border-color:#F97316;color:#9A3412;">🎈 월드</button>
           </div>
           <div class="nav-group-right">
+            <button class="sky-toggle-btn" id="btnHomeLang" title="언어 전환" style="background:#EFF6FF;border-color:#3B82F6;color:#1D4ED8;">🇰🇷+🇻🇳</button>
             <button class="sky-toggle-btn" id="btnSkyToggle" title="낮·노을·밤 바꾸기">☀️ 낮</button>
             <button class="sky-toggle-btn" id="btnOpenRoomDeco" style="background:#FEF3C7;border-color:#F59E0B;color:#92400E;">🛋️ 방</button>
             <button class="sky-toggle-btn" id="btnOpenPetRoom" style="background:#FCE7F3;border-color:#F472B6;color:#9D174D;">💖 알</button>
@@ -774,9 +778,9 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data.js?v=25"></script>
-  <script src="./tracing.js?v=25"></script>
-  <script src="./storybook.js?v=25b"></script>
-  <script src="./app.js?v=25"></script>
+  <script src="./data.js?v=26"></script>
+  <script src="./tracing.js?v=26"></script>
+  <script src="./storybook.js?v=26"></script>
+  <script src="./app.js?v=26"></script>
 </body>
 </html>

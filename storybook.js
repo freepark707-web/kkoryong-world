@@ -379,7 +379,9 @@
       const btn = document.createElement("button");
       btn.className = `color-cat-btn ${idx === sb.bookIdx ? "active" : ""}`;
       btn.setAttribute("data-storyid", b.id);
-      const starName = CHAR_ASSETS[b.coverChar] ? CHAR_ASSETS[b.coverChar].name : `${idx + 1}화`;
+      const viShort = { kkoryong: "Kkoryong", ttungryong: "Ttung", naryong: "Naryong", gwiryeong: "Gwi" };
+      const isViTab = (getApi() && getApi().getState().langMode) === "vi";
+      const starName = isViTab ? (viShort[b.coverChar] || `${idx + 1}`) : (CHAR_ASSETS[b.coverChar] ? CHAR_ASSETS[b.coverChar].name : `${idx + 1}화`);
       btn.textContent = `${b.emoji} ${starName}${done ? " ⭐" : ""}`;
       btn.onclick = () => {
         const api = getApi();
@@ -403,9 +405,14 @@
     const page = book.pages[sb.pageIdx];
     const api = getApi();
 
+    const lang = (api && api.getState().langMode) || "both";
+    const isVi = lang === "vi";
+    const isKo = lang === "ko";
     const titleEl = document.getElementById("storyTitleBar");
     if (titleEl) {
-      titleEl.innerHTML = `<span class="story-ep-tag">${book.tagKo}</span> <b>${book.emoji} ${book.titleKo}</b> <span class="story-pg-num">${sb.pageIdx + 1}/${book.pages.length}</span>`;
+      const ttl = isVi ? book.titleVi : book.titleKo;
+      const tag = isVi ? "Truyện" : book.tagKo;
+      titleEl.innerHTML = `<span class="story-ep-tag">${tag}</span> <b>${book.emoji} ${ttl}</b> <span class="story-pg-num">${sb.pageIdx + 1}/${book.pages.length}</span>`;
     }
 
     const stage = document.getElementById("storyStage");
@@ -455,8 +462,21 @@
 
     const capKo = document.getElementById("storyCaptionKo");
     const capVi = document.getElementById("storyCaptionVi");
-    if (capKo) capKo.textContent = page.ko;
-    if (capVi) capVi.textContent = page.vi;
+    if (capKo && capVi) {
+      if (isVi) {
+        capKo.textContent = page.vi;
+        capVi.textContent = "";
+        capVi.style.display = "none";
+      } else if (isKo) {
+        capKo.textContent = page.ko;
+        capVi.textContent = "";
+        capVi.style.display = "none";
+      } else {
+        capKo.textContent = page.ko;
+        capVi.textContent = page.vi;
+        capVi.style.display = "";
+      }
+    }
 
     // Progress dots
     const dots = document.getElementById("storyPageDots");
@@ -471,7 +491,9 @@
     if (prevBtn) prevBtn.disabled = sb.pageIdx === 0;
     if (nextBtn) {
       const isLast = sb.pageIdx === book.pages.length - 1;
-      nextBtn.textContent = isLast ? "🎉 동화 완독! 선물 받기" : "다음 장 ➡️";
+      nextBtn.textContent = isLast
+        ? (isVi ? "🎉 Xong truyện! Nhận quà" : "🎉 동화 완독! 선물 받기")
+        : (isVi ? "Trang sau ➡️" : "다음 장 ➡️");
       nextBtn.classList.toggle("pulse-ready", isLast);
     }
 
@@ -550,6 +572,7 @@
 
   window.KKORYONG_STORYBOOK = {
     open: openStorybook,
+    refreshUI: () => renderStoryPage(false),
     getTotalCount: () => STORY_BOOKS.length,
     getState: () => ({
       bookIdx: sb.bookIdx,

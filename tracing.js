@@ -344,17 +344,27 @@
       }
     }
 
-    // Update word card & visual counter
+    const lang = (getApi() && getApi().getState().langMode) || "both";
+    const isVi = lang === "vi";
+    const isKo = lang === "ko";
+
+    // Update word card & visual counter based on active language context!
     const card = document.getElementById("traceWordCard");
     if (card && item) {
       const countRow = item.cat === "numbers"
         ? `<div class="trace-count-icons">${item.emoji.repeat(item.count)}</div>`
         : `<div class="trace-word-emoji">${item.emoji}</div>`;
+      const mainLine = isVi
+        ? `${item.ch} · ${item.vi} — <b>${item.wordVi}</b>`
+        : `${item.ch} · ${item.ko} — <b>${item.wordKo}</b>`;
+      const subLine = isVi
+        ? `${item.ko} · ${item.wordKo}`
+        : isKo ? "" : `${item.vi} · ${item.wordVi}`;
       card.innerHTML = `
         ${countRow}
         <div class="trace-word-info">
-          <div class="trace-word-ko">${item.ch} · ${item.ko} — <b>${item.wordKo}</b></div>
-          <div class="trace-word-vi">${item.vi} · ${item.wordVi}</div>
+          <div class="trace-word-ko">${mainLine}</div>
+          ${subLine ? `<div class="trace-word-vi">${subLine}</div>` : ""}
         </div>
         <button class="trace-speak-btn" id="btnTraceSpeak" title="소리 듣기">🔊</button>
       `;
@@ -362,14 +372,18 @@
       if (spk) spk.onclick = () => speakItem(item);
     }
 
-    // Update banner
+    // Update banner based on active language context
     const banner = document.getElementById("traceBanner");
     if (banner && item) {
       if (ts.completed) {
-        banner.textContent = `🎉 우와! "${item.ch}" 완벽하게 썼어요! (${item.wordKo} ${item.emoji})`;
+        banner.textContent = isVi
+          ? `🎉 Tuyệt vời! Bé viết "${item.ch}" xong rồi! (${item.wordVi} ${item.emoji})`
+          : `🎉 우와! "${item.ch}" 완벽하게 썼어요! (${item.wordKo} ${item.emoji})`;
         banner.classList.add("celebrate");
       } else {
-        banner.textContent = `⭐ 초록 별 ${ts.strokeIdx + 1}번부터 반짝길을 쓱~ 그려요! (${ts.strokeIdx + 1}/${item.strokes.length}획)`;
+        banner.textContent = isVi
+          ? `⭐ Kéo ngón tay từ số ${ts.strokeIdx + 1} theo đường sáng nhé! (${ts.strokeIdx + 1}/${item.strokes.length})`
+          : `⭐ 초록 별 ${ts.strokeIdx + 1}번부터 반짝길을 쓱~ 그려요! (${ts.strokeIdx + 1}/${item.strokes.length}획)`;
         banner.classList.remove("celebrate");
       }
     }
@@ -789,6 +803,7 @@
   // Expose public API for app.js & Playwright QA verification
   window.KKORYONG_TRACING = {
     open: openTracingStudio,
+    refreshUI: renderTopUI,
     getTotalCount: () => TRACING_ITEMS.length,
     getState: () => ({
       cat: ts.cat,
