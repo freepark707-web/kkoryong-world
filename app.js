@@ -5415,10 +5415,10 @@
     showToast("초기화되었습니다!");
   };
 
-  // ==================== 100% FULL-SCREEN NATIVE GAME TEENIEPING x PINKFONG PLAYGROUND (v14) ====================
+  // ==================== 100% FULL-SCREEN LIVING CHARACTER PLAYGROUND (v15) ====================
+  // Real 2nd-Order Spring Physics + 24-Strip Live2D Spine Mesh Deformation + Autonomous Roaming + 4-Brother Personalities!
   const TOY_ACCESSORIES = [
     { id: "tiara",  icon: "👑", img: "./assets/prop_tiara_3d.png", label: "왕관" },
-    { id: "wings",  icon: "🪽", img: "./assets/prop_wings_3d.png", label: "요정날개" },
     { id: "wand",   icon: "🪄", img: "./assets/prop_wand_3d.png",  label: "마법봉" },
     { id: "bow",    icon: "🎀", label: "리본" },
     { id: "shades", icon: "🕶️", label: "선글라스" },
@@ -5426,18 +5426,24 @@
   ];
 
   const TOY_SNACKS = [
-    { id: "donut",    icon: "🍩", label: "도넛",     react: "yummy" },
+    { id: "donut",    icon: "🍩", label: "도넛",       react: "yummy" },
     { id: "chili",    icon: "🌶️", label: "매운고추🔥", react: "spicy" },
     { id: "icecream", icon: "🍦", label: "아이스크림", react: "cold"  },
-    { id: "cake",     icon: "🎂", label: "케이크",   react: "yummy" },
-    { id: "fart",     icon: "💨", label: "배 간지럼", react: "fart"  },
+    { id: "cake",     icon: "🎂", label: "케이크",     react: "yummy" },
+    { id: "fart",     icon: "💨", label: "배 간지럼",  react: "fart"  },
   ];
+
+  const CHAR_MOTION_PROFILE = {
+    gwiryeong: { breathRate: 2.55, breathAmp: 1.0,  walkSpeed: 0.48, hopPower: 1.55, sigName: "idol_twirl",  greeting: "안녕! 예쁜 귀룡이랑 반짝반짝 놀자! 💖✨" },
+    kkoryong:  { breathRate: 3.15, breathAmp: 1.15, walkSpeed: 0.62, hopPower: 1.72, sigName: "playful_hop", greeting: "야호! 꼬룡이랑 신나게 뛰어놀자! 💚😆" },
+    ttungryong:{ breathRate: 2.35, breathAmp: 1.25, walkSpeed: 0.42, hopPower: 1.45, sigName: "happy_chew",  greeting: "우물우물~ 뚱룡이한테 맛있는 간식 줘요! 🍩🩷" },
+    naryong:   { breathRate: 1.65, breathAmp: 0.92, walkSpeed: 0.30, hopPower: 1.32, sigName: "sleepy_nod",  greeting: "흐암~ 나룡이랑 포근하게 놀아요... 💤💛" },
+  };
 
   const toyBgLand = new Image(); toyBgLand.src = "./assets/bg_magic_stage.jpg";
   const toyBgPort = new Image(); toyBgPort.src = "./assets/bg_magic_stage_portrait.jpg";
   const toyEggImg = new Image(); toyEggImg.src = "./assets/sprite_heart_egg.png";
   const propTiaraImg = new Image(); propTiaraImg.src = "./assets/prop_tiara_3d.png";
-  const propWingsImg = new Image(); propWingsImg.src = "./assets/prop_wings_3d.png";
   const propWandImg  = new Image(); propWandImg.src  = "./assets/prop_wand_3d.png";
 
   const toyCharImgs = {};
@@ -5450,18 +5456,31 @@
   const toyKkRun2 = new Image(); toyKkRun2.src = "./assets/kkoryong_run2.png";
   const toyKkJump = new Image(); toyKkJump.src = "./assets/kkoryong_jump.png";
 
+  function makeSpring(v = 0) {
+    return { v, vel: 0 };
+  }
+
+  function stepSpring(sp, target, dt, stiffness = 190, damping = 16) {
+    const a = (target - sp.v) * stiffness - sp.vel * damping;
+    sp.vel += a * dt;
+    sp.v += sp.vel * dt;
+    return sp.v;
+  }
+
   let toyRaf = null;
   let toyLastTs = 0;
   let toySpeechTimer = null;
   const toy = {
     charId: "gwiryeong",
     mode: "magic",
-    equipped: new Set(["tiara", "wings", "wand"]),
+    // Clean original dragon by default (NO butterfly wings!); child taps accessories to dress up!
+    equipped: new Set(),
     t: 0,
     W: 960,
     H: 540,
     reactType: null,
     reactTimer: 0,
+    reactDuration: 0,
     flashAlpha: 0,
     ringRadius: 0,
     ringAlpha: 0,
@@ -5470,11 +5489,63 @@
     eggTaps: 0,
     eggWobble: 0,
     danceOn: false,
+    danceBeatIdx: -1,
     popNoteIdx: 0,
     particles: [],
     bubbles: [],
     floats: [],
+    groundRings: [],
     flyingFood: null,
+    // Living Character Physics & Autonomous AI State
+    anim: {
+      x: 0,
+      targetX: 0,
+      jumpY: 0,
+      jumpVy: 0,
+      onGround: true,
+      crouchTimer: 0,
+      pendingJumpPower: 0,
+      sx: makeSpring(1),
+      sy: makeSpring(1),
+      bend: makeSpring(0),
+      headLag: makeSpring(0),
+      tilt: makeSpring(0),
+      facing: makeSpring(1),
+      targetFacing: 1,
+      jelly: 0,
+      spinTimer: 0,
+      spinDur: 0.65,
+      blush: 0,
+      chewAmp: 0,
+      nodDepth: 0,
+      stepPhase: 0,
+      stepDustSign: 1,
+      aiState: "idle", // "idle" | "walk" | "signature"
+      aiTimer: 2.0,
+      sigTimer: 0,
+      sigKind: "",
+      sigSubFlag: false,
+      lookOffset: 0,
+      lookTimer: 1.5,
+      pointerActive: false,
+      pointerX: 0,
+      pointerY: 0,
+      petActive: false,
+      petCooldown: 0,
+      petVoiceCooldown: 0,
+      lastPetX: 0,
+      lastPetY: 0,
+      wandX: makeSpring(0),
+      wandY: makeSpring(0),
+      wandInit: false,
+      // Last rendered character anchor for accurate hitboxes & effects
+      lastCenterX: 480,
+      lastCenterY: 300,
+      lastFootX: 480,
+      lastFootY: 420,
+      lastHeadX: 480,
+      lastHeadY: 200,
+    },
   };
 
   function getToyLayout() {
@@ -5483,9 +5554,12 @@
     const isPortrait = H > W;
     const cx = W * 0.5;
     // Align character cleanly onto the glowing golden heart stone stage pedestal!
-    const cy = isPortrait ? H * 0.60 : H * 0.56;
+    const cy = isPortrait ? H * 0.62 : H * 0.58;
     const charSize = isPortrait ? Math.min(W * 0.64, H * 0.35) : Math.min(W * 0.30, H * 0.44);
-    return { W, H, isPortrait, cx, cy, charSize };
+    const groundY = cy + charSize * 0.50;
+    const shadowY = groundY - charSize * 0.085;
+    const roamLimit = isPortrait ? Math.min(W * 0.21, 90) : Math.min(W * 0.19, 190);
+    return { W, H, isPortrait, cx, cy, charSize, groundY, shadowY, roamLimit };
   }
 
   function resizeToyCanvas() {
@@ -5539,23 +5613,54 @@
     const cols = ["#FF4D94", "#FACC15", "#38BDF8", "#A855F7", "#4ADE80", "#FB7185", "#FFFFFF"];
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 85 + Math.random() * 270;
+      const spd = kind === "dust" ? 30 + Math.random() * 65 : 85 + Math.random() * 270;
       toy.particles.push({
         x, y,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - (kind === "fire" ? 45 : 115),
-        size: 10 + Math.random() * 14,
+        vy: kind === "dust" ? -(18 + Math.random() * 42) : Math.sin(ang) * spd - (kind === "fire" ? 45 : 115),
+        size: kind === "dust" ? 7 + Math.random() * 8 : 10 + Math.random() * 14,
         color: kind === "fire"
           ? ["#EF4444", "#F97316", "#FACC15", "#FEF08A"][Math.floor(Math.random() * 4)]
           : kind === "ice"
           ? ["#38BDF8", "#BAE6FD", "#E0F2FE", "#FFFFFF"][Math.floor(Math.random() * 4)]
           : kind === "fart"
           ? ["#4ADE80", "#FACC15", "#F472B6", "#C084FC"][Math.floor(Math.random() * 4)]
+          : kind === "dust"
+          ? ["#FEF08A", "#FBCFE8", "#FFFFFF"][Math.floor(Math.random() * 3)]
           : cols[Math.floor(Math.random() * cols.length)],
         kind,
-        life: 0.75 + Math.random() * 0.65,
+        life: kind === "dust" ? 0.42 + Math.random() * 0.25 : 0.75 + Math.random() * 0.65,
       });
     }
+  }
+
+  function spawnGroundRing(x, y, color = "rgba(253, 224, 71, 0.85)", maxR = 110) {
+    toy.groundRings.push({ x, y, r: 16, maxR, alpha: 0.9, color });
+  }
+
+  function queueCharJump(powerMult = 1.0, withCrouch = true) {
+    const A = toy.anim;
+    const { charSize } = getToyLayout();
+    const prof = CHAR_MOTION_PROFILE[toy.charId] || CHAR_MOTION_PROFILE.gwiryeong;
+    const pwr = charSize * prof.hopPower * powerMult;
+    if (withCrouch && A.onGround) {
+      A.crouchTimer = 0.085;
+      A.pendingJumpPower = pwr;
+      A.sy.vel -= 3.2;
+      A.sx.vel += 2.6;
+    } else {
+      A.jumpVy = -pwr;
+      A.onGround = false;
+      A.sy.v = 1.18;
+      A.sx.v = 0.86;
+      A.jelly = Math.min(1.0, A.jelly + 0.45);
+      spawnToyParticles(A.lastFootX, A.lastFootY, "dust", 7);
+    }
+  }
+
+  function triggerCharSpin(dur = 0.62) {
+    toy.anim.spinDur = dur;
+    toy.anim.spinTimer = dur;
   }
 
   function spawnToyBubbles(count = 15) {
@@ -5573,14 +5678,22 @@
   }
 
   function triggerToyTransformFx(msg = "짜잔! 반짝반짝 마법 변신! 💖✨") {
-    const { cx, cy } = getToyLayout();
+    const A = toy.anim;
+    const fx = A.lastCenterX;
+    const fy = A.lastCenterY;
     toy.reactType = "transform";
-    toy.reactTimer = 1.65;
-    toy.flashAlpha = 0.85;
+    toy.reactTimer = 1.55;
+    toy.reactDuration = 1.55;
+    toy.flashAlpha = 0.78;
     toy.ringRadius = 32;
     toy.ringAlpha = 1.0;
-    spawnToyParticles(cx, cy, "heart", 40);
-    spawnToyParticles(cx, cy, "star", 28);
+    queueCharJump(1.12, false);
+    triggerCharSpin(0.68);
+    A.jelly = 1.0;
+    A.blush = 1.0;
+    spawnGroundRing(A.lastFootX, A.lastFootY, "rgba(244, 114, 182, 0.9)", 140);
+    spawnToyParticles(fx, fy, "heart", 38);
+    spawnToyParticles(fx, fy, "star", 26);
     playSfx("fanfare", 0.62, 1.08);
     playSfx("sparkle", 0.72, 1.15);
     speakReact("react_transform");
@@ -5589,41 +5702,64 @@
 
   function triggerToySnack(snack) {
     ensureBgmPlaying();
-    const { cx, cy, H } = getToyLayout();
+    const { H } = getToyLayout();
+    const A = toy.anim;
+    const fx = A.lastCenterX;
+    const fy = A.lastCenterY;
     toy.eggActive = false;
-    toy.flyingFood = { icon: snack.icon, x: cx, y: H - 90, tx: cx, ty: cy - 20, p: 0 };
+    // Eager anticipation lean as snack arcs toward mouth!
+    A.sx.v = 1.10;
+    A.sy.v = 0.92;
+    toy.flyingFood = { icon: snack.icon, x: fx, y: H - 90, tx: fx, ty: fy - 18, p: 0, react: snack.react };
     if (snack.react === "spicy") {
       toy.reactType = "spicy";
       toy.reactTimer = 2.6;
+      toy.reactDuration = 2.6;
+      queueCharJump(1.25, false);
+      A.jelly = 1.0;
       playSfx("hit", 0.65, 1.15);
       speakReact("react_spicy");
       setToySpeech("악!! 매워 매워! 입에서 불 나와요!! 🔥🌶️");
-      toy.floats.push({ x: cx, y: cy - 110, text: "🔥🔥 매워!! 🔥🔥", life: 1.5 });
+      toy.floats.push({ x: fx, y: fy - 110, text: "🔥🔥 매워!! 🔥🔥", life: 1.5 });
     } else if (snack.react === "cold") {
       toy.reactType = "cold";
       toy.reactTimer = 2.6;
+      toy.reactDuration = 2.6;
+      A.sy.v = 0.85;
+      A.sx.v = 1.12;
       playSfx("chime", 0.65, 1.25);
-      spawnToyParticles(cx, cy - 30, "ice", 34);
+      spawnToyParticles(fx, fy - 30, "ice", 34);
       speakReact("react_cold");
       setToySpeech("으으으~ 너무 차가워요! 부르르! ❄️🍦");
-      toy.floats.push({ x: cx, y: cy - 110, text: "❄️ 덜덜 추워!! ❄️", life: 1.5 });
+      toy.floats.push({ x: fx, y: fy - 110, text: "❄️ 덜덜 추워!! ❄️", life: 1.5 });
     } else if (snack.react === "fart") {
       toy.reactType = "fart";
       toy.reactTimer = 2.2;
+      toy.reactDuration = 2.2;
+      queueCharJump(0.92, false);
+      A.blush = 1.0;
+      A.jelly = 0.95;
       playSfx("boing", 0.75, 0.72);
-      spawnToyParticles(cx + 46, cy + 40, "fart", 30);
+      spawnToyParticles(fx + 42, fy + 38, "fart", 30);
       speakReact("react_fart");
       setToySpeech("어머! 방귀 뽕~! 부끄러워요! 💨🙈");
-      toy.floats.push({ x: cx + 48, y: cy - 30, text: "💨 뽕~!! 🌈", life: 1.4 });
+      toy.floats.push({ x: fx + 44, y: fy - 30, text: "💨 뽕~!! 🌈", life: 1.4 });
     } else {
       toy.reactType = "yummy";
-      toy.reactTimer = 2.2;
+      toy.reactTimer = 2.3;
+      toy.reactDuration = 2.3;
+      A.blush = 1.0;
+      A.chewAmp = 1.0;
+      A.jelly = 0.85;
       playSfx("crunch", 0.72, 1.05);
-      setTimeout(() => playSfx("sparkle", 0.65, 1.12), 180);
-      spawnToyParticles(cx, cy - 20, "heart", 32);
+      setTimeout(() => {
+        playSfx("sparkle", 0.65, 1.12);
+        if (toy.reactType === "yummy") queueCharJump(0.85, false);
+      }, 420);
+      spawnToyParticles(fx, fy - 20, "heart", 32);
       speakReact("react_yummy");
       setToySpeech("냠냠! 우와 진짜 맛있어요! 하트 뿅뿅! 😍🍰");
-      toy.floats.push({ x: cx, y: cy - 110, text: "😍 맛있어! 💖", life: 1.4 });
+      toy.floats.push({ x: fx, y: fy - 110, text: "😍 맛있어! 💖", life: 1.4 });
     }
   }
 
@@ -5663,8 +5799,13 @@
       state.paint += 2;
       saveState();
       refreshHUD();
+      toy.anim.x = 0;
+      toy.anim.targetX = 0;
+      queueCharJump(1.3, false);
+      triggerCharSpin(0.75);
       toy.reactType = "transform";
       toy.reactTimer = 2.0;
+      toy.reactDuration = 2.0;
       toy.floats.push({ x: cx, y: cy - 115, text: `🎉 ${prize.icon} ${prize.label} + 🎨2!`, life: 1.9 });
       setToySpeech(`우와!! ${prize.icon} ${prize.label} 당첨!! 바로 장착했어요! 💖`);
       renderToyActionTray();
@@ -5688,17 +5829,18 @@
     }
     if (mode === "dance") {
       toy.danceOn = true;
+      toy.danceBeatIdx = -1;
       ensureBgmPlaying();
       switchBgm("defense");
       playSfx("fanfare", 0.55, 1.12);
       speakReact("react_dance");
-      setToySpeech("신나는 댄스 파티! 하늘을 톡톡 눌러 폭죽을 쏴요! 🎵🎉");
+      setToySpeech("신나는 댄스 파티! 같이 춤추고 폭죽도 쏴요! 🎵🎉");
     } else {
       toy.danceOn = false;
       switchBgm("village");
     }
     if (mode === "magic") {
-      setToySpeech("왕관·요정날개·마법봉으로 반짝반짝 변신해요! 💖👑");
+      setToySpeech("왕관·마법봉·리본으로 반짝반짝 꾸며봐요! 💖👑");
     }
     if (mode === "snack") {
       setToySpeech("간식을 눌러 먹여주세요! 고추는 불이 나와요! 🍰🌶️");
@@ -5721,6 +5863,7 @@
           if (toy.equipped.has(acc.id)) {
             toy.equipped.delete(acc.id);
             playSfx("pop", 0.52, 0.9);
+            toy.anim.jelly = Math.max(toy.anim.jelly, 0.5);
           } else {
             toy.equipped.add(acc.id);
             triggerToyTransformFx(`짜잔! ${acc.icon} ${acc.label} 반짝 변신! ✨`);
@@ -5730,12 +5873,18 @@
         tray.appendChild(b);
       });
       const fullBtn = document.createElement("button");
-      fullBtn.className = "toy-item-btn equipped";
+      fullBtn.className = `toy-item-btn ${toy.equipped.size === TOY_ACCESSORIES.length ? "equipped" : ""}`;
       fullBtn.innerHTML = `<span class="ti-ico">✨</span><span>풀 변신!</span>`;
       fullBtn.onclick = () => {
         ensureBgmPlaying();
-        TOY_ACCESSORIES.forEach((a) => toy.equipped.add(a.id));
-        triggerToyTransformFx("하츄핑처럼 풀 마법 변신 완료!! 💖👑🪽");
+        if (toy.equipped.size === TOY_ACCESSORIES.length) {
+          toy.equipped.clear();
+          playSfx("pop", 0.52, 0.85);
+          setToySpeech("깔끔한 원래 모습으로 변신! 💖");
+        } else {
+          TOY_ACCESSORIES.forEach((a) => toy.equipped.add(a.id));
+          triggerToyTransformFx("반짝반짝 풀 마법 변신 완료!! 💖👑🪄");
+        }
         renderToyActionTray();
       };
       tray.appendChild(fullBtn);
@@ -5766,6 +5915,7 @@
       b1.onclick = () => {
         spawnToyBubbles(20);
         playSfx("bubble", 0.68, 1.12);
+        queueCharJump(0.75, false);
       };
       tray.appendChild(b1);
     } else if (toy.mode === "dance") {
@@ -5778,6 +5928,8 @@
         spawnToyParticles(W * (0.25 + Math.random() * 0.5), H * (0.2 + Math.random() * 0.25), "heart", 34);
         spawnToyParticles(W * (0.25 + Math.random() * 0.5), H * (0.2 + Math.random() * 0.25), "star", 28);
         playSfx("sparkle", 0.7, 1.05 + Math.random() * 0.2);
+        queueCharJump(1.05, false);
+        triggerCharSpin(0.62);
       };
       tray.appendChild(b1);
     }
@@ -5807,11 +5959,433 @@
     ctx.closePath();
   }
 
-  function drawToyAccessoriesBack(ctx, cx, cy, charSize, t) {
+  // ==================== LIVING AI + SPRING PHYSICS STEP ====================
+  function updateToyLivingMotion(dt, layout) {
+    const A = toy.anim;
+    const { cx, charSize, groundY, roamLimit } = layout;
+    const prof = CHAR_MOTION_PROFILE[toy.charId] || CHAR_MOTION_PROFILE.gwiryeong;
+
+    // 1. Decay transient energies smoothly
+    A.jelly = Math.max(0, A.jelly - dt * 1.55);
+    A.blush = Math.max(0, A.blush - dt * 0.45);
+    A.chewAmp = Math.max(0, A.chewAmp - dt * 0.65);
+    A.nodDepth = Math.max(0, A.nodDepth - dt * 0.9);
+    A.petCooldown = Math.max(0, A.petCooldown - dt);
+    A.petVoiceCooldown = Math.max(0, A.petVoiceCooldown - dt);
+    if (A.spinTimer > 0) A.spinTimer = Math.max(0, A.spinTimer - dt);
+
+    // 2. Anticipation crouch -> explosive jump launch!
+    if (A.crouchTimer > 0) {
+      A.crouchTimer = Math.max(0, A.crouchTimer - dt);
+      if (A.crouchTimer <= 0 && A.pendingJumpPower > 0) {
+        A.jumpVy = -A.pendingJumpPower;
+        A.pendingJumpPower = 0;
+        A.onGround = false;
+        A.sy.v = 1.20;
+        A.sx.v = 0.85;
+        A.jelly = Math.min(1.0, A.jelly + 0.5);
+        spawnToyParticles(cx + A.x, groundY, "dust", 8);
+      }
+    }
+
+    // 3. Vertical jump gravity + squishy impact landing!
+    const gravity = charSize * 10.5;
+    if (!A.onGround || A.jumpVy < 0 || A.jumpY < 0) {
+      A.jumpVy += gravity * dt;
+      A.jumpY += A.jumpVy * dt;
+      // Soft ceiling so character NEVER flies behind the top speech bubble or HUD!
+      const maxJumpH = charSize * 0.38;
+      if (A.jumpY < -maxJumpH) {
+        A.jumpY = -maxJumpH;
+        if (A.jumpVy < 0) A.jumpVy *= 0.25;
+      }
+      if (A.jumpY >= 0) {
+        const impact = Math.min(1.0, Math.abs(A.jumpVy) / (charSize * 2.4));
+        A.jumpY = 0;
+        A.jumpVy = 0;
+        A.onGround = true;
+        // Elastic Pixar landing squash!
+        A.sy.v = 1 - 0.22 * impact;
+        A.sx.v = 1 + 0.22 * impact;
+        A.jelly = Math.min(1.0, A.jelly + 0.62 * impact);
+        if (impact > 0.35) {
+          spawnToyParticles(cx + A.x, groundY, "dust", 9);
+          spawnGroundRing(cx + A.x, groundY, "rgba(253, 224, 71, 0.75)", charSize * 0.45);
+        }
+      }
+    }
+
+    // 4. Multi-frequency organic breathing
+    const breath =
+      Math.sin(toy.t * prof.breathRate) * 0.72 +
+      Math.sin(toy.t * prof.breathRate * 0.47 + 1.1) * 0.28;
+
+    let targetSx = 1 + breath * 0.026 * prof.breathAmp;
+    let targetSy = 1 - breath * 0.022 * prof.breathAmp;
+    let targetBend = Math.sin(toy.t * prof.breathRate * 0.55) * 0.10;
+    let targetTilt = Math.sin(toy.t * prof.breathRate * 0.55 - 0.5) * 0.035;
+    let stepBob = 0;
+    let isWalkingNow = false;
+
+    // Crouch squash override during jump anticipation
+    if (A.crouchTimer > 0) {
+      targetSy = 0.79;
+      targetSx = 1.19;
+    }
+
+    // 5. Look-around idle curiosity
+    A.lookTimer -= dt;
+    if (A.lookTimer <= 0) {
+      A.lookTimer = 1.6 + Math.random() * 2.4;
+      A.lookOffset = (Math.random() - 0.5) * 0.42;
+    }
+    targetBend += A.lookOffset * 0.35;
+
+    // 6. Pointer/finger curiosity tracking (character leans & tilts curiously toward the child's finger!)
+    if (A.pointerActive && !toy.eggActive) {
+      const dxPtr = A.pointerX - (cx + A.x);
+      const normDx = Math.max(-1, Math.min(1, dxPtr / (charSize * 1.15)));
+      targetBend += normDx * 0.36;
+      targetTilt += normDx * 0.08;
+      if (Math.abs(dxPtr) > charSize * 0.35) {
+        A.targetFacing = dxPtr >= 0 ? 1 : -1;
+      }
+    }
+
+    // 7. Mode & Autonomous AI State Machine
+    if (toy.danceOn) {
+      // Real 130 BPM 8-Beat Choreography!
+      const beatClock = toy.t * (130 / 60);
+      const beatIdx = Math.floor(beatClock);
+      const beatFrac = beatClock - beatIdx;
+      const barBeat = beatIdx % 8;
+
+      if (beatIdx !== toy.danceBeatIdx) {
+        toy.danceBeatIdx = beatIdx;
+        spawnGroundRing(cx + A.x, groundY, barBeat % 2 === 0 ? "rgba(244, 114, 182, 0.85)" : "rgba(56, 189, 248, 0.85)", charSize * 0.55);
+        if (barBeat === 0) A.targetX = -roamLimit * 0.65;
+        else if (barBeat === 2) A.targetX = roamLimit * 0.65;
+        else if (barBeat === 3) triggerCharSpin(0.55);
+        else if (barBeat === 4) A.targetX = 0;
+        else if (barBeat === 6) queueCharJump(1.18, false);
+        else if (A.onGround) {
+          // Rhythmic bouncy knee-pop on every beat!
+          A.sy.vel -= 2.4;
+          A.sx.vel += 2.0;
+          A.jelly = Math.min(1.0, A.jelly + 0.35);
+        }
+      }
+
+      const groove = Math.sin(beatClock * Math.PI);
+      targetBend += groove * 0.42;
+      targetTilt += groove * 0.11;
+      stepBob = -Math.abs(Math.sin(beatClock * Math.PI)) * (charSize * 0.08);
+    } else if (toy.reactType) {
+      // Multi-phase expressive interactive reactions!
+      const elap = Math.max(0, (toy.reactDuration || 1.8) - toy.reactTimer);
+      if (toy.reactType === "giggle") {
+        const w = Math.sin(toy.t * 17);
+        targetBend += w * 0.38;
+        targetTilt += w * 0.12;
+        A.jelly = Math.max(A.jelly, 0.65);
+        A.blush = Math.max(A.blush, 0.85);
+      } else if (toy.reactType === "yummy") {
+        // 3 juicy chomp cycles + joyful sway
+        const chomp = Math.abs(Math.sin(elap * 11.5));
+        A.chewAmp = Math.max(A.chewAmp, elap < 1.3 ? 0.95 : 0.35);
+        targetSy = 1 - chomp * 0.10;
+        targetSx = 1 + chomp * 0.11;
+        targetBend += Math.sin(elap * 7.5) * 0.30;
+        A.blush = Math.max(A.blush, 0.95);
+      } else if (toy.reactType === "spicy") {
+        // Comical frantic spicy shiver + hop!
+        const shiv = Math.sin(toy.t * 42);
+        targetBend += shiv * 0.35;
+        targetTilt += shiv * 0.14;
+        targetSy = 1.07 + Math.abs(shiv) * 0.08;
+        targetSx = 0.94;
+        if (A.onGround && Math.random() < dt * 4.5) queueCharJump(0.75, false);
+      } else if (toy.reactType === "cold") {
+        // Tight hunched icy shiver
+        const shiv = Math.sin(toy.t * 54);
+        targetSy = 0.88;
+        targetSx = 1.08;
+        targetBend += shiv * 0.22;
+        targetTilt += shiv * 0.06;
+      } else if (toy.reactType === "fart") {
+        // Shy blushing tilt
+        targetBend -= 0.32;
+        targetTilt -= 0.13;
+        A.blush = 1.0;
+      } else if (toy.reactType === "transform") {
+        targetBend += Math.sin(toy.t * 11) * 0.28;
+        A.blush = Math.max(A.blush, 0.8);
+      }
+    } else if (!toy.eggActive) {
+      // Autonomous Living Stage AI (Never feels frozen like a sticker!)
+      A.aiTimer -= dt;
+      if (A.aiState === "idle" && A.aiTimer <= 0) {
+        const roll = Math.random();
+        if (roll < 0.44) {
+          // Pick a cute spot on the stage pedestal to waddle-hop over to!
+          A.aiState = "walk";
+          let nextX = (Math.random() * 2 - 1) * roamLimit;
+          if (Math.abs(nextX - A.x) < roamLimit * 0.45) {
+            nextX = A.x > 0 ? -roamLimit * 0.72 : roamLimit * 0.72;
+          }
+          A.targetX = nextX;
+          A.aiTimer = 3.2;
+        } else if (roll < 0.72) {
+          // Playful signature character personality behavior!
+          A.aiState = "signature";
+          A.sigKind = prof.sigName;
+          A.sigTimer = prof.sigName === "sleepy_nod" ? 2.6 : 1.7;
+          A.sigSubFlag = false;
+          A.aiTimer = A.sigTimer;
+          if (prof.sigName === "idol_twirl") {
+            triggerCharSpin(0.72);
+            A.blush = 0.7;
+            spawnToyParticles(cx + A.x, groundY - charSize * 0.55, "star", 10);
+          } else if (prof.sigName === "playful_hop") {
+            queueCharJump(0.88, true);
+          }
+        } else {
+          // Joyful spontaneous mini-hop!
+          queueCharJump(0.76, true);
+          A.aiTimer = 2.0 + Math.random() * 1.6;
+        }
+      } else if (A.aiState === "signature") {
+        A.sigTimer -= dt;
+        if (A.sigKind === "sleepy_nod") {
+          // Naryong: gently nods off like a sloth -> cute sudden "깜짝!" wake-up hop!
+          if (A.sigTimer > 0.65) {
+            A.nodDepth = Math.min(1, A.nodDepth + dt * 1.4);
+            targetSy = 0.91 - A.nodDepth * 0.05;
+            targetSx = 1.06;
+            targetTilt += 0.10 * A.nodDepth;
+            targetBend += 0.22 * A.nodDepth;
+            if (Math.random() < dt * 2.2) {
+              toy.floats.push({ x: cx + A.x + charSize * 0.22, y: groundY - charSize * 0.88, text: "💤", life: 1.25 });
+            }
+          } else if (!A.sigSubFlag) {
+            A.sigSubFlag = true;
+            A.nodDepth = 0;
+            queueCharJump(0.62, false);
+            A.blush = 0.8;
+          }
+        } else if (A.sigKind === "happy_chew") {
+          // Ttungryong: happy rhythmic snack chewing + tummy wiggle!
+          A.chewAmp = 0.9;
+          const chewBeat = Math.abs(Math.sin(toy.t * 10.5));
+          targetSy = 1 - chewBeat * 0.07;
+          targetSx = 1 + chewBeat * 0.08;
+          targetBend += Math.sin(toy.t * 5.2) * 0.22;
+          A.blush = Math.max(A.blush, 0.55);
+          if (Math.random() < dt * 1.6) {
+            toy.floats.push({ x: cx + A.x + (Math.random() - 0.5) * 40, y: groundY - charSize * 0.85, text: Math.random() < 0.5 ? "🍩" : "✨", life: 1.1 });
+          }
+        } else if (A.sigKind === "playful_hop") {
+          targetBend += Math.sin(toy.t * 11) * 0.25;
+          if (!A.sigSubFlag && A.sigTimer < 0.78 && A.onGround) {
+            A.sigSubFlag = true;
+            queueCharJump(0.75, false);
+          }
+        } else if (A.sigKind === "idol_twirl") {
+          targetBend += Math.sin(toy.t * 6.5) * 0.24;
+          targetTilt += Math.sin(toy.t * 6.5) * 0.07;
+        }
+        if (A.sigTimer <= 0) {
+          A.aiState = "idle";
+          A.aiTimer = 2.2 + Math.random() * 2.2;
+        }
+      }
+    }
+
+    // 8. Smooth horizontal stage walking with cute waddle-hop gait!
+    const distToTarget = A.targetX - A.x;
+    if (Math.abs(distToTarget) > 4) {
+      isWalkingNow = true;
+      const dir = Math.sign(distToTarget);
+      A.targetFacing = dir;
+      const spd = charSize * (toy.danceOn ? 0.68 : prof.walkSpeed);
+      const step = Math.min(Math.abs(distToTarget), spd * dt);
+      A.x += dir * step;
+      A.stepPhase += (step / Math.max(12, charSize * 0.14)) * Math.PI;
+      const sinStep = Math.sin(A.stepPhase);
+      if (A.onGround) {
+        stepBob = Math.min(stepBob, -Math.abs(sinStep) * (charSize * 0.078));
+      }
+      targetTilt += sinStep * 0.11;
+      targetBend += dir * 0.16 + sinStep * 0.14;
+      targetSy *= 1 + Math.abs(sinStep) * 0.055 - 0.025;
+      targetSx *= 1 - Math.abs(sinStep) * 0.045 + 0.02;
+
+      // Spawn tiny sparkle footstep puff on each footplant!
+      const curSign = sinStep >= 0 ? 1 : -1;
+      if (curSign !== A.stepDustSign && A.onGround) {
+        A.stepDustSign = curSign;
+        spawnToyParticles(cx + A.x, groundY, "dust", 3);
+      }
+    } else if (A.aiState === "walk") {
+      A.aiState = "idle";
+      A.aiTimer = 2.0 + Math.random() * 2.4;
+      // Gentle settle bounce when stopping
+      A.sy.vel -= 1.2;
+      A.sx.vel += 1.0;
+    }
+
+    // 9. Advance all 2nd-order springs (gives true Pixar/Live2D fluid follow-through!)
+    stepSpring(A.sx, targetSx, dt, 220, 15);
+    stepSpring(A.sy, targetSy, dt, 220, 15);
+    stepSpring(A.bend, targetBend, dt, 150, 13);
+    // Head lags slightly behind spine bend for overlapping secondary motion!
+    stepSpring(A.headLag, A.bend.v, dt, 85, 10);
+    stepSpring(A.tilt, targetTilt, dt, 165, 14);
+    stepSpring(A.facing, A.targetFacing, dt, 180, 16);
+
+    // 10. Compute final spin scale
+    let spinScale = 1;
+    if (A.spinTimer > 0) {
+      const p = 1 - A.spinTimer / Math.max(0.01, A.spinDur);
+      spinScale = Math.cos(p * Math.PI * 2);
+    }
+    const facingScale = A.facing.v * spinScale;
+
+    return {
+      footX: cx + A.x,
+      footY: groundY + A.jumpY + stepBob,
+      groundY,
+      jumpHeight: Math.max(0, -(A.jumpY + stepBob)),
+      sx: Math.max(0.68, Math.min(1.38, A.sx.v)),
+      sy: Math.max(0.68, Math.min(1.38, A.sy.v)),
+      bend: A.bend.v,
+      headLag: A.headLag.v,
+      tilt: A.tilt.v,
+      facingScale,
+      breath,
+      jelly: A.jelly,
+      chewPulse: A.chewAmp * Math.abs(Math.sin(toy.t * 12)),
+      isWalkingNow,
+    };
+  }
+
+  // ==================== LIVE2D-STYLE 24-STRIP ORGANIC SPINE MESH RENDERER ====================
+  // Keeps 100% of our official 4-brother master artwork while giving real squishy spine bending,
+  // belly breathing, secondary head-lag follow-through, and elastic jelly physics!
+  function drawLivingCharacterMesh(ctx, spr, pose, charSize) {
+    const { footX, footY, sx, sy, bend, headLag, tilt, facingScale, breath, jelly, chewPulse } = pose;
+    const sw = spr.naturalWidth;
+    const sh = spr.naturalHeight;
+    const drawH = charSize * sy;
+    const STRIPS = 24;
+    const facingSign = facingScale >= 0 ? 1 : -1;
+    const absFace = Math.max(0.08, Math.abs(facingScale));
+
+    // Helper: compute horizontal curve offset at normalized vertical position u (0 = crown, 1 = feet)
+    function sliceCurveX(u) {
+      const inv = 1 - u; // 0 at feet (pinned!), 1 at crown
+      const spineCurve = bend * (inv * inv) * (charSize * 0.20);
+      const upperFactor = Math.max(0, 1 - u / 0.65);
+      const secondaryLag = (headLag - bend) * Math.pow(upperFactor, 1.7) * (charSize * 0.22);
+      const jellyWave = jelly * Math.sin(u * 5.8 - toy.t * 23) * inv * (charSize * 0.042);
+      return spineCurve + secondaryLag + jellyWave;
+    }
+
+    ctx.save();
+    ctx.translate(footX, footY);
+    ctx.rotate(tilt);
+
+    if (toy.reactType === "spicy") ctx.filter = "sepia(0.50) saturate(3.0) hue-rotate(-36deg)";
+    else if (toy.reactType === "cold") ctx.filter = "hue-rotate(150deg) saturate(1.35) brightness(1.12)";
+
+    const stripDestH = drawH / STRIPS;
+    const stripSrcH = sh / STRIPS;
+
+    for (let i = 0; i < STRIPS; i++) {
+      const u = (i + 0.5) / STRIPS;
+      const offsetX = sliceCurveX(u);
+      // Organic breathing belly expansion around torso (u ~= 0.60) + mouth chew around u ~= 0.42
+      const bellyBell = Math.exp(-Math.pow((u - 0.60) / 0.24, 2));
+      const chewBell = Math.exp(-Math.pow((u - 0.42) / 0.16, 2));
+      const localSx = sx * (1 + breath * 0.042 * bellyBell + chewPulse * 0.068 * chewBell);
+      const dw = charSize * localSx * absFace;
+      const dy = -drawH + i * stripDestH;
+      const sySrc = i * stripSrcH;
+
+      ctx.save();
+      ctx.translate(offsetX, dy + stripDestH * 0.5);
+      ctx.scale(facingSign, 1);
+      // +1.15px overlap prevents any subpixel hairline seams on Retina HiDPI displays
+      ctx.drawImage(spr, 0, sySrc, sw, stripSrcH, -dw * 0.5, -stripDestH * 0.5, dw, stripDestH + 1.15);
+      ctx.restore();
+    }
+
+    ctx.filter = "none";
+
+    // Subtle soft rosy cheek blush when happy/petted/shy (never obscures eyes or artwork!)
+    if (toy.anim.blush > 0.06) {
+      const cheekU = 0.40;
+      const cxLocal = sliceCurveX(cheekU);
+      const cyLocal = -drawH * (1 - cheekU);
+      const cheekSpread = charSize * 0.17 * sx * absFace;
+      const cheekR = charSize * 0.068;
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.52, toy.anim.blush * 0.48);
+      [-cheekSpread, cheekSpread].forEach((ox) => {
+        const g = ctx.createRadialGradient(cxLocal + ox, cyLocal, 1, cxLocal + ox, cyLocal, cheekR);
+        g.addColorStop(0, "rgba(255, 77, 148, 0.85)");
+        g.addColorStop(1, "rgba(255, 77, 148, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(cxLocal + ox, cyLocal, cheekR, cheekR * 0.68, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    ctx.restore();
+
+    // Transform key anchor points (crown, center, side-hand) back into canvas world coordinates
+    const cosT = Math.cos(tilt);
+    const sinT = Math.sin(tilt);
+    function toWorld(lx, ly) {
+      return {
+        x: footX + lx * cosT - ly * sinT,
+        y: footY + lx * sinT + ly * cosT,
+      };
+    }
+
+    const headU = 0.06;
+    const headLocalX = sliceCurveX(headU);
+    const headLocalY = -drawH * (1 - headU);
+    const headW = toWorld(headLocalX, headLocalY);
+    const midW = toWorld(sliceCurveX(0.50), -drawH * 0.50);
+    const handW = toWorld(sliceCurveX(0.54) + facingSign * charSize * 0.46, -drawH * 0.48);
+    // Estimate local tangent angle at the head so Tiara/Bow tilt organically with the curving spine!
+    const dxSlope = sliceCurveX(0.02) - sliceCurveX(0.24);
+    const headRot = tilt + Math.atan2(dxSlope, drawH * 0.22) * 0.85;
+
+    return {
+      headX: headW.x,
+      headY: headW.y,
+      headRot,
+      centerX: midW.x,
+      centerY: midW.y,
+      handX: handW.x,
+      handY: handW.y,
+      footX,
+      footY,
+      drawH,
+      facingSign,
+      absFace,
+    };
+  }
+
+  function drawToyAccessoriesBack(ctx, anchor, charSize, t) {
     const sc = charSize / 250;
     if (toy.equipped.has("aura")) {
       ctx.save();
-      ctx.translate(cx, cy + 8 * sc);
+      ctx.translate(anchor.centerX, anchor.centerY + 6 * sc);
       ctx.rotate(t * 0.75);
       const rad = 175 * sc;
       const grad = ctx.createRadialGradient(0, 0, 45 * sc, 0, 0, rad);
@@ -5837,43 +6411,32 @@
       }
       ctx.restore();
     }
-
-    // Real Pixar 3D Iridescent Fairy Butterfly Wings with smooth 60fps wing flap!
-    if (toy.equipped.has("wings") && propWingsImg.complete && propWingsImg.naturalWidth > 0) {
-      const flapX = 0.88 + Math.sin(t * (toy.danceOn ? 14 : 6.0)) * 0.14;
-      const flapY = 1.0 - Math.sin(t * (toy.danceOn ? 14 : 6.0)) * 0.04;
-      const ww = charSize * 1.48;
-      const wh = ww * (propWingsImg.naturalHeight / propWingsImg.naturalWidth);
-      ctx.save();
-      ctx.translate(cx, cy + charSize * 0.02);
-      ctx.scale(flapX, flapY);
-      ctx.shadowColor = "rgba(244, 114, 182, 0.45)";
-      ctx.shadowBlur = 18;
-      ctx.drawImage(propWingsImg, -ww / 2, -wh / 2, ww, wh);
-      ctx.restore();
-    }
   }
 
-  function drawToyAccessoriesFront(ctx, cx, cy, charSize, t) {
+  function drawToyAccessoriesFront(ctx, anchor, charSize, t, dt) {
     const sc = charSize / 250;
+    const A = toy.anim;
 
-    // Real Pixar 3D Jeweled Golden Heart Tiara!
+    // 1. Real Pixar 3D Jeweled Golden Heart Tiara — locked smoothly to deformed head & tilt!
     if (toy.equipped.has("tiara") && propTiaraImg.complete && propTiaraImg.naturalWidth > 0) {
-      const tw = charSize * 0.46;
-      const th = tw * (propTiaraImg.naturalHeight / propTiaraImg.naturalWidth);
-      const yRatio = toy.charId === "naryong" ? -0.52 : toy.charId === "gwiryeong" ? -0.49 : -0.47;
+      const tw = charSize * 0.45 * Math.max(0.25, anchor.absFace);
+      const th = (charSize * 0.45) * (propTiaraImg.naturalHeight / propTiaraImg.naturalWidth);
+      const yOff = toy.charId === "naryong" ? -charSize * 0.04 : toy.charId === "gwiryeong" ? -charSize * 0.01 : charSize * 0.01;
       ctx.save();
-      ctx.translate(cx, cy + charSize * yRatio);
+      ctx.translate(anchor.headX, anchor.headY + yOff);
+      ctx.rotate(anchor.headRot);
       ctx.shadowColor = "rgba(180, 83, 9, 0.35)";
       ctx.shadowBlur = 10;
-      ctx.drawImage(propTiaraImg, -tw / 2, -th / 2, tw, th);
+      ctx.drawImage(propTiaraImg, -tw / 2, -th * 0.62, tw, th);
       ctx.restore();
     }
 
+    // 2. Cute Pink Ribbon Bow — head-tracked!
     if (toy.equipped.has("bow")) {
       ctx.save();
-      ctx.translate(cx + 54 * sc, cy - 88 * sc);
-      ctx.rotate(0.28);
+      ctx.translate(anchor.headX, anchor.headY);
+      ctx.rotate(anchor.headRot + 0.24 * anchor.facingSign);
+      ctx.translate(anchor.facingSign * 46 * sc * anchor.absFace, 12 * sc);
       ctx.fillStyle = "#FF4D94";
       ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 3 * sc;
@@ -5890,9 +6453,13 @@
       ctx.restore();
     }
 
+    // 3. Star Sunglasses — head-tracked!
     if (toy.equipped.has("shades")) {
       ctx.save();
-      ctx.translate(cx, cy - 48 * sc);
+      ctx.translate(anchor.headX, anchor.headY);
+      ctx.rotate(anchor.headRot);
+      ctx.translate(0, charSize * 0.25);
+      ctx.scale(Math.max(0.2, anchor.absFace), 1);
       ctx.strokeStyle = "#FDE047";
       ctx.lineWidth = 3.5 * sc;
       ctx.beginPath();
@@ -5901,22 +6468,28 @@
       ctx.stroke();
       [-30 * sc, 30 * sc].forEach((ox) => {
         ctx.fillStyle = "rgba(236, 72, 153, 0.86)";
-        drawStarShape(ctx, ox, 0, 22 * sc);
+        drawStarShape(ctx, ox, 0, 21 * sc);
         ctx.fill();
         ctx.stroke();
       });
       ctx.restore();
     }
 
-    // Real Pixar 3D Golden Heart Scepter Wand gently floating beside the character!
+    // 4. Real Pixar 3D Golden Heart Scepter Wand — gently spring-trails beside the moving dragon!
+    if (!A.wandInit) {
+      A.wandX.v = anchor.handX;
+      A.wandY.v = anchor.handY;
+      A.wandInit = true;
+    }
+    stepSpring(A.wandX, anchor.handX, dt, 75, 11);
+    stepSpring(A.wandY, anchor.handY + Math.sin(t * 3.8) * (10 * sc), dt, 75, 11);
+
     if (toy.equipped.has("wand") && propWandImg.complete && propWandImg.naturalWidth > 0) {
-      const wh = charSize * 0.56;
+      const wh = charSize * 0.54;
       const ww = wh * (propWandImg.naturalWidth / propWandImg.naturalHeight);
-      const wx = cx + charSize * 0.44;
-      const wy = cy + charSize * 0.02 + Math.sin(t * 4.2) * (10 * sc);
       ctx.save();
-      ctx.translate(wx, wy);
-      ctx.rotate(Math.sin(t * 3.1) * 0.12);
+      ctx.translate(A.wandX.v, A.wandY.v);
+      ctx.rotate(Math.sin(t * 3.1) * 0.14 + (A.wandX.vel / 900) * 0.35);
       ctx.shadowColor = "rgba(244, 114, 182, 0.42)";
       ctx.shadowBlur = 14;
       ctx.drawImage(propWandImg, -ww / 2, -wh / 2, ww, wh);
@@ -5932,7 +6505,8 @@
     toyLastTs = ts;
     toy.t += dt;
 
-    const { W, H, isPortrait, cx, cy, charSize } = getToyLayout();
+    const layout = getToyLayout();
+    const { W, H, isPortrait, cx, cy, charSize, groundY } = layout;
 
     // 1. Full-Bleed Pixar 3D Magic Castle Stage (Auto-selects Portrait 9:16 vs Landscape 16:9!)
     const bgImg = isPortrait ? toyBgPort : toyBgLand;
@@ -5986,21 +6560,40 @@
     if (toy.reactTimer > 0) {
       toy.reactTimer = Math.max(0, toy.reactTimer - dt);
       if (toy.reactType === "spicy" && Math.random() < dt * 28) {
-        spawnToyParticles(cx + charSize * 0.14, cy - charSize * 0.10, "fire", 3);
+        spawnToyParticles(toy.anim.lastCenterX + toy.anim.facing.v * charSize * 0.14, toy.anim.lastCenterY - charSize * 0.08, "fire", 3);
       }
       if (toy.reactType === "cold" && Math.random() < dt * 16) {
-        spawnToyParticles(cx + (Math.random() * charSize * 0.7 - charSize * 0.35), cy - charSize * 0.42, "ice", 2);
+        spawnToyParticles(toy.anim.lastCenterX + (Math.random() * charSize * 0.7 - charSize * 0.35), toy.anim.lastCenterY - charSize * 0.42, "ice", 2);
       }
       if (toy.reactTimer <= 0) toy.reactType = null;
     }
 
-    // Soft glowing contact shadow on golden heart pedestal
-    ctx.fillStyle = "rgba(190, 24, 93, 0.18)";
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + charSize * 0.46, charSize * 0.42, charSize * 0.095, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // 4. Expanding Stage Ground Ripple Rings (landing & disco beat shockwaves!)
+    for (let i = toy.groundRings.length - 1; i >= 0; i--) {
+      const gr = toy.groundRings[i];
+      gr.r += 210 * dt;
+      gr.alpha = Math.max(0, gr.alpha - dt * 2.1);
+      if (gr.alpha <= 0 || gr.r > gr.maxR) {
+        toy.groundRings.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = gr.alpha;
+      ctx.strokeStyle = gr.color;
+      ctx.lineWidth = 4 * gr.alpha;
+      ctx.beginPath();
+      ctx.ellipse(gr.x, gr.y, gr.r, gr.r * 0.24, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     if (toy.eggActive) {
+      // Soft contact shadow under egg
+      ctx.fillStyle = "rgba(190, 24, 93, 0.20)";
+      ctx.beginPath();
+      ctx.ellipse(cx, groundY, charSize * 0.42, charSize * 0.095, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       // Giant Glossy 3D Teenieping Heart Jewel Surprise Egg!
       toy.eggWobble = Math.max(0, toy.eggWobble - dt * 2.2);
       const rot = Math.sin(toy.t * 24) * 0.22 * toy.eggWobble + Math.sin(toy.t * 3.5) * 0.05;
@@ -6046,77 +6639,74 @@
       }
       ctx.restore();
     } else {
-      // Giant Living Character Centerpiece with 3D Pixar Props!
-      let sx = 1 + Math.sin(toy.t * 3.4) * 0.028;
-      let sy = 1 - Math.sin(toy.t * 3.4) * 0.028;
-      let rot = Math.sin(toy.t * 2.1) * 0.03;
-      let dx = 0;
-      let dy = Math.sin(toy.t * 3.4) * 5;
+      // ==================== LIVING ORGANIC CHARACTER CENTERPIECE ====================
+      const pose = updateToyLivingMotion(dt, layout);
 
-      if (toy.danceOn) {
-        const beat = Math.abs(Math.sin(toy.t * 7.5));
-        dy = -beat * (charSize * 0.18);
-        rot = Math.sin(toy.t * 7.5) * 0.13;
-        sx = 1 + beat * 0.08;
-        sy = 1 - beat * 0.06;
-      }
-      if (toy.reactType === "giggle" || toy.reactType === "transform") {
-        dy = -Math.abs(Math.sin(toy.t * 14)) * (charSize * 0.19);
-        rot = Math.sin(toy.t * 16) * 0.15;
-      } else if (toy.reactType === "yummy") {
-        dy = -Math.abs(Math.sin(toy.t * 10)) * (charSize * 0.14);
-        rot = Math.sin(toy.t * 8) * 0.20;
-      } else if (toy.reactType === "spicy") {
-        dx = Math.sin(toy.t * 44) * 14;
-        dy = -Math.abs(Math.sin(toy.t * 18)) * (charSize * 0.21);
-      } else if (toy.reactType === "cold") {
-        dx = Math.sin(toy.t * 58) * 10;
-      } else if (toy.reactType === "fart") {
-        dy = -Math.abs(Math.sin(toy.t * 11)) * (charSize * 0.12);
-        rot = -0.15;
-      }
-
-      const charX = cx + dx;
-      const charY = cy + dy;
-
-      drawToyAccessoriesBack(ctx, charX, charY, charSize, toy.t);
-
-      let spr = toyCharImgs[toy.charId] || toyCharImgs.gwiryeong;
-      if (toy.charId === "kkoryong" && (toy.danceOn || toy.reactType === "giggle" || toy.reactType === "spicy")) {
-        if (dy < -22 && toyKkJump.complete && toyKkJump.naturalWidth > 0) spr = toyKkJump;
-        else if (Math.floor(toy.t * 7) % 2 === 0 && toyKkRun1.complete && toyKkRun1.naturalWidth > 0) spr = toyKkRun1;
-        else if (toyKkRun2.complete && toyKkRun2.naturalWidth > 0) spr = toyKkRun2;
-      }
-
+      // Dynamic Ground Contact Shadow hugging the actual painted toes (shrinks smoothly when jumping!)
+      const airRatio = Math.max(0.45, 1 - pose.jumpHeight / (charSize * 0.85));
       ctx.save();
-      ctx.translate(charX, charY);
-      ctx.rotate(rot);
-      ctx.scale(sx, sy);
-      if (spr && spr.complete && spr.naturalWidth > 0) {
-        if (toy.reactType === "spicy") ctx.filter = "sepia(0.55) saturate(3.2) hue-rotate(-38deg)";
-        else if (toy.reactType === "cold") ctx.filter = "hue-rotate(150deg) saturate(1.4) brightness(1.12)";
-        ctx.drawImage(spr, -charSize / 2, -charSize / 2, charSize, charSize);
-        ctx.filter = "none";
-      }
+      ctx.fillStyle = `rgba(190, 24, 93, ${(0.20 * airRatio).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(pose.footX, layout.shadowY, charSize * 0.32 * airRatio * pose.sx, charSize * 0.068 * airRatio, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
 
-      drawToyAccessoriesFront(ctx, charX, charY, charSize, toy.t);
+      // Select character sprite (for Kkoryong, seamlessly use real animated running/jumping limb frames!)
+      let spr = toyCharImgs[toy.charId] || toyCharImgs.gwiryeong;
+      if (toy.charId === "kkoryong") {
+        if (pose.jumpHeight > charSize * 0.09 && toyKkJump.complete && toyKkJump.naturalWidth > 0) {
+          spr = toyKkJump;
+        } else if (pose.isWalkingNow || toy.danceOn || toy.reactType === "giggle" || toy.reactType === "spicy") {
+          const strideIdx = Math.floor((pose.isWalkingNow ? toy.anim.stepPhase / Math.PI : toy.t * 7)) % 2;
+          if (strideIdx === 0 && toyKkRun1.complete && toyKkRun1.naturalWidth > 0) spr = toyKkRun1;
+          else if (toyKkRun2.complete && toyKkRun2.naturalWidth > 0) spr = toyKkRun2;
+        }
+      }
+
+      // Preview anchor for back aura before drawing body
+      const approxAnchor = { centerX: pose.footX, centerY: pose.footY - charSize * 0.5 * pose.sy };
+      drawToyAccessoriesBack(ctx, approxAnchor, charSize, toy.t);
+
+      let anchor = approxAnchor;
+      if (spr && spr.complete && spr.naturalWidth > 0) {
+        anchor = drawLivingCharacterMesh(ctx, spr, pose, charSize);
+        toy.anim.lastCenterX = anchor.centerX;
+        toy.anim.lastCenterY = anchor.centerY;
+        toy.anim.lastFootX = anchor.footX;
+        toy.anim.lastFootY = pose.groundY;
+        toy.anim.lastHeadX = anchor.headX;
+        toy.anim.lastHeadY = anchor.headY;
+        drawToyAccessoriesFront(ctx, anchor, charSize, toy.t, dt);
+      }
     }
 
-    // 4. Flying Snack Animation
+    // 5. Flying Snack Animation (tracks character's live moving mouth position!)
     if (toy.flyingFood) {
-      toy.flyingFood.p += dt * 3.6;
+      toy.flyingFood.p += dt * 3.4;
       const p = Math.min(1, toy.flyingFood.p);
+      toy.flyingFood.tx = toy.anim.lastCenterX;
+      toy.flyingFood.ty = toy.anim.lastCenterY - charSize * 0.06;
       const fx = toy.flyingFood.x + (toy.flyingFood.tx - toy.flyingFood.x) * p;
-      const fy = toy.flyingFood.y + (toy.flyingFood.ty - toy.flyingFood.y) * p - Math.sin(p * Math.PI) * 90;
+      const fy = toy.flyingFood.y + (toy.flyingFood.ty - toy.flyingFood.y) * p - Math.sin(p * Math.PI) * 95;
+      ctx.save();
       ctx.font = "58px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(toy.flyingFood.icon, fx, fy);
-      if (p >= 1) toy.flyingFood = null;
+      ctx.translate(fx, fy);
+      ctx.rotate(p * Math.PI * 1.4);
+      ctx.scale(1.15 - p * 0.35, 1.15 - p * 0.35);
+      ctx.fillText(toy.flyingFood.icon, 0, 0);
+      ctx.restore();
+      if (p >= 1) {
+        toy.flyingFood = null;
+        // Juicy bite squish right as the snack lands!
+        toy.anim.sy.v = 0.84;
+        toy.anim.sx.v = 1.16;
+        toy.anim.jelly = 0.9;
+      }
     }
 
-    // 5. Interactive Iridescent Soap Bubbles
+    // 6. Interactive Iridescent Soap Bubbles
     for (let i = toy.bubbles.length - 1; i >= 0; i--) {
       const b = toy.bubbles[i];
       b.y += b.vy * dt;
@@ -6144,7 +6734,7 @@
       ctx.restore();
     }
 
-    // 6. Teenieping Expanding Magic Transformation Ring & Flash
+    // 7. Expanding Magic Transformation Ring & Flash
     if (toy.ringAlpha > 0) {
       toy.ringRadius += 440 * dt;
       toy.ringAlpha = Math.max(0, toy.ringAlpha - dt * 1.4);
@@ -6152,29 +6742,29 @@
       ctx.strokeStyle = `rgba(244, 114, 182, ${toy.ringAlpha})`;
       ctx.lineWidth = 14 * toy.ringAlpha;
       ctx.beginPath();
-      ctx.arc(cx, cy, toy.ringRadius, 0, Math.PI * 2);
+      ctx.arc(toy.anim.lastCenterX, toy.anim.lastCenterY, toy.ringRadius, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
     if (toy.flashAlpha > 0) {
       toy.flashAlpha = Math.max(0, toy.flashAlpha - dt * 2.1);
-      ctx.fillStyle = `rgba(255, 240, 250, ${toy.flashAlpha * 0.65})`;
+      ctx.fillStyle = `rgba(255, 240, 250, ${toy.flashAlpha * 0.60})`;
       ctx.fillRect(0, 0, W, H);
     }
 
-    // 7. 60fps Heart / Star / Fire / Ice / Rainbow Particles
+    // 8. 60fps Heart / Star / Fire / Ice / Dust / Rainbow Particles
     for (let i = toy.particles.length - 1; i >= 0; i--) {
       const p = toy.particles[i];
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy += (p.kind === "fire" ? -120 : p.kind === "ice" ? 65 : 220) * dt;
+      p.vy += (p.kind === "fire" ? -120 : p.kind === "ice" ? 65 : p.kind === "dust" ? 35 : 220) * dt;
       p.life -= dt;
       if (p.life <= 0) {
         toy.particles.splice(i, 1);
         continue;
       }
       ctx.save();
-      ctx.globalAlpha = Math.min(1, p.life / 0.45);
+      ctx.globalAlpha = Math.min(1, p.life / 0.42);
       ctx.fillStyle = p.color;
       if (p.kind === "heart") {
         drawHeartShape(ctx, p.x, p.y, p.size);
@@ -6190,7 +6780,7 @@
       ctx.restore();
     }
 
-    // 8. Floating Reaction Text
+    // 9. Floating Reaction Text
     for (let i = toy.floats.length - 1; i >= 0; i--) {
       const f = toy.floats[i];
       f.y -= 55 * dt;
@@ -6218,8 +6808,17 @@
     stopToyLoop();
     resizeToyCanvas();
     toyLastTs = 0;
+    const { cx, cy, groundY } = getToyLayout();
+    toy.anim.lastCenterX = cx;
+    toy.anim.lastCenterY = cy;
+    toy.anim.lastFootX = cx;
+    toy.anim.lastFootY = groundY;
+    toy.anim.wandInit = false;
+    // Welcome entrance hop so character immediately bursts to life on screen!
+    queueCharJump(0.85, false);
     renderToyActionTray();
-    setToySpeech("안녕! 나를 톡톡 만져봐! 💖");
+    const prof = CHAR_MOTION_PROFILE[toy.charId] || CHAR_MOTION_PROFILE.gwiryeong;
+    setToySpeech(prof.greeting);
     toyRaf = requestAnimationFrame(toyTick);
   }
 
@@ -6242,7 +6841,14 @@
       const r = cv.getBoundingClientRect();
       const x = ev.clientX - r.left;
       const y = ev.clientY - r.top;
-      const { cx, cy, charSize } = getToyLayout();
+      const { cx, cy, charSize, groundY, roamLimit } = getToyLayout();
+      const A = toy.anim;
+      const charHitX = A.lastCenterX;
+      const charHitY = A.lastCenterY;
+
+      A.pointerX = x;
+      A.pointerY = y;
+      A.pointerActive = true;
 
       // 1. Bubble pop (tap OR finger swipe!)
       for (let i = toy.bubbles.length - 1; i >= 0; i--) {
@@ -6256,19 +6862,44 @@
           return;
         }
       }
-      if (isMove) return;
+
+      // 2. Continuous Squishy Petting / Tickling when dragging finger across character!
+      if (isMove) {
+        if (!toy.eggActive && Math.hypot(x - charHitX, y - charHitY) <= charSize * 0.56) {
+          const moved = Math.hypot(x - A.lastPetX, y - A.lastPetY);
+          if (moved > 8) {
+            A.lastPetX = x;
+            A.lastPetY = y;
+            A.blush = Math.min(1.0, A.blush + 0.35);
+            A.jelly = Math.min(1.0, A.jelly + 0.25);
+            // Gentle plush squish directly responding to child's petting stroke!
+            A.sy.vel -= 1.2;
+            A.sx.vel += 1.0;
+            if (A.petCooldown <= 0) {
+              A.petCooldown = 0.16;
+              spawnToyParticles(x, y, "heart", 4);
+            }
+            if (A.petVoiceCooldown <= 0) {
+              A.petVoiceCooldown = 1.45;
+              playSfx("giggle", 0.58, 1.04 + Math.random() * 0.12);
+              setToySpeech("히히~ 쓰담쓰담 너무 기분 좋아요! 💖🥰");
+            }
+          }
+        }
+        return;
+      }
 
       ensureBgmPlaying();
-      // 2. Surprise Heart Egg tap!
+      // 3. Surprise Heart Egg tap!
       if (toy.eggActive && Math.hypot(x - cx, y - cy) <= charSize * 0.65) {
         tapSurpriseHeartEgg();
         renderToyActionTray();
         return;
       }
 
-      // 3. Tap Character -> Giggle & Hearts (every 3rd belly tap = hilarious rainbow fart!)
-      if (!toy.eggActive && Math.hypot(x - cx, y - cy) <= charSize * 0.56) {
-        if (y > cy + charSize * 0.05) {
+      // 4. Tap Character -> Joyful Spring Jump + Giggle & Hearts (every 3rd belly tap = hilarious rainbow fart!)
+      if (!toy.eggActive && Math.hypot(x - charHitX, y - charHitY) <= charSize * 0.56) {
+        if (y > charHitY + charSize * 0.06) {
           toy.bellyTaps += 1;
           if (toy.bellyTaps >= 3) {
             toy.bellyTaps = 0;
@@ -6277,7 +6908,11 @@
           }
         }
         toy.reactType = "giggle";
-        toy.reactTimer = 1.4;
+        toy.reactTimer = 1.35;
+        toy.reactDuration = 1.35;
+        queueCharJump(1.02, false);
+        A.jelly = 1.0;
+        A.blush = 1.0;
         playSfx("giggle", 0.72, 1.0 + Math.random() * 0.14);
         spawnToyParticles(x, y, "heart", 24);
         speakReact("react_giggle");
@@ -6285,7 +6920,19 @@
         return;
       }
 
-      // 4. Tap open sky -> Rainbow heart fireworks + floating clickable soap bubble!
+      // 5. Tap Lower Stage Pedestal -> Character excitedly trots/hops over to where you tapped!
+      if (!toy.eggActive && y >= groundY - charSize * 0.38 && y <= groundY + charSize * 0.35) {
+        const clampedTarget = Math.max(-roamLimit, Math.min(roamLimit, x - cx));
+        A.targetX = clampedTarget;
+        A.aiState = "walk";
+        A.aiTimer = 3.2;
+        playSfx("pop", 0.52, 1.12);
+        spawnGroundRing(cx + clampedTarget, groundY, "rgba(255, 255, 255, 0.85)", 54);
+        spawnToyParticles(x, y, "star", 10);
+        return;
+      }
+
+      // 6. Tap open sky -> Rainbow heart fireworks + floating clickable soap bubble!
       playSfx("sparkle", 0.58, 0.96 + Math.random() * 0.22);
       spawnToyParticles(x, y, Math.random() < 0.5 ? "heart" : "star", 18);
       toy.bubbles.push({
@@ -6302,8 +6949,15 @@
       handleStageHit(ev, false);
     });
     cv.addEventListener("pointermove", (ev) => {
+      const r = cv.getBoundingClientRect();
+      toy.anim.pointerX = ev.clientX - r.left;
+      toy.anim.pointerY = ev.clientY - r.top;
+      toy.anim.pointerActive = true;
       if (ev.buttons > 0 || ev.pointerType === "touch") handleStageHit(ev, true);
     });
+    cv.addEventListener("pointerup", () => { toy.anim.pointerActive = false; });
+    cv.addEventListener("pointercancel", () => { toy.anim.pointerActive = false; });
+    cv.addEventListener("pointerleave", () => { toy.anim.pointerActive = false; });
 
     document.querySelectorAll("[data-toychar]").forEach((btn) => {
       btn.onclick = () => {
@@ -6313,7 +6967,12 @@
           b.classList.toggle("active", b.getAttribute("data-toychar") === toy.charId);
         });
         toy.eggActive = false;
-        triggerToyTransformFx("짠! 새 친구 등장!! 반짝반짝 놀아보자! ✨💖");
+        toy.anim.x = 0;
+        toy.anim.targetX = 0;
+        toy.anim.aiState = "idle";
+        toy.anim.aiTimer = 1.6;
+        const prof = CHAR_MOTION_PROFILE[toy.charId] || CHAR_MOTION_PROFILE.gwiryeong;
+        triggerToyTransformFx(prof.greeting);
       };
     });
 
@@ -6345,7 +7004,7 @@
     if (bOpenPlay) bOpenPlay.onclick = () => { playSfx("sparkle", 0.6); showView("viewPlayground"); };
   }
 
-  // Boot directly into the 100% Full-Screen Teenieping x Pinkfong Magic Toy Playground!
+  // Boot directly into the 100% Full-Screen Living Character Playground!
   wireToyPlayground();
   showView("viewPlayground");
 })();
