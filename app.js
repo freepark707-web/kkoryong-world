@@ -6004,11 +6004,91 @@
 
   const TOY_SNACKS = [
     { id: "donut",    icon: "🍩", label: "도넛",       react: "yummy" },
-    { id: "chili",    icon: "🌶️", label: "매운고추🔥", react: "spicy" },
+    { id: "cake",     icon: "🍰", label: "케이크",     react: "yummy" },
     { id: "icecream", icon: "🍦", label: "아이스크림", react: "cold"  },
-    { id: "cake",     icon: "🎂", label: "케이크",     react: "yummy" },
+    { id: "milk",     icon: "🥛", label: "우유",       react: "milk"  },
+    { id: "chili",    icon: "🌶️", label: "매운고추🔥", react: "spicy" },
     { id: "fart",     icon: "💨", label: "배 간지럼",  react: "fart"  },
   ];
+
+  const TOY_CARE_TOOLS = [
+    { id: "bubbles", icon: "🫧", label: "비눗방울", mode: "tap"  },
+    { id: "brush",   icon: "🪥", label: "칫솔",     mode: "drag" },
+    { id: "soap",    icon: "🧼", label: "비누",     mode: "drag" },
+    { id: "shower",  icon: "🚿", label: "샤워",     mode: "drag" },
+    { id: "comb",    icon: "🪮", label: "빗질",     mode: "drag" },
+    { id: "book",    icon: "📖", label: "그림책",   mode: "drag" },
+  ];
+
+  // Official 4-Brother Lore Lines (Rule 16 — 100% authentic personalities!)
+  const CHAR_LORE_LINES = {
+    gwiryeong: {
+      aura: "rgba(244, 114, 182, 0.24)",
+      yummy: "어머~ 예쁜 귀룡이 입맛에 딱이야! 윙크! 😉🍰💖",
+      milk: "우유 마시고 더 예뻐질래! 거울 어디 있지? 🪞🥛✨",
+      spicy: "어머나!! 너무 매워! 귀룡이 입술 빨개졌어!! 🔥🌶️",
+      cold: "으으~ 차가워! 그래도 귀룡이는 예쁘게 먹지! ❄️🍦",
+      brush: "치카치카~ 반짝반짝 예쁜 이빨! 거울 보고 윙크! 😁🪞✨",
+      soap: "보글보글 향기로운 비누 거품! 공주 목욕 시간! 🧼🫧💖",
+      shower: "시원해~ 반짝반짝 윤기 나는 귀룡이 완성! 🚿✨",
+      comb: "어머~ 거울아 거울아, 귀룡이가 제일 예쁘지? 윙크! 😉🪮💖",
+      book: "예쁜 공주님 그림책이다! 나랑 똑같아~ 📖✨",
+    },
+    kkoryong: {
+      aura: "rgba(56, 189, 248, 0.24)",
+      yummy: "하하하! 우와 진짜 맛있어! 한 입 더 줘~ 😆🍩💚",
+      milk: "꿀꺽꿀꺽! 힘 불끈! 이제 장난치러 뛰어갈까? 🥛😆",
+      spicy: "으악!! 하하 입에서 불 나온다!! 파이어!! 🔥🌶️😆",
+      cold: "브르르!! 하하하 너무 차가워서 춤이 절로 나와! ❄️🍦",
+      brush: "치카치카 쓱싹쓱싹! 하하하 간지러워~ 😁🪥💚",
+      soap: "보글보글 거품 장난! 거품 수염 생겼다 하하하! 🧼🫧😆",
+      shower: "우와 시원해!! 물장난 최고야!! 🚿💦💚",
+      comb: "하하 간지러워! 꼬룡이 멋쟁이 됐다! 🪮😆✨",
+      book: "우와 신나는 모험 그림책이다! 같이 읽자!! 📖💚",
+    },
+    ttungryong: {
+      aura: "rgba(251, 146, 60, 0.24)",
+      yummy: "우물우물~ 최고야!! 도넛도 케이크도 초콜릿도 다 좋아! 🍩🍰🩷",
+      milk: "우물우물 꿀꺽! 우유랑 도넛 같이 먹으면 더 맛있어! 🥛🍩🩷",
+      spicy: "우물... 악!! 매워 매워! 달콤한 도넛 빨리 줘요!! 🔥🌶️🍩",
+      cold: "우물우물~ 차가워도 맛있어! 아이스크림 한 개 더!! 🍦🩷",
+      brush: "치카치카! 이제 이 닦았으니까 또 간식 먹어도 되지? 😁🍩",
+      soap: "보글보글~ 거품이 솜사탕 같아! 먹으면 안 되지? 🧼🫧🩷",
+      shower: "시원하다~ 목욕 끝! 이제 간식 먹으러 가자! 🚿✨🍩",
+      comb: "우물우물~ 빗질 시원해! 고마워요~ 🪮🩷",
+      book: "우와! 여기 맛있는 도넛이랑 케이크 그림이 가득해! 📖🍩",
+    },
+    naryong: {
+      aura: "rgba(167, 139, 250, 0.26)",
+      yummy: "으음... 천천히~ 우물... 졸려도 맛있게 다 먹을 거야... 💤🍰💛",
+      milk: "따뜻한 우유... 꿀꺽... 더 포근하고 졸려져요... 🥛💤💛",
+      spicy: "흐암... 앗!! 매워!! 잠이 번쩍 깼어요!! 🔥🌶️😳",
+      cold: "으으... 추워서 눈이 반짝... ❄️🍦💛",
+      brush: "느릿느릿... 치카치카... 졸려도 이빨은 꼭 닦아야지... 🪥💤💛",
+      soap: "보글보글... 따뜻한 거품 목욕... 너무 포근해... 🧼🫧💤",
+      shower: "시원한 물방울... 개운해요... 흐암~ 🚿✨💛",
+      comb: "살살 빗어주니까... 스르르 잠이 와요... 🪮💤💛",
+      book: "꾸벅꾸벅... 졸리지만 끝까지 성실하게 읽어야지... 📖💤💛",
+    },
+  };
+
+  let toyCareCount = 0;
+  let toySoapLevel = 0;
+
+  function recordToyCareAction(fx, fy) {
+    toyCareCount += 1;
+    if (toyCareCount >= 5) {
+      toyCareCount = 0;
+      state.paint += 3;
+      saveState();
+      refreshHUD();
+      playSfx("fanfare", 0.65, 1.1);
+      spawnToyParticles(fx, fy - 40, "heart", 36);
+      spawnToyParticles(fx, fy - 60, "star", 28);
+      toy.floats.push({ x: fx, y: fy - 125, text: "💖 최고의 돌봄이! 🎨 +3!", life: 2.0 });
+      showToast("💖 정성껏 돌봐줘서 마법 물감 🎨 +3개 선물!");
+    }
+  }
 
   const CHAR_MOTION_PROFILE = {
     gwiryeong: { breathRate: 2.55, breathAmp: 1.0,  walkSpeed: 0.48, hopPower: 1.55, sigName: "idol_twirl",  greeting: "안녕! 예쁜 귀룡이랑 반짝반짝 놀자! 💖✨" },
@@ -6348,6 +6428,7 @@
     A.sx.v = 1.10;
     A.sy.v = 0.92;
     toy.flyingFood = { icon: snack.icon, x: fx, y: H - 90, tx: fx, ty: fy - 18, p: 0, react: snack.react };
+    const lore = CHAR_LORE_LINES[toy.charId] || CHAR_LORE_LINES.gwiryeong;
     if (snack.react === "spicy") {
       toy.reactType = "spicy";
       toy.reactTimer = 2.6;
@@ -6356,7 +6437,7 @@
       A.jelly = 1.0;
       playSfx("hit", 0.65, 1.15);
       speakReact("react_spicy");
-      setToySpeech("악!! 매워 매워! 입에서 불 나와요!! 🔥🌶️");
+      setToySpeech(lore.spicy);
       toy.floats.push({ x: fx, y: fy - 110, text: "🔥🔥 매워!! 🔥🔥", life: 1.5 });
     } else if (snack.react === "cold") {
       toy.reactType = "cold";
@@ -6367,8 +6448,9 @@
       playSfx("chime", 0.65, 1.25);
       spawnToyParticles(fx, fy - 30, "ice", 34);
       speakReact("react_cold");
-      setToySpeech("으으으~ 너무 차가워요! 부르르! ❄️🍦");
+      setToySpeech(lore.cold);
       toy.floats.push({ x: fx, y: fy - 110, text: "❄️ 덜덜 추워!! ❄️", life: 1.5 });
+      recordToyCareAction(fx, fy);
     } else if (snack.react === "fart") {
       toy.reactType = "fart";
       toy.reactTimer = 2.2;
@@ -6381,22 +6463,37 @@
       speakReact("react_fart");
       setToySpeech("어머! 방귀 뽕~! 부끄러워요! 💨🙈");
       toy.floats.push({ x: fx + 44, y: fy - 30, text: "💨 뽕~!! 🌈", life: 1.4 });
+    } else if (snack.react === "milk") {
+      toy.reactType = "yummy";
+      toy.reactTimer = 2.2;
+      toy.reactDuration = 2.2;
+      A.blush = 1.0;
+      A.chewAmp = 0.85;
+      A.jelly = 0.75;
+      playSfx("bubble", 0.6, 1.18);
+      setTimeout(() => playSfx("sparkle", 0.65, 1.15), 350);
+      spawnToyParticles(fx, fy - 24, "heart", 28);
+      speakWord("milk");
+      setToySpeech(lore.milk);
+      toy.floats.push({ x: fx, y: fy - 110, text: "🥛 꿀꺽꿀꺽! 💖", life: 1.4 });
+      recordToyCareAction(fx, fy);
     } else {
       toy.reactType = "yummy";
-      toy.reactTimer = 2.3;
-      toy.reactDuration = 2.3;
+      toy.reactTimer = 2.4;
+      toy.reactDuration = 2.4;
       A.blush = 1.0;
-      A.chewAmp = 1.0;
+      A.chewAmp = toy.charId === "ttungryong" ? 1.35 : 1.0;
       A.jelly = 0.85;
       playSfx("crunch", 0.72, 1.05);
       setTimeout(() => {
         playSfx("sparkle", 0.65, 1.12);
         if (toy.reactType === "yummy") queueCharJump(0.85, false);
       }, 420);
-      spawnToyParticles(fx, fy - 20, "heart", 32);
+      spawnToyParticles(fx, fy - 20, "heart", toy.charId === "ttungryong" ? 50 : 32);
       speakReact("react_yummy");
-      setToySpeech("냠냠! 우와 진짜 맛있어요! 하트 뿅뿅! 😍🍰");
-      toy.floats.push({ x: fx, y: fy - 110, text: "😍 맛있어! 💖", life: 1.4 });
+      setToySpeech(lore.yummy);
+      toy.floats.push({ x: fx, y: fy - 110, text: toy.charId === "ttungryong" ? "🍩 우물우물 최고!! 💖" : "😍 맛있어! 💖", life: 1.5 });
+      recordToyCareAction(fx, fy);
     }
   }
 
@@ -6460,9 +6557,8 @@
       toy.eggActive = false;
     }
     if (mode === "bubble") {
-      spawnToyBubbles(16);
-      playSfx("bubble", 0.65, 1.08);
-      setToySpeech("둥실둥실 무지개 비눗방울을 톡톡 터트려요! 🫧✨");
+      playSfx("pop", 0.52, 1.12);
+      setToySpeech("칫솔·비누·빗을 끌어 문질러 돌봐주세요! 🪥🧼🫧");
     }
     if (mode === "dance") {
       toy.danceOn = true;
@@ -6480,9 +6576,185 @@
       setToySpeech("왕관·마법봉·리본으로 반짝반짝 꾸며봐요! 💖👑");
     }
     if (mode === "snack") {
-      setToySpeech("간식을 눌러 먹여주세요! 고추는 불이 나와요! 🍰🌶️");
+      setToySpeech("간식을 손가락으로 끌어 입에 쏙! 먹여줘요! 🍩🍰");
     }
     renderToyActionTray();
+  }
+
+  function triggerToyCareTool(tool, fromScrub = false) {
+    ensureBgmPlaying();
+    const A = toy.anim;
+    const fx = A.lastCenterX;
+    const fy = A.lastCenterY;
+    const lore = CHAR_LORE_LINES[toy.charId] || CHAR_LORE_LINES.gwiryeong;
+    toy.eggActive = false;
+
+    if (tool.id === "brush") {
+      A.blush = 0.9;
+      A.jelly = 0.75;
+      playSfx("sparkle", 0.65, 1.25);
+      spawnToyParticles(fx, fy - 42, "star", 26);
+      setToySpeech(lore.brush);
+      toy.floats.push({ x: fx, y: fy - 110, text: "😁 치카치카 반짝! ✨", life: 1.5 });
+      if (!fromScrub) queueCharJump(0.7, false);
+      recordToyCareAction(fx, fy);
+    } else if (tool.id === "soap") {
+      toySoapLevel = Math.min(1, toySoapLevel + 0.55);
+      A.blush = 0.85;
+      A.jelly = 0.8;
+      playSfx("bubble", 0.65, 1.12);
+      spawnToyBubbles(4);
+      spawnToyParticles(fx, fy - 10, "star", 16);
+      setToySpeech(lore.soap);
+      toy.floats.push({ x: fx, y: fy - 105, text: "🧼 보글보글~ 🫧", life: 1.4 });
+      recordToyCareAction(fx, fy);
+    } else if (tool.id === "shower") {
+      toySoapLevel = 0;
+      A.blush = 1.0;
+      A.jelly = 0.9;
+      queueCharJump(0.9, false);
+      playSfx("chime", 0.68, 1.15);
+      spawnToyParticles(fx, fy - 35, "ice", 34);
+      spawnToyParticles(fx, fy - 30, "star", 24);
+      setToySpeech(lore.shower);
+      toy.floats.push({ x: fx, y: fy - 115, text: "🚿 반짝반짝 깨끗! ✨", life: 1.5 });
+      recordToyCareAction(fx, fy);
+    } else if (tool.id === "comb") {
+      A.blush = 1.0;
+      A.jelly = 0.72;
+      if (toy.charId === "gwiryeong") triggerCharSpin(0.62);
+      playSfx("sparkle", 0.68, 1.18);
+      spawnToyParticles(fx, fy - 55, "heart", 28);
+      setToySpeech(lore.comb);
+      toy.floats.push({ x: fx, y: fy - 115, text: toy.charId === "gwiryeong" ? "😉 윙크 반짝!! 💖" : "🪮 멋쟁이! ✨", life: 1.5 });
+      recordToyCareAction(fx, fy);
+    } else if (tool.id === "book") {
+      A.blush = 0.7;
+      if (toy.charId === "naryong") {
+        A.nodDepth = 1.0;
+        playSfx("chime", 0.45, 0.85);
+      } else {
+        A.jelly = 0.65;
+        playSfx("pop", 0.55, 1.12);
+      }
+      spawnToyParticles(fx, fy - 45, "star", 22);
+      setToySpeech(lore.book);
+      toy.floats.push({ x: fx, y: fy - 112, text: toy.charId === "naryong" ? "📖 꾸벅꾸벅~ 💤" : "📖 재밌다!! ✨", life: 1.5 });
+      recordToyCareAction(fx, fy);
+    }
+  }
+
+  function startToyDirectDrag({ ev, sourceEl, icon, kind, payload, onTap }) {
+    ev.preventDefault();
+    ensureBgmPlaying();
+    const startX = ev.clientX;
+    const startY = ev.clientY;
+    let moved = false;
+    let scrubEnergy = 0;
+    let scrubFired = false;
+    let lastScrubSfx = 0;
+    let prevX = startX;
+    let prevY = startY;
+    const ghost = document.getElementById("dragFloatGhost");
+    const cv = document.getElementById("toyStageCanvas");
+
+    const getCharCanvasDist = (clientX, clientY) => {
+      if (!cv) return { dist: 9999, cx: 0, cy: 0, charSize: 200 };
+      const r = cv.getBoundingClientRect();
+      const px = clientX - r.left;
+      const py = clientY - r.top;
+      const layout = getToyLayout();
+      const cx = toy.anim.lastCenterX || layout.cx;
+      const cy = toy.anim.lastCenterY || layout.cy;
+      return { dist: Math.hypot(px - cx, py - cy), px, py, cx, cy, charSize: layout.charSize };
+    };
+
+    const onMove = (e) => {
+      if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) > 10) {
+        moved = true;
+        sourceEl.classList.add("dragging-origin");
+        if (ghost) {
+          ghost.innerHTML = `<div class="toy-drag-orb">${icon}</div>`;
+          ghost.style.display = "flex";
+        }
+      }
+      if (!moved) return;
+      if (ghost) {
+        ghost.style.left = `${e.clientX}px`;
+        ghost.style.top = `${e.clientY}px`;
+      }
+      const stepDist = Math.hypot(e.clientX - prevX, e.clientY - prevY);
+      prevX = e.clientX;
+      prevY = e.clientY;
+
+      const info = getCharCanvasDist(e.clientX, e.clientY);
+      // Living gaze tracking: dragon leans & watches dragged snack/tool eagerly!
+      const A = toy.anim;
+      A.lookX = Math.max(-1, Math.min(1, (info.px - info.cx) / Math.max(80, info.charSize * 0.8)));
+      A.lookY = Math.max(-1, Math.min(1, (info.py - info.cy) / Math.max(80, info.charSize * 0.8)));
+
+      if (info.dist < info.charSize * 0.52) {
+        A.blush = Math.max(A.blush, 0.75);
+        if (kind === "snack") {
+          A.chewAmp = Math.max(A.chewAmp, 0.45);
+        } else if (kind === "care") {
+          // Real-time scrubbing particles!
+          scrubEnergy += stepDist;
+          A.jelly = Math.max(A.jelly, 0.42);
+          const now = performance.now();
+          if (now - lastScrubSfx > 160 && stepDist > 4) {
+            lastScrubSfx = now;
+            if (payload.id === "soap") {
+              toySoapLevel = Math.min(1, toySoapLevel + 0.14);
+              playSfx("bubble", 0.35, 1.15 + Math.random() * 0.2);
+              spawnToyBubbles(2);
+            } else if (payload.id === "shower") {
+              toySoapLevel = Math.max(0, toySoapLevel - 0.25);
+              playSfx("pop", 0.3, 1.3);
+              spawnToyParticles(info.px, info.py, "ice", 6);
+            } else if (payload.id === "brush") {
+              playSfx("sparkle", 0.32, 1.35);
+              spawnToyParticles(info.px, info.py, "star", 5);
+            } else {
+              playSfx("sparkle", 0.3, 1.18);
+              spawnToyParticles(info.px, info.py, "heart", 4);
+            }
+          }
+          if (scrubEnergy > 140) {
+            scrubEnergy = 0;
+            scrubFired = true;
+            triggerToyCareTool(payload, true);
+          }
+        }
+      }
+    };
+
+    const onUp = (e) => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      sourceEl.classList.remove("dragging-origin");
+      if (ghost) {
+        ghost.style.display = "none";
+        ghost.innerHTML = "";
+      }
+      if (!moved) {
+        if (onTap) onTap();
+        return;
+      }
+      const info = getCharCanvasDist(e.clientX, e.clientY);
+      if (info.dist < info.charSize * 0.62) {
+        if (kind === "snack") {
+          triggerToySnack(payload);
+        } else if (kind === "care" && !scrubFired) {
+          triggerToyCareTool(payload, false);
+        }
+      }
+    };
+
+    window.addEventListener("pointermove", onMove, { passive: false });
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   }
 
   function renderToyActionTray() {
@@ -6539,22 +6811,47 @@
     } else if (toy.mode === "snack") {
       TOY_SNACKS.forEach((sn) => {
         const b = document.createElement("button");
-        b.className = "toy-item-btn";
+        b.className = "toy-item-btn draggable-toy-btn";
         b.innerHTML = `<span class="ti-ico">${sn.icon}</span><span>${sn.label}</span>`;
-        b.onclick = () => triggerToySnack(sn);
+        b.addEventListener("pointerdown", (ev) => {
+          startToyDirectDrag({
+            ev,
+            sourceEl: b,
+            icon: sn.icon,
+            kind: "snack",
+            payload: sn,
+            onTap: () => triggerToySnack(sn),
+          });
+        });
         tray.appendChild(b);
       });
     } else if (toy.mode === "bubble") {
-      const b1 = document.createElement("button");
-      b1.className = "toy-item-btn equipped";
-      b1.style.padding = "8px 20px";
-      b1.innerHTML = `<span class="ti-ico">🫧</span><span>무지개 비눗방울 20개 더 불기!</span>`;
-      b1.onclick = () => {
-        spawnToyBubbles(20);
-        playSfx("bubble", 0.68, 1.12);
-        queueCharJump(0.75, false);
-      };
-      tray.appendChild(b1);
+      TOY_CARE_TOOLS.forEach((tool) => {
+        const b = document.createElement("button");
+        b.className = `toy-item-btn ${tool.mode === "drag" ? "draggable-toy-btn" : "equipped"}`;
+        b.innerHTML = `<span class="ti-ico">${tool.icon}</span><span>${tool.label}</span>`;
+        if (tool.mode === "tap") {
+          b.onclick = () => {
+            ensureBgmPlaying();
+            spawnToyBubbles(10);
+            playSfx("bubble", 0.68, 1.12);
+            queueCharJump(0.75, false);
+            setToySpeech("둥실둥실 무지개 비눗방울을 톡톡 터트려요! 🫧✨");
+          };
+        } else {
+          b.addEventListener("pointerdown", (ev) => {
+            startToyDirectDrag({
+              ev,
+              sourceEl: b,
+              icon: tool.icon,
+              kind: "care",
+              payload: tool,
+              onTap: () => triggerToyCareTool(tool),
+            });
+          });
+        }
+        tray.appendChild(b);
+      });
     } else if (toy.mode === "dance") {
       const b1 = document.createElement("button");
       b1.className = "toy-item-btn equipped";
@@ -7408,8 +7705,19 @@
         }
       }
 
-      // Preview anchor for back aura before drawing body
+      // Subtle per-brother themed pastel spotlight halo behind the dragon (zero flicker!)
       const approxAnchor = { centerX: pose.footX, centerY: pose.footY - charSize * 0.5 * pose.sy };
+      const loreGlow = (CHAR_LORE_LINES[toy.charId] && CHAR_LORE_LINES[toy.charId].aura) || "rgba(244, 114, 182, 0.22)";
+      ctx.save();
+      const spotG = ctx.createRadialGradient(approxAnchor.centerX, approxAnchor.centerY, charSize * 0.08, approxAnchor.centerX, approxAnchor.centerY, charSize * 0.62);
+      spotG.addColorStop(0, loreGlow);
+      spotG.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = spotG;
+      ctx.beginPath();
+      ctx.arc(approxAnchor.centerX, approxAnchor.centerY, charSize * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       drawToyAccessoriesBack(ctx, approxAnchor, charSize, toy.t);
 
       let anchor = approxAnchor;
@@ -7418,6 +7726,25 @@
         toy.anim.lastCenterX = anchor.centerX;
         toy.anim.lastCenterY = anchor.centerY;
         toy.anim.lastFootX = anchor.footX;
+        if (toySoapLevel > 0.05) {
+          ctx.save();
+          const bCount = Math.ceil(toySoapLevel * 10);
+          for (let bi = 0; bi < bCount; bi++) {
+            const ang = bi * 1.15 + toy.t * 0.9;
+            const rad = charSize * (0.16 + (bi % 3) * 0.09);
+            const bx = anchor.centerX + Math.cos(ang) * rad;
+            const by = anchor.centerY + Math.sin(ang) * rad * 0.82;
+            const br = 8 + (bi % 4) * 3.5;
+            ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+            ctx.strokeStyle = "rgba(186, 230, 253, 0.92)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(bx, by, br, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
         toy.anim.lastFootY = pose.groundY;
         toy.anim.lastHeadX = anchor.headX;
         toy.anim.lastHeadY = anchor.headY;
@@ -7718,6 +8045,8 @@
       btn.onclick = () => {
         ensureBgmPlaying();
         toy.charId = btn.getAttribute("data-toychar") || "gwiryeong";
+        toySoapLevel = 0;
+        toy.bubbles = [];
         document.querySelectorAll("[data-toychar]").forEach((b) => {
           b.classList.toggle("active", b.getAttribute("data-toychar") === toy.charId);
         });

@@ -4619,3 +4619,25 @@ html, body {
   color: transparent !important;
   text-shadow: 0 0 0 rgba(100, 116, 139, 0.34);
 }
+
+
+/* ==================== v22: DIRECT DRAG-TO-CARE FLOATING ORB ==================== */
+.draggable-toy-btn {
+  touch-action: none;
+  cursor: grab;
+}
+.draggable-toy-btn:active {
+  cursor: grabbing;
+}
+.toy-drag-orb {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.96);
+  border: 3.5px solid #EC4899;
+  box-shadow: 0 12px 26px rgba(236, 72, 153, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+}
