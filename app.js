@@ -6628,9 +6628,11 @@
     const sw = spr.naturalWidth;
     const sh = spr.naturalHeight;
     const drawH = charSize * sy;
-    const STRIPS = 24;
+    const STRIPS = 16;
     const facingSign = facingScale >= 0 ? 1 : -1;
-    const absFace = Math.max(0.08, Math.abs(facingScale));
+    const absFace = Math.max(0.12, Math.abs(facingScale));
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
 
     // Helper: compute horizontal curve offset at normalized vertical position u (0 = crown, 1 = feet)
     function sliceCurveX(u) {
@@ -6666,8 +6668,8 @@
       ctx.save();
       ctx.translate(offsetX, dy + stripDestH * 0.5);
       ctx.scale(facingSign, 1);
-      // +1.15px overlap prevents any subpixel hairline seams on Retina HiDPI displays
-      ctx.drawImage(spr, 0, sySrc, sw, stripSrcH, -dw * 0.5, -stripDestH * 0.5, dw, stripDestH + 1.15);
+      // +1.6px overlap prevents any subpixel hairline seams or encoder shimmer
+      ctx.drawImage(spr, 0, sySrc, sw, stripSrcH, -dw * 0.5, -stripDestH * 0.5, dw, stripDestH + 1.6);
       ctx.restore();
     }
 
@@ -6897,13 +6899,13 @@
       }
     }
 
-    // Ambient fairytale twinkling stars drifting gently across the sky
-    for (let i = 0; i < 14; i++) {
-      const sx = ((i * 113 + toy.t * 14) % Math.max(100, W - 40)) + 20;
-      const sy = H * 0.10 + ((i * 71 + Math.sin(toy.t * 1.4 + i) * 26) % (H * 0.34));
-      const a = 0.35 + 0.5 * Math.sin(toy.t * 3.0 + i * 1.7);
-      ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0, a)})`;
-      drawStarShape(ctx, sx, sy, 4 + (i % 3) * 2);
+    // Ambient fairytale gentle twinkling stars drifting calmly across the sky (zero strobe)
+    for (let i = 0; i < 12; i++) {
+      const sx = ((i * 113 + toy.t * 10) % Math.max(100, W - 40)) + 20;
+      const sy = H * 0.10 + ((i * 71 + Math.sin(toy.t * 1.1 + i) * 18) % (H * 0.34));
+      const a = 0.45 + 0.22 * Math.sin(toy.t * 1.4 + i * 1.7);
+      ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0, a).toFixed(3)})`;
+      drawStarShape(ctx, sx, sy, 4 + (i % 3) * 1.8);
       ctx.fill();
     }
 
@@ -7002,13 +7004,13 @@
       ctx.fill();
       ctx.restore();
 
-      // Select character sprite (for Kkoryong, seamlessly use real animated running/jumping limb frames!)
+      // Select character sprite (for Kkoryong, clean hysteresis prevents walk/jump frame flicker!)
       let spr = toyCharImgs[toy.charId] || toyCharImgs.gwiryeong;
       if (toy.charId === "kkoryong") {
-        if (pose.jumpHeight > charSize * 0.09 && toyKkJump.complete && toyKkJump.naturalWidth > 0) {
+        if (!toy.anim.onGround && pose.jumpHeight > charSize * 0.14 && toyKkJump.complete && toyKkJump.naturalWidth > 0) {
           spr = toyKkJump;
         } else if (pose.isWalkingNow || toy.danceOn || toy.reactType === "giggle" || toy.reactType === "spicy") {
-          const strideIdx = Math.floor((pose.isWalkingNow ? toy.anim.stepPhase / Math.PI : toy.t * 7)) % 2;
+          const strideIdx = Math.floor((pose.isWalkingNow ? toy.anim.stepPhase / Math.PI : toy.t * 5.2)) % 2;
           if (strideIdx === 0 && toyKkRun1.complete && toyKkRun1.naturalWidth > 0) spr = toyKkRun1;
           else if (toyKkRun2.complete && toyKkRun2.naturalWidth > 0) spr = toyKkRun2;
         }
@@ -7098,9 +7100,19 @@
       ctx.restore();
     }
     if (toy.flashAlpha > 0) {
-      toy.flashAlpha = Math.max(0, toy.flashAlpha - dt * 2.1);
-      ctx.fillStyle = `rgba(255, 240, 250, ${toy.flashAlpha * 0.60})`;
-      ctx.fillRect(0, 0, W, H);
+      toy.flashAlpha = Math.max(0, toy.flashAlpha - dt * 2.2);
+      // Soft localized radial sparkle glow around character (NO full-screen white flash!)
+      const gx = toy.anim.lastCenterX || cx;
+      const gy = toy.anim.lastCenterY || cy;
+      const gr = Math.max(charSize * 0.95, 160);
+      const rg = ctx.createRadialGradient(gx, gy, 10, gx, gy, gr);
+      rg.addColorStop(0, `rgba(255, 240, 250, ${(toy.flashAlpha * 0.36).toFixed(3)})`);
+      rg.addColorStop(0.6, `rgba(253, 224, 71, ${(toy.flashAlpha * 0.16).toFixed(3)})`);
+      rg.addColorStop(1, "rgba(255, 240, 250, 0)");
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // 8. 60fps Heart / Star / Fire / Ice / Dust / Rainbow Particles
