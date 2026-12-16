@@ -24,6 +24,7 @@
       { cat: "vowels",     ko: "한글 모음 ㅏ~ㅣ 쓰기",   vi: "Tập viết nguyên âm",  emoji: "✨" },
     ];
     const focusGames = [
+      { kind: "ddr",    ko: "꼬룡이 DDR 리듬 댄스 1곡",  vi: "Nhảy DDR Kkoryong 1 bài", emoji: "🕺" },
       { kind: "shadow", ko: "그림자 짝맞추기 1판",       vi: "Tìm bóng đúng 1 vòng", emoji: "👤" },
       { kind: "memory", ko: "듣고 카드 찾기 1판",        vi: "Nghe tìm thẻ 1 vòng",  emoji: "🃏" },
       { kind: "puzzle", ko: "꼬룡이 조각 퍼즐 1판",      vi: "Xếp hình 1 bức tranh", emoji: "🧩" },
@@ -64,7 +65,8 @@
         launch: () => {
           const api = getApi();
           if (!api) return;
-          if (fPick.kind === "memory") api.openMemory();
+          if (fPick.kind === "ddr") api.openMusic("ddr");
+          else if (fPick.kind === "memory") api.openMemory();
           else if (fPick.kind === "puzzle") api.openPuzzle();
           else api.openShadow();
         },

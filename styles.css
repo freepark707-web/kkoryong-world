@@ -5384,3 +5384,343 @@ html, body {
   color: #FFFFFF !important;
   box-shadow: 0 5px 0 #047857 !important;
 }
+
+
+/* ==================== v28: CLASSIC DDR RHYTHM DANCE & DO-RE-MI XYLOPHONE ==================== */
+.toy-nav-music {
+  background: linear-gradient(180deg, #F472B6 0%, #DB2777 100%) !important;
+  color: #FFFFFF !important;
+  border-color: #FFFFFF !important;
+  box-shadow: 0 4px 0 #9D174D, 0 8px 18px rgba(219, 39, 119, 0.36) !important;
+}
+
+#viewMusicPlay.active {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding: 6px 8px 10px;
+  gap: 6px;
+  background: linear-gradient(180deg, #1E1B4B 0%, #312E81 50%, #4C1D95 100%);
+}
+#viewMusicPlay .sub-header {
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 18px;
+  padding: 5px 8px;
+}
+#viewMusicPlay .focus-mode-tabs {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.music-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.music-controls-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.music-chip-strip {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 1px;
+  flex-shrink: 0;
+}
+.music-chip-strip::-webkit-scrollbar { display: none; }
+
+.music-chip {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.1s;
+}
+.music-chip.active {
+  background: linear-gradient(180deg, #FDE047, #F59E0B);
+  color: #78350F;
+  border-color: #FFFFFF;
+  box-shadow: 0 3px 0 #B45309;
+}
+.music-chip:active { transform: scale(0.95); }
+
+.music-action-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.music-spd-btn {
+  padding: 7px 12px;
+  border-radius: 14px;
+  border: 2.5px solid #FFFFFF;
+  background: linear-gradient(180deg, #E0F2FE, #BAE6FD);
+  color: #0C4A6E;
+  font-size: 12.5px;
+  font-weight: 900;
+  box-shadow: 0 3.5px 0 #0284C7;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.music-spd-btn:active { transform: translateY(2px); }
+.music-start-btn {
+  flex: 1;
+  padding: 7px 14px !important;
+  font-size: 14px !important;
+  border-radius: 14px !important;
+  box-shadow: 0 3.5px 0 #15803D !important;
+}
+
+.ddr-stage-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 0 24px rgba(168, 85, 247, 0.35);
+  background: #0F172A;
+}
+#ddrCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.ddr-result-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  z-index: 5;
+}
+.ddr-result-box {
+  width: 100%;
+  max-width: 310px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%);
+  border: 4px solid #FACC15;
+  border-radius: 26px;
+  padding: 16px 14px;
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.ddr-res-stars { font-size: 34px; letter-spacing: 4px; margin-bottom: 4px; }
+.ddr-res-title { font-size: 18px; font-weight: 900; color: #1E293B; margin-bottom: 8px; }
+.ddr-res-stats {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #4338CA;
+  margin-bottom: 8px;
+}
+.ddr-res-stats span {
+  background: #EEF2FF;
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+.ddr-res-reward {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #C2410C;
+  background: #FFEDD5;
+  border-radius: 12px;
+  padding: 6px 10px;
+  margin-bottom: 12px;
+}
+.ddr-res-actions {
+  display: flex;
+  gap: 8px;
+}
+.ddr-res-actions button {
+  flex: 1;
+  padding: 9px 10px !important;
+  font-size: 13.5px !important;
+}
+
+.ddr-pads-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+.ddr-pad {
+  height: 76px;
+  border-radius: 20px;
+  border: 3.5px solid #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.06s ease, filter 0.08s ease;
+}
+.ddr-pad-arrow { font-size: 28px; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.22)); }
+.ddr-pad-note { font-size: 12px; font-weight: 900; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0,0,0,0.35); }
+.ddr-pad-0 { background: linear-gradient(180deg, #4ADE80, #16A34A); box-shadow: 0 6px 0 #14532D, 0 8px 16px rgba(22, 163, 74, 0.45); }
+.ddr-pad-1 { background: linear-gradient(180deg, #60A5FA, #0284C7); box-shadow: 0 6px 0 #075985, 0 8px 16px rgba(2, 132, 199, 0.45); }
+.ddr-pad-2 { background: linear-gradient(180deg, #F472B6, #DB2777); box-shadow: 0 6px 0 #831843, 0 8px 16px rgba(219, 39, 119, 0.45); }
+.ddr-pad-3 { background: linear-gradient(180deg, #FDE047, #EAB308); box-shadow: 0 6px 0 #854D0E, 0 8px 16px rgba(234, 179, 8, 0.45); }
+.ddr-pad-3 .ddr-pad-note { color: #713F12; text-shadow: none; }
+.ddr-pad.pressed, .ddr-pad:active {
+  transform: translateY(4px) scale(0.96);
+  filter: brightness(1.18);
+}
+
+/* DO-RE-MI RAINBOW WOODEN XYLOPHONE */
+.xylo-bros-stage {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  padding: 12px 10px 6px;
+  height: 108px;
+  flex-shrink: 0;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.06));
+  border: 2px solid rgba(255,255,255,0.25);
+  overflow: hidden;
+}
+.xylo-bros-stage img {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 8px rgba(0,0,0,0.3));
+  transition: transform 0.14s;
+}
+.xylo-bros-stage img.xylo-hop {
+  animation: xyloBroHop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes xyloBroHop {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-20px) scale(1.14, 0.94); }
+  100% { transform: translateY(0) scale(1); }
+}
+.xylo-float-note {
+  position: absolute;
+  bottom: 24px;
+  font-size: 24px;
+  font-weight: 900;
+  pointer-events: none;
+  animation: xyloNoteRise 0.78s ease-out forwards;
+}
+@keyframes xyloNoteRise {
+  0% { transform: translateY(0) scale(0.7); opacity: 1; }
+  100% { transform: translateY(-64px) scale(1.3); opacity: 0; }
+}
+
+.xylo-rack-frame {
+  flex: 1;
+  min-height: 0;
+  background: linear-gradient(180deg, #92400E 0%, #78350F 100%);
+  border: 4px solid #FDE68A;
+  border-radius: 24px;
+  padding: 12px 7px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42), inset 0 4px 12px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+}
+.xylo-keys-rack {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+  align-items: center;
+  touch-action: none;
+}
+.xylo-bar {
+  position: relative;
+  border-radius: 14px;
+  border: 2.5px solid #FFFFFF;
+  background: linear-gradient(180deg, var(--xylo-light) 0%, var(--xylo-bg) 35%, var(--xylo-dark) 100%);
+  box-shadow: 0 6px 0 rgba(0,0,0,0.35), inset 0 3px 6px rgba(255,255,255,0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 2px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.08s ease, filter 0.08s ease;
+}
+.xylo-bar.struck {
+  transform: scale(0.95) translateY(4px);
+  filter: brightness(1.24);
+}
+.xylo-bar.guide-next {
+  box-shadow: 0 0 0 4px #FDE047, 0 0 22px #FACC15, 0 6px 0 rgba(0,0,0,0.35);
+  animation: xyloGuidePulse 0.7s ease-in-out infinite;
+}
+@keyframes xyloGuidePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04) translateY(-4px); }
+}
+.xylo-star-cue {
+  position: absolute;
+  top: -14px;
+  font-size: 20px;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+}
+.xylo-screw {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #FFFFFF, #94A3B8);
+  border: 1.5px solid rgba(15, 23, 42, 0.35);
+}
+.xylo-main-lbl {
+  font-size: 16px;
+  font-weight: 900;
+  color: #FFFFFF;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+  line-height: 1;
+}
+.xylo-sub-lbl {
+  font-size: 10px;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(15, 23, 42, 0.25);
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+@media (max-width: 560px) {
+  .toy-nav-dock.unified-nav-grid .toy-nav-pill {
+    padding: 5px 5.5px !important;
+    font-size: 10.6px !important;
+  }
+}
+
+#viewMusicPlay .focus-tab:not(.active) {
+  color: #F8FAFC !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.34) !important;
+}

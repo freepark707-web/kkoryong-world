@@ -299,6 +299,7 @@
     stopRunnerLoop();
     stopSliceLoop();
     stopToyLoop();
+    if (id !== "viewMusicPlay" && window.KKORYONG_MUSIC && window.KKORYONG_MUSIC.stop) window.KKORYONG_MUSIC.stop();
     document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
     const target = document.getElementById(id);
     if (target) target.classList.add("active");
@@ -7073,6 +7074,24 @@
         triggerCharSpin(0.62);
       };
       tray.appendChild(b1);
+
+      const b2 = document.createElement("button");
+      b2.className = "toy-item-btn";
+      b2.innerHTML = `<span class="ti-ico">🕺</span><span>${isVi ? "Nhảy DDR!" : "DDR 리듬 게임!"}</span>`;
+      b2.onclick = () => {
+        playSfx("sparkle", 0.6, 1.15);
+        if (window.KKORYONG_MUSIC) window.KKORYONG_MUSIC.open("ddr");
+      };
+      tray.appendChild(b2);
+
+      const b3 = document.createElement("button");
+      b3.className = "toy-item-btn";
+      b3.innerHTML = `<span class="ti-ico">🌈</span><span>${isVi ? "Đàn Đô-Rê-Mi!" : "도레미 실로폰!"}</span>`;
+      b3.onclick = () => {
+        playSfx("pop", 0.55, 1.15);
+        if (window.KKORYONG_MUSIC) window.KKORYONG_MUSIC.open("xylo");
+      };
+      tray.appendChild(b3);
     }
   }
 
@@ -8301,6 +8320,8 @@
     if (bHLang) bHLang.onclick = cycleGlobalLanguage;
     const bAdv = document.getElementById("btnToyToAdventure");
     if (bAdv) bAdv.onclick = () => { playSfx("sparkle", 0.6, 1.15); if (window.KKORYONG_ADVENTURE) window.KKORYONG_ADVENTURE.open(); };
+    const bMus = document.getElementById("btnToyToMusic");
+    if (bMus) bMus.onclick = () => { playSfx("sparkle", 0.6, 1.15); if (window.KKORYONG_MUSIC) window.KKORYONG_MUSIC.open("ddr"); };
     const bSty = document.getElementById("btnToyToStory");
     if (bSty) bSty.onclick = () => { playSfx("sparkle", 0.58, 1.12); if (window.KKORYONG_STORYBOOK) window.KKORYONG_STORYBOOK.open(); };
     const bTrc = document.getElementById("btnToyToTrace");
@@ -9014,12 +9035,13 @@
 
     // 1. Unified 7 Play Menu Pills on Main Playground
     const setTxt = (id, ko, vi) => { const el = document.getElementById(id); if (el) el.textContent = isVi ? vi : ko; };
+    setTxt("btnToyToMusic",    "🎶 리듬",      "🎶 Nhạc");
     setTxt("btnToyToTrace",    "✏️ 쓰기",      "✏️ Tập viết");
     setTxt("btnToyToMemory",   "🃏 카드",      "🃏 Thẻ nhớ");
     setTxt("btnToyToPuzzle",   "🧩 퍼즐",      "🧩 Xếp hình");
     setTxt("btnToyToColor",    "🎨 색칠",      "🎨 Tô màu");
     setTxt("btnToyToStory",    "📖 동화",      "📖 Truyện");
-    setTxt("btnToyToStickers", "📒 스티커북",  "📒 Sticker");
+    setTxt("btnToyToStickers", "📒 스티커",    "📒 Sticker");
     setTxt("btnToyToWorld",    "🗺️ 마을",      "🗺️ Làng");
 
     // 2. Playground Bottom 5 Mode Tabs
@@ -9090,6 +9112,7 @@
     if (window.KKORYONG_TRACING && window.KKORYONG_TRACING.refreshUI) window.KKORYONG_TRACING.refreshUI();
     if (window.KKORYONG_STORYBOOK && window.KKORYONG_STORYBOOK.refreshUI) window.KKORYONG_STORYBOOK.refreshUI();
     if (window.KKORYONG_ADVENTURE && window.KKORYONG_ADVENTURE.refreshUI) window.KKORYONG_ADVENTURE.refreshUI();
+    if (window.KKORYONG_MUSIC && window.KKORYONG_MUSIC.refreshUI) window.KKORYONG_MUSIC.refreshUI();
   }
 
   // Expose clean bridge for modular studios (Tracing v24, Storybook v25, etc.)
@@ -9105,6 +9128,9 @@
     openMemory: () => openMemoryGame(4, memCurrentTheme, "listen_open"),
     openShadow: () => openShadowGame(shadowCurrentTheme),
     openPuzzle: () => openPuzzleGame(puzCurrentPic, 4),
+    openMusic: (tab) => { if (window.KKORYONG_MUSIC) window.KKORYONG_MUSIC.open(tab || "ddr"); },
+    pauseBgm: () => { if (bgmAudio) { try { bgmAudio.pause(); } catch {} } },
+    resumeBgm: () => { if (state.bgmEnabled && bgmAudio && bgmAudio.paused && audioUnlocked) { bgmAudio.play().catch(() => {}); } },
   };
 
   // Boot directly into the 100% Full-Screen Living Character Playground!
