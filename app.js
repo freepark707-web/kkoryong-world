@@ -305,7 +305,9 @@
     document.body.classList.toggle("toy-landing", id === "viewPlayground");
     document.body.classList.toggle("memory-fullscreen", id === "viewMemoryPlay");
     switchBgm(id === "viewDefensePlay" || id === "viewBubblePlay" || id === "viewRunnerPlay" || id === "viewSlicePlay" ? "defense" : "village");
+    trackViewEngagement(id);
     refreshHUD();
+    applyAgeTierMenuSimplification();
     if (id === "viewHome") startWorldMapLoop();
     if (id === "viewPlayground") startToyLoop();
   }
@@ -2001,14 +2003,60 @@
     document.getElementById("parentModal").classList.add("open");
   }
 
+  function getTodayKey() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
+  function trackViewEngagement(viewId) {
+    if (!state.activityCounts) state.activityCounts = {};
+    const map = {
+      viewPlayground: "💖 마법 놀이터",
+      viewMemoryPlay: "🃏 카드 뒤집기",
+      viewShadowPlay: "👤 그림자 맞추기",
+      viewPuzzlePlay: "🧩 조각 퍼즐",
+      viewColorPlay: "🎨 색칠 공방",
+      viewRoomDeco: "🛋️ 방 꾸미기",
+      viewStickerBook: "📒 스티커북",
+    };
+    const label = map[viewId];
+    if (label) {
+      state.activityCounts[label] = (state.activityCounts[label] || 0) + 1;
+      saveState();
+    }
+  }
+
+  function getFavoriteActivityLabel() {
+    const counts = state.activityCounts || {};
+    let best = "🃏 카드 뒤집기";
+    let bestV = 0;
+    Object.entries(counts).forEach(([k, v]) => {
+      if (v > bestV) { best = k; bestV = v; }
+    });
+    return bestV > 0 ? best : "💖 마법 놀이터";
+  }
+
   function renderParentDashboard() {
     const g = document.getElementById("parentStatsGrid");
+    const todayMins = Math.max(1, Math.round(((state.playSecByDay && state.playSecByDay[getTodayKey()]) || 60) / 60));
+    const stkCount = (state.collectedStickers && state.collectedStickers.length) || 0;
+    const memWins = state.memoryWins || 0;
     g.innerHTML = `
-      <div class="pstat"><div class="pstat-k">맞춘 숫자 문제</div><div class="pstat-v">${state.stats.numbersAnswered}회</div></div>
-      <div class="pstat"><div class="pstat-k">들은 한·베 단어</div><div class="pstat-v">${state.stats.wordsHeard}회</div></div>
-      <div class="pstat"><div class="pstat-k">클리어한 디펜스</div><div class="pstat-v">${state.clearedStages.length} / ${getAllDefenseStages().length}</div></div>
-      <div class="pstat"><div class="pstat-k">완성한 색칠 단어</div><div class="pstat-v">${state.completedWords.length} / ${DATA.coloringWords.length}</div></div>
+      <div class="pstat"><div class="pstat-k">오늘 놀이 시간</div><div class="pstat-v">⏱️ ${todayMins}분</div></div>
+      <div class="pstat"><div class="pstat-k">가장 좋아한 놀이</div><div class="pstat-v" style="font-size:15px;">${getFavoriteActivityLabel()}</div></div>
+      <div class="pstat"><div class="pstat-k">모은 스티커</div><div class="pstat-v">🌟 ${stkCount} / 24</div></div>
+      <div class="pstat"><div class="pstat-k">카드·색칠 완료</div><div class="pstat-v" style="font-size:15px;white-space:nowrap;">🃏${memWins} · 🎨${state.completedWords.length}/${DATA.coloringWords.length}</div></div>
+      <div class="pstat"><div class="pstat-k">들은 한·베 단어</div><div class="pstat-v">🔊 ${state.stats.wordsHeard}회</div></div>
+      <div class="pstat"><div class="pstat-k">연속 출석</div><div class="pstat-v">🔥 ${Math.max(1, (state.streak && state.streak.count) || 1)}일</div></div>
     `;
+    const curAge = isSimpleKidsTier() ? "age45" : "age67";
+    document.querySelectorAll("[data-setage]").forEach((b) => {
+      const active = b.getAttribute("data-setage") === curAge;
+      b.style.background = active ? "#2563EB" : "";
+      b.style.color = active ? "#FFFFFF" : "";
+      b.style.borderColor = active ? "#1D4ED8" : "";
+    });
   }
 
   // ==================== FAIRYTALE VILLAGE OPEN-WORLD MAP (Kid-Safe Storybook GTA!) ====================
@@ -2316,11 +2364,32 @@
     playSfx("pop", 0.35);
   }
 
+  function isSimpleKidsTier() {
+    return (state.ageTier || "age45") === "age45";
+  }
+
+  function applyAgeTierMenuSimplification() {
+    const simple = isSimpleKidsTier();
+    const runBtn = document.getElementById("btnOpenRunner");
+    const sliceBtn = document.getElementById("btnOpenSlice");
+    const worldHubBtn = document.getElementById("btnOpenWorldHub");
+    if (runBtn) runBtn.style.display = simple ? "none" : "";
+    if (sliceBtn) sliceBtn.style.display = simple ? "none" : "";
+    if (worldHubBtn) worldHubBtn.style.display = simple ? "none" : "";
+    // Hide 16-card ultra-hard level on 4~5yo simple tier in Memory Card Flip
+    const lv16 = document.querySelector('#memoryLevelStrip [data-memlevel="8"]');
+    if (lv16) lv16.style.display = (simple && memCurrentMode === "pairs") ? "none" : (memCurrentMode === "pairs" ? "" : "none");
+  }
+
   function renderMapShortcuts() {
     const wrap = document.getElementById("mapShortcuts");
     if (!wrap) return;
     wrap.innerHTML = "";
-    const locs = getActiveLocations();
+    const simple = isSimpleKidsTier();
+    applyAgeTierMenuSimplification();
+    const SIMPLE_KEEP = new Set(["home", "studio", "pond", "beach_studio", "cake_studio", "planet_studio"]);
+    const allLocs = getActiveLocations();
+    const locs = simple ? allLocs.filter((l) => SIMPLE_KEEP.has(l.id)) : allLocs;
     locs.forEach((loc) => {
       const isNear = worldState.nearbyLoc && worldState.nearbyLoc.id === loc.id;
       const btn = document.createElement("button");
@@ -2329,6 +2398,17 @@
       btn.onclick = () => walkToLocation(loc, true);
       wrap.appendChild(btn);
     });
+    if (simple) {
+      // Quick 1-tap kid-friendly Puzzle shortcut tile inside Simple Village!
+      const puzChip = document.createElement("button");
+      puzChip.className = "loc-chip";
+      puzChip.style.background = "linear-gradient(135deg,#E0E7FF,#FCE7F3)";
+      puzChip.style.borderColor = "#818CF8";
+      puzChip.style.color = "#3730A3";
+      puzChip.textContent = "🧩 그림자·퍼즐";
+      puzChip.onclick = () => { playSfx("pop", 0.5); openShadowGame(shadowCurrentTheme); };
+      wrap.appendChild(puzChip);
+    }
     const enterBtn = document.getElementById("btnEnterNearby");
     if (enterBtn && worldState.nearbyLoc) {
       enterBtn.textContent = `🚪 ${worldState.nearbyLoc.emoji} ${worldState.nearbyLoc.ko} 들어가기!`;
@@ -8716,8 +8796,58 @@
     };
   });
 
+  // ==================== v23: PWA SERVICE WORKER + INSTALL + LOCAL PLAYTIME TRACKER ====================
+  let deferredPwaPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPwaPrompt = e;
+    const btn = document.getElementById("btnInstallPwaApp");
+    if (btn) btn.textContent = "📲 폰 홈화면에 꼬룡이 앱 바로 설치!";
+  });
+
+  const btnInstallPwa = document.getElementById("btnInstallPwaApp");
+  if (btnInstallPwa) {
+    btnInstallPwa.onclick = async () => {
+      if (deferredPwaPrompt) {
+        deferredPwaPrompt.prompt();
+        await deferredPwaPrompt.userChoice;
+        deferredPwaPrompt = null;
+      } else {
+        showToast("📱 사파리/크롬 공유 버튼 → '홈 화면에 추가'를 누르면 진짜 앱으로 설치돼요!");
+      }
+    };
+  }
+
+  document.querySelectorAll("[data-setage]").forEach((btn) => {
+    btn.onclick = () => {
+      state.ageTier = btn.getAttribute("data-setage") || "age45";
+      saveState();
+      refreshHUD();
+      applyAgeTierMenuSimplification();
+      renderParentDashboard();
+      playSfx("pop", 0.5, 1.1);
+      showToast(isSimpleKidsTier() ? "🌱 4~5세 유아 심플 모드로 전환했어요!" : "🚀 6~7세 전체 탐험 모드로 전환했어요!");
+    };
+  });
+
+  // Local-only playtime counter (increments every 15s while visible)
+  setInterval(() => {
+    if (document.visibilityState !== "visible") return;
+    if (!state.playSecByDay) state.playSecByDay = {};
+    const k = getTodayKey();
+    state.playSecByDay[k] = (state.playSecByDay[k] || 0) + 15;
+    saveState();
+  }, 15000);
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
   // Boot directly into the 100% Full-Screen Living Character Playground!
   ensureStickerState();
   wireToyPlayground();
+  applyAgeTierMenuSimplification();
   showView("viewPlayground");
 })();

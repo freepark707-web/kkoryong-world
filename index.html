@@ -5,8 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>꼬룡이 월드 · Thế Giới Kkoryong</title>
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#FF8C42" />
-  <link rel="stylesheet" href="./styles.css?v=22" />
+  <meta name="theme-color" content="#EC4899" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="꼬룡이 월드" />
+  <link rel="apple-touch-icon" href="./assets/kkoryong.png?v=19" />
+  <link rel="icon" type="image/png" href="./assets/kkoryong.png?v=19" />
+  <link rel="stylesheet" href="./styles.css?v=23" />
 </head>
 <body>
   <div class="app-shell">
@@ -664,17 +669,25 @@
       </div>
 
       <div id="parentDashboard" style="display:none;">
-        <h3 class="modal-title">👨‍👩‍👧 부모님 학습 리포트</h3>
-        <p class="modal-desc" style="margin-bottom:8px;">광고 0% · 개인정보 수집 0% · 100% 기기 내 저장</p>
+        <h3 class="modal-title" style="font-size:21px;word-break:keep-all;">👨‍👩‍👧 부모님 집중·학습 리포트</h3>
+        <p class="modal-desc" style="margin-bottom:8px;">광고 0% · 개인정보 수집 0% · 오프라인 앱 지원(PWA)</p>
         <div class="parent-stat-grid" id="parentStatsGrid"></div>
-        <div style="margin:10px 0 14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <div style="margin:10px 0 6px;font-size:12px;font-weight:900;color:#475569;">👶 연령별 메뉴 난이도 (유아 심플 모드 추천)</div>
+        <div style="margin:0 0 10px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;" id="parentAgeTierGroup">
+          <button class="lang-btn" data-setage="age45">🌱 4~5세 심플 (추천)</button>
+          <button class="lang-btn" data-setage="age67">🚀 6~7세 전체 탐험</button>
+        </div>
+        <div style="margin:0 0 12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
           <button class="lang-btn" data-setlang="both">🇰🇷+🇻🇳 한·베 동시</button>
           <button class="lang-btn" data-setlang="ko">🇰🇷 한국어만</button>
           <button class="lang-btn" data-setlang="vi">🇻🇳 Tiếng Việt만</button>
         </div>
+        <div id="pwaInstallRow" style="margin:0 0 10px;">
+          <button class="candy-btn candy-blue" id="btnInstallPwaApp" style="width:100%;font-size:15px;padding:10px 14px;">📲 폰 홈화면에 진짜 앱으로 설치 안내</button>
+        </div>
         <div class="modal-actions">
-          <button class="candy-btn candy-green" id="btnGiveParentPaint">🎨 테스트용 물감 +10 선물</button>
-          <button class="back-btn" id="btnResetAllProgress" style="justify-content:center;color:#DC2626;">🗑️ 학습 기록 초기화</button>
+          <button class="candy-btn candy-green" id="btnGiveParentPaint">🎨 물감 +10 선물</button>
+          <button class="back-btn" id="btnResetAllProgress" style="justify-content:center;color:#DC2626;">🗑️ 기록 초기화</button>
           <button class="back-btn" id="btnCloseParent2" style="justify-content:center;">닫기</button>
         </div>
       </div>
@@ -689,7 +702,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data.js?v=22"></script>
-  <script src="./app.js?v=22"></script>
+  <script src="./data.js?v=23"></script>
+  <script src="./app.js?v=23"></script>
 </body>
 </html>
