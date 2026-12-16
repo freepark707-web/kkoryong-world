@@ -2020,6 +2020,7 @@
       viewRoomDeco: "🛋️ 방 꾸미기",
       viewStickerBook: "📒 스티커북",
       viewTracingPlay: "✏️ 한글·숫자 쓰기",
+      viewStoryPlay: "📖 꼬룡이 동화극장",
     };
     const label = map[viewId];
     if (label) {
@@ -2420,6 +2421,15 @@
     traceChip.textContent = "✏️ 한글·숫자 쓰기";
     traceChip.onclick = () => { playSfx("pop", 0.52, 1.1); if (window.KKORYONG_TRACING) window.KKORYONG_TRACING.open(); };
     wrap.appendChild(traceChip);
+    // v25: Interactive Read-Along Storybook Theater chip!
+    const storyChip = document.createElement("button");
+    storyChip.className = "loc-chip";
+    storyChip.style.background = "linear-gradient(135deg,#FCE7F3,#FFEDD5)";
+    storyChip.style.borderColor = "#EC4899";
+    storyChip.style.color = "#9D174D";
+    storyChip.textContent = "📖 꼬룡이 동화극장";
+    storyChip.onclick = () => { playSfx("sparkle", 0.55, 1.1); if (window.KKORYONG_STORYBOOK) window.KKORYONG_STORYBOOK.open(); };
+    wrap.appendChild(storyChip);
     const enterBtn = document.getElementById("btnEnterNearby");
     if (enterBtn && worldState.nearbyLoc) {
       enterBtn.textContent = `🚪 ${worldState.nearbyLoc.emoji} ${worldState.nearbyLoc.ko} 들어가기!`;
@@ -8179,6 +8189,8 @@
     if (bPar) bPar.onclick = openParentGate;
     const bPuz = document.getElementById("btnToyToPuzzle");
     if (bPuz) bPuz.onclick = () => { playSfx("pop", 0.55, 1.12); openShadowGame(shadowCurrentTheme); };
+    const bSty = document.getElementById("btnToyToStory");
+    if (bSty) bSty.onclick = () => { playSfx("sparkle", 0.58, 1.12); if (window.KKORYONG_STORYBOOK) window.KKORYONG_STORYBOOK.open(); };
     const bTrc = document.getElementById("btnToyToTrace");
     if (bTrc) bTrc.onclick = () => { playSfx("pop", 0.55, 1.15); if (window.KKORYONG_TRACING) window.KKORYONG_TRACING.open(); };
     const bStk = document.getElementById("btnToyToStickers");

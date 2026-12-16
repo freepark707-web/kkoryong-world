@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="꼬룡이 월드" />
   <link rel="apple-touch-icon" href="./assets/kkoryong.png?v=19" />
   <link rel="icon" type="image/png" href="./assets/kkoryong.png?v=19" />
-  <link rel="stylesheet" href="./styles.css?v=24" />
+  <link rel="stylesheet" href="./styles.css?v=25" />
 </head>
 <body>
   <div class="app-shell">
@@ -43,11 +43,14 @@
 
         <!-- Floating Top Game HUD (Zero Webpage Header Bar!) -->
         <div class="hud-float-top">
-          <div class="toy-char-dock" id="toyCharDock">
-            <button class="toy-char-btn active" data-toychar="gwiryeong" title="귀룡이"><img src="./assets/gwiryeong.png?v=19" alt="귀룡이" /></button>
-            <button class="toy-char-btn" data-toychar="kkoryong" title="꼬룡이"><img src="./assets/kkoryong.png?v=19" alt="꼬룡이" /></button>
-            <button class="toy-char-btn" data-toychar="ttungryong" title="뚱룡이"><img src="./assets/ttungryong.png?v=19" alt="뚱룡이" /></button>
-            <button class="toy-char-btn" data-toychar="naryong" title="나룡이"><img src="./assets/naryong.png?v=19" alt="나룡이" /></button>
+          <div class="toy-char-row">
+            <div class="toy-char-dock" id="toyCharDock">
+              <button class="toy-char-btn active" data-toychar="gwiryeong" title="귀룡이"><img src="./assets/gwiryeong.png?v=19" alt="귀룡이" /></button>
+              <button class="toy-char-btn" data-toychar="kkoryong" title="꼬룡이"><img src="./assets/kkoryong.png?v=19" alt="꼬룡이" /></button>
+              <button class="toy-char-btn" data-toychar="ttungryong" title="뚱룡이"><img src="./assets/ttungryong.png?v=19" alt="뚱룡이" /></button>
+              <button class="toy-char-btn" data-toychar="naryong" title="나룡이"><img src="./assets/naryong.png?v=19" alt="나룡이" /></button>
+            </div>
+            <button class="toy-story-fab" id="btnToyToStory" title="그림책 동화극장">📖<span>동화</span></button>
           </div>
           <div class="toy-nav-dock">
             <button class="toy-nav-pill toy-nav-trace" id="btnToyToTrace">✏️ 쓰기</button>
@@ -657,6 +660,41 @@
         <button class="candy-btn candy-green trace-next-btn" id="btnTraceNext">다음 글자 ➡️</button>
       </div>
     </section>
+
+    <!-- VIEW 20: 100dvh INTERACTIVE BILINGUAL STORYBOOK THEATER (꼬룡이 4형제 그림책 동화극장 v25!) -->
+    <section id="viewStoryPlay" class="view">
+      <div class="sub-header">
+        <button class="back-btn" data-nav="playground">⬅ 놀이터</button>
+        <div class="sub-title">📖 꼬룡이 동화극장</div>
+        <div class="pill pill-paint compact-paint-pill" id="storyReadPill">📖 0 / 3</div>
+      </div>
+
+      <div class="color-cat-strip" id="storyBookStrip"></div>
+
+      <div class="story-title-bar" id="storyTitleBar"></div>
+
+      <div class="story-stage-wrap">
+        <div class="story-stage" id="storyStage">
+          <div class="story-tap-hint">👆 캐릭터·소품을 톡톡 눌러보세요!</div>
+          <div class="story-tap-bubble" id="storyTapBubble"></div>
+          <div class="story-actors-layer" id="storyActorsLayer"></div>
+        </div>
+      </div>
+
+      <div class="story-caption-card">
+        <div class="story-caption-top">
+          <div class="story-page-dots" id="storyPageDots"></div>
+          <button class="trace-speak-btn story-read-btn" id="btnStoryRead" title="다시 읽어주기">🔊</button>
+        </div>
+        <div class="story-caption-ko" id="storyCaptionKo"></div>
+        <div class="story-caption-vi" id="storyCaptionVi"></div>
+      </div>
+
+      <div class="trace-controls">
+        <button class="back-btn trace-ctrl-btn" id="btnStoryPrev">⬅ 이전 장</button>
+        <button class="candy-btn candy-pink trace-next-btn" id="btnStoryNext">다음 장 ➡️</button>
+      </div>
+    </section>
   </div>
 
   <!-- Global Floating Drag Ghost for Touch/Mouse Drag Puzzles -->
@@ -736,8 +774,9 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data.js?v=24"></script>
-  <script src="./tracing.js?v=24"></script>
-  <script src="./app.js?v=24"></script>
+  <script src="./data.js?v=25"></script>
+  <script src="./tracing.js?v=25"></script>
+  <script src="./storybook.js?v=25"></script>
+  <script src="./app.js?v=25"></script>
 </body>
 </html>
