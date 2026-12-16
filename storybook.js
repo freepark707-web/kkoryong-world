@@ -10,6 +10,84 @@
 
   const STORY_BOOKS = [
     {
+      id: "ep4_kkoryong",
+      emoji: "🫧",
+      titleKo: "꼬룡이의 무지개 비눗방울",
+      titleVi: "Bong Bóng Cầu Vồng Của Kkoryong",
+      tagKo: "웃음 동화",
+      coverBg: "./assets/bg_village.jpg",
+      coverChar: "kkoryong",
+      pages: [
+        {
+          audioKey: "st4_p1",
+          bg: "./assets/bg_village.jpg",
+          ko: "장난꾸러기 꼬룡이가 입을 크게 벌려 까르르 웃으며 마법 비눗방울 막대를 흔들었어요. 뽀글뽀글 무지개 방울이 팡팡 떠올랐어요!",
+          vi: "Kkoryong tinh nghịch há miệng cười vang, vẫy đũa bong bóng thần kỳ. Những bong bóng cầu vồng bay lên khắp trời!",
+          actors: [
+            { char: "kkoryong", x: 50, y: 66, size: 128, anim: "bounce", say: "하하하! 내 무지개 비눗방울 장난 받아라! 🫧💚" },
+          ],
+          props: [
+            { emoji: "🫧", x: 24, y: 30, say: "뽀글뽀글 커다란 무지개 비눗방울!", sfx: "bubble" },
+            { emoji: "🌈", x: 76, y: 28, say: "하늘에 반짝 무지개가 떴어요!", sfx: "sparkle" },
+          ],
+        },
+        {
+          audioKey: "st4_p2",
+          bg: "./assets/bg_magic_stage.jpg",
+          ko: "커다란 비눗방울이 손거울을 보던 귀룡이 머리 위에 톡 앉았어요. 어머, 반짝이는 왕관 같아! 귀룡이가 예쁘게 윙크했어요!",
+          vi: "Một quả bong bóng to đậu nhẹ lên đầu Gwiryeong đang soi gương. Ôi, giống vương miện lấp lánh quá! Gwiryeong nháy mắt thật xinh!",
+          actors: [
+            { char: "gwiryeong", x: 60, y: 66, size: 120, anim: "float", say: "어머! 방울 왕관 너무 예쁘잖아? 윙크! 💙🪞" },
+            { char: "kkoryong", x: 28, y: 68, size: 108, anim: "bounce", say: "까르르~ 귀룡이한테 딱 어울려! 💚" },
+          ],
+          props: [
+            { emoji: "👑", x: 60, y: 26, say: "반짝반짝 비눗방울 왕관!", sfx: "sparkle" },
+          ],
+        },
+        {
+          audioKey: "st4_p3",
+          bg: "./assets/bg_bakery.jpg",
+          ko: "이번엔 도넛을 우물우물 먹던 뚱룡이 코끝에 방울이 퐁! 뚱룡이가 웃으며 말했어요. 우물우물, 방울에서 달콤한 딸기 향이 나!",
+          vi: "Lần này bong bóng chạm nhẹ vào mũi Ttungryong đang nhai bánh donut. Ttungryong cười nói: Ngon quá, bong bóng có mùi dâu tây ngọt ngào!",
+          actors: [
+            { char: "ttungryong", x: 60, y: 66, size: 124, anim: "wobble", say: "우물우물~ 딸기 향기 방울 최고야! 🍓🍩" },
+            { char: "kkoryong", x: 28, y: 68, size: 108, anim: "bounce", say: "하하하! 뚱룡이 코에 방울 퐁! 💚" },
+          ],
+          props: [
+            { emoji: "🍓", x: 76, y: 30, say: "달콤한 딸기 향기 퐁퐁!", sfx: "pop" },
+          ],
+        },
+        {
+          audioKey: "st4_p4",
+          bg: "./assets/bg_pond.jpg",
+          ko: "나무늘보처럼 느릿느릿 책을 읽던 나룡이에게도 방울이 사르르 다가왔어요. 나룡이가 꾸벅꾸벅 졸면서도 끝까지 손으로 톡 잡았어요!",
+          vi: "Bong bóng nhẹ nhàng bay đến chỗ Naryong đang đọc sách chậm rãi. Dù buồn ngủ, Naryong vẫn kiên trì đưa tay chạm vào bong bóng!",
+          actors: [
+            { char: "naryong", x: 60, y: 66, size: 122, anim: "slow", say: "흐암~ 느릿느릿 끝까지 잡았다! 톡! 💛💤" },
+            { char: "kkoryong", x: 28, y: 68, size: 108, anim: "bounce", say: "우와 나룡이 대단해! 💚" },
+          ],
+          props: [
+            { emoji: "🫧", x: 60, y: 28, say: "사르르 내려온 반짝 방울 톡!", sfx: "chime" },
+          ],
+        },
+        {
+          audioKey: "st4_p5",
+          bg: "./assets/bg_magic_stage.jpg",
+          ko: "장난꾸러기 꼬룡이 덕분에 네 형제 모두 입을 크게 벌려 하하하 웃었어요. 함께 웃으면 하루가 무지개처럼 반짝여요!",
+          vi: "Nhờ Kkoryong tinh nghịch, cả bốn anh em đều cười vang thật vui vẻ. Cùng nhau cười thì cả ngày đều rực rỡ như cầu vồng!",
+          actors: [
+            { char: "kkoryong", x: 20, y: 68, size: 96, anim: "bounce", say: "까르르~ 내일도 재밌게 장난치자! 💚" },
+            { char: "gwiryeong", x: 40, y: 68, size: 92, anim: "float", say: "반짝반짝 윙크! 💙" },
+            { char: "ttungryong", x: 60, y: 68, size: 94, anim: "wobble", say: "우물우물~ 신난다! 🩷" },
+            { char: "naryong", x: 80, y: 68, size: 92, anim: "slow", say: "히히~ 행복해 💛" },
+          ],
+          props: [
+            { emoji: "🌈", x: 50, y: 24, say: "4형제 모두 하하하! 무지개 웃음!", sfx: "fanfare" },
+          ],
+        },
+      ],
+    },
+    {
       id: "ep1_donut",
       emoji: "🍩",
       titleKo: "뚱룡이의 사라진 무지개 도넛",
@@ -301,7 +379,8 @@
       const btn = document.createElement("button");
       btn.className = `color-cat-btn ${idx === sb.bookIdx ? "active" : ""}`;
       btn.setAttribute("data-storyid", b.id);
-      btn.textContent = `${b.emoji} ${idx + 1}화 ${done ? "⭐" : ""}`;
+      const starName = CHAR_ASSETS[b.coverChar] ? CHAR_ASSETS[b.coverChar].name : `${idx + 1}화`;
+      btn.textContent = `${b.emoji} ${starName}${done ? " ⭐" : ""}`;
       btn.onclick = () => {
         const api = getApi();
         if (api) api.playSfx("pop", 0.5, 1.08);

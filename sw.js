@@ -1,12 +1,12 @@
 // Kkoryong World Service Worker (v23 — Offline-First PWA Cache!)
-const CACHE_NAME = "kkoryong-world-v25";
+const CACHE_NAME = "kkoryong-world-v25b";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./styles.css?v=25",
   "./data.js?v=25",
   "./tracing.js?v=25",
-  "./storybook.js?v=25",
+  "./storybook.js?v=25b",
   "./app.js?v=25",
   "./manifest.json",
   "./assets/gwiryeong.png?v=19",
