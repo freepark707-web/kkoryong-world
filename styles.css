@@ -2621,3 +2621,441 @@ body.toy-landing .app-shell {
     font-size: 10px;
   }
 }
+
+
+/* ==================== v16 SUPER MEMORY CARD FLIP STUDIO (100dvh Zero-Scroll Native Fit!) ==================== */
+.toy-nav-card {
+  background: linear-gradient(180deg, #A855F7 0%, #7C3AED 100%);
+  color: #FFFFFF;
+  box-shadow: 0 4px 0 #5B21B6, 0 6px 14px rgba(124, 58, 237, 0.34);
+}
+
+body.memory-fullscreen {
+  overflow: hidden;
+  background: #FCE7F3;
+}
+
+body.memory-fullscreen .topbar {
+  display: none !important;
+}
+
+body.memory-fullscreen .app-shell {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+
+.mem-fullscreen-shell {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+  gap: 6px;
+  background: linear-gradient(160deg, #FCE7F3 0%, #FEF3C7 52%, #E0F2FE 100%);
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.35s ease;
+}
+
+.mem-fullscreen-shell.theme-brothers { background: linear-gradient(160deg, #FCE7F3 0%, #FDF2F8 45%, #FEF9C3 100%); }
+.mem-fullscreen-shell.theme-animals  { background: linear-gradient(160deg, #DCFCE7 0%, #ECFEFF 50%, #FEF9C3 100%); }
+.mem-fullscreen-shell.theme-bakery   { background: linear-gradient(160deg, #FFEDD5 0%, #FCE7F3 55%, #FEF3C7 100%); }
+.mem-fullscreen-shell.theme-space    { background: linear-gradient(160deg, #312E81 0%, #4C1D95 52%, #1E3A8A 100%); }
+.mem-fullscreen-shell.theme-numbers  { background: linear-gradient(160deg, #FEF3C7 0%, #FFEDD5 50%, #DBEAFE 100%); }
+.mem-fullscreen-shell.theme-colors   { background: linear-gradient(160deg, #FFE4E6 0%, #FEF9C3 35%, #DCFCE7 68%, #E0F2FE 100%); }
+.mem-fullscreen-shell.theme-mix      { background: linear-gradient(160deg, #F3E8FF 0%, #FCE7F3 50%, #E0F2FE 100%); }
+
+.mem-top-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  max-width: 860px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.mem-top-left,
+.mem-top-center,
+.mem-top-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mem-nav-pill {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 2.5px solid #FFFFFF;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.14);
+  transition: transform 0.1s;
+}
+
+.mem-nav-pill:active { transform: translateY(2px); }
+.mem-nav-home  { background: linear-gradient(180deg, #F472B6, #EC4899); color: #FFFFFF; box-shadow: 0 4px 0 #BE185D; }
+.mem-nav-map   { background: linear-gradient(180deg, #38BDF8, #0284C7); color: #FFFFFF; box-shadow: 0 4px 0 #0369A1; }
+.mem-nav-hint  { background: linear-gradient(180deg, #FDE047, #F59E0B); color: #78350F; box-shadow: 0 4px 0 #B45309; }
+.mem-nav-retry { background: #FFFFFF; color: #334155; padding: 7px 10px; box-shadow: 0 4px 0 #CBD5E1; }
+
+.mem-stat-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.10);
+  font-size: 14px;
+  font-weight: 900;
+  color: #831843;
+  white-space: nowrap;
+}
+
+.mem-combo-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FB7185, #F59E0B);
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+  animation: jellyPop 0.35s ease;
+}
+
+.mem-theme-strip,
+.mem-level-strip {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 860px;
+  width: 100%;
+  margin: 0 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 4px;
+}
+
+.mem-theme-strip::-webkit-scrollbar,
+.mem-level-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.mem-theme-btn,
+.mem-lvl-btn {
+  flex: 0 0 auto;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 2.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 3px 0 rgba(148, 163, 184, 0.55);
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #334155;
+  white-space: nowrap;
+  transition: transform 0.12s, background 0.12s;
+}
+
+.mem-theme-btn.active {
+  background: linear-gradient(135deg, #F472B6, #EC4899);
+  color: #FFFFFF;
+  border-color: #FFFFFF;
+  box-shadow: 0 0 0 2px #FDE047, 0 3px 0 #BE185D;
+}
+
+.mem-lvl-btn.active {
+  background: linear-gradient(135deg, #FDE047, #FB923C);
+  color: #7C2D12;
+  border-color: #FFFFFF;
+  box-shadow: 0 0 0 2px #FFFFFF, 0 3px 0 #C2410C;
+}
+
+.mem-banner {
+  flex: 0 0 auto;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 900;
+  color: #9D174D;
+  background: rgba(255, 255, 255, 0.84);
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  border-radius: 999px;
+  padding: 4px 14px;
+  margin: 0 auto;
+  max-width: 94%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 4px 12px rgba(236, 72, 153, 0.14);
+}
+
+.mem-fullscreen-shell.theme-space .mem-banner {
+  background: rgba(255, 255, 255, 0.92);
+  color: #4C1D95;
+}
+
+.mem-board-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 2px 0 4px;
+}
+
+#viewMemoryPlay .memory-grid {
+  width: 100%;
+  height: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  display: grid;
+  gap: 8px;
+  align-items: stretch;
+  justify-items: stretch;
+}
+
+/* 3D Flip Card — STRICTLY FIXED TO GRID CELL SIZE (NEVER grows or pushes lower cards off-screen!) */
+#viewMemoryPlay .mem-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: auto !important;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  perspective: 750px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mem-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.36s cubic-bezier(0.34, 1.42, 0.64, 1);
+  border-radius: 18px;
+}
+
+#viewMemoryPlay .mem-card.flipped,
+#viewMemoryPlay .mem-card.matched {
+  transform: none !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+#viewMemoryPlay .mem-card.flipped .mem-card-inner,
+#viewMemoryPlay .mem-card.matched .mem-card-inner {
+  transform: rotateY(180deg);
+}
+
+#viewMemoryPlay .mem-card.mismatch .mem-card-inner {
+  animation: memWiggle 0.36s ease;
+}
+
+@keyframes memWiggle {
+  0%, 100% { transform: rotateY(180deg) translateX(0); }
+  25% { transform: rotateY(180deg) translateX(-5px) rotateZ(-2deg); }
+  75% { transform: rotateY(180deg) translateX(5px) rotateZ(2deg); }
+}
+
+.mem-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 5px;
+  border: 3.5px solid #FFFFFF;
+}
+
+.mem-face-back {
+  background: linear-gradient(145deg, #FF9EBB 0%, #F472B6 55%, #EC4899 100%);
+  box-shadow: 0 5px 0 #BE185D, 0 8px 16px rgba(219, 39, 119, 0.22);
+}
+
+.theme-animals .mem-face-back {
+  background: linear-gradient(145deg, #6EE7B7 0%, #34D399 55%, #10B981 100%);
+  box-shadow: 0 5px 0 #047857, 0 8px 16px rgba(16, 185, 129, 0.22);
+}
+.theme-bakery .mem-face-back {
+  background: linear-gradient(145deg, #FDBA74 0%, #FB923C 55%, #F97316 100%);
+  box-shadow: 0 5px 0 #C2410C, 0 8px 16px rgba(249, 115, 22, 0.22);
+}
+.theme-space .mem-face-back {
+  background: linear-gradient(145deg, #818CF8 0%, #6366F1 55%, #4F46E5 100%);
+  box-shadow: 0 5px 0 #312E81, 0 8px 16px rgba(99, 102, 241, 0.30);
+}
+.theme-numbers .mem-face-back {
+  background: linear-gradient(145deg, #FDE047 0%, #FBBF24 55%, #F59E0B 100%);
+  box-shadow: 0 5px 0 #B45309, 0 8px 16px rgba(245, 158, 11, 0.24);
+}
+.theme-colors .mem-face-back {
+  background: linear-gradient(145deg, #F472B6 0%, #A855F7 50%, #38BDF8 100%);
+  box-shadow: 0 5px 0 #6D28D9, 0 8px 16px rgba(168, 85, 247, 0.24);
+}
+.theme-mix .mem-face-back {
+  background: linear-gradient(145deg, #C084FC 0%, #F472B6 55%, #FB7185 100%);
+  box-shadow: 0 5px 0 #9D174D, 0 8px 16px rgba(219, 39, 119, 0.24);
+}
+
+.mem-back-pattern {
+  width: 82%;
+  height: 82%;
+  border-radius: 13px;
+  border: 2px dashed rgba(255, 255, 255, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(24px, 6.5vw, 44px);
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.16));
+}
+
+.mem-face-front {
+  transform: rotateY(180deg);
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFBF5 100%);
+  border-color: #38BDF8;
+  box-shadow: 0 5px 0 #0284C7, 0 8px 16px rgba(2, 132, 199, 0.18);
+  gap: 2px;
+}
+
+#viewMemoryPlay .mem-card.matched .mem-face-front {
+  background: linear-gradient(180deg, #ECFDF5 0%, #D1FAE5 100%);
+  border-color: #22C55E;
+  box-shadow: 0 4px 0 #16A34A, 0 0 14px rgba(34, 197, 94, 0.35);
+}
+
+#viewMemoryPlay .mem-card.hint-wiggle .mem-face-back {
+  border-color: #FDE047 !important;
+  box-shadow: 0 0 0 4px #FDE047, 0 0 22px rgba(250, 204, 21, 0.9) !important;
+}
+
+#viewMemoryPlay .mem-card.hint-wiggle {
+  animation: jellyPop 0.55s ease 2;
+}
+
+.mem-art-img {
+  max-width: 78%;
+  max-height: 60%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  flex: 0 1 auto;
+  min-height: 0;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.12));
+}
+
+.mem-num-big {
+  font-size: clamp(30px, 8.5vw, 56px);
+  font-weight: 900;
+  line-height: 1;
+  color: #EA580C;
+  text-shadow: 0 3px 0 #FED7AA;
+}
+
+.mem-dots-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  max-width: 92%;
+  line-height: 1.05;
+  font-size: clamp(14px, 4.2vw, 24px);
+}
+
+.mem-color-blob {
+  width: clamp(34px, 10vw, 58px);
+  height: clamp(34px, 10vw, 58px);
+  border-radius: 50%;
+  border: 3.5px solid #FFFFFF;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18), inset 0 4px 8px rgba(255, 255, 255, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(18px, 5vw, 30px);
+}
+
+.mem-ko-lbl {
+  font-size: clamp(11px, 3.1vw, 16px);
+  font-weight: 900;
+  color: #1E293B;
+  line-height: 1.1;
+  max-width: 96%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mem-vi-lbl {
+  font-size: clamp(9.5px, 2.4vw, 12px);
+  font-weight: 800;
+  color: #EA580C;
+  line-height: 1.05;
+  max-width: 96%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Compact 16-card 4x4 typography on small phones so cards stay super clean */
+.memory-grid.dense-16 .mem-art-img { max-height: 54%; }
+.memory-grid.dense-16 .mem-ko-lbl { font-size: clamp(10px, 2.6vw, 13px); }
+.memory-grid.dense-16 .mem-vi-lbl { display: none; }
+.memory-grid.dense-16 .mem-face { padding: 3px; border-width: 2.5px; border-radius: 14px; }
+.memory-grid.dense-16 .mem-card-inner { border-radius: 14px; }
+
+.mem-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 30;
+}
+
+.mem-sparkle-pop {
+  position: absolute;
+  font-size: 26px;
+  pointer-events: none;
+  animation: memSparkleFly 0.85s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+@keyframes memSparkleFly {
+  0%   { transform: translate(-50%, -50%) scale(0.4); opacity: 1; }
+  65%  { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.25); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty) - 24px)) scale(0.7); opacity: 0; }
+}
+
+@media (max-width: 680px) {
+  .mem-theme-strip { justify-content: flex-start; }
+  .mem-nav-pill { padding: 6px 9px; font-size: 12px; }
+  .mem-stat-pill { padding: 5px 10px; font-size: 13px; }
+  .mem-banner { font-size: 12px; padding: 3px 10px; }
+  #viewMemoryPlay .memory-grid { gap: 7px; }
+}

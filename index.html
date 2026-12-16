@@ -6,7 +6,7 @@
   <title>꼬룡이 월드 · Thế Giới Kkoryong</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#FF8C42" />
-  <link rel="stylesheet" href="./styles.css?v=15" />
+  <link rel="stylesheet" href="./styles.css?v=16" />
 </head>
 <body>
   <div class="app-shell">
@@ -45,6 +45,7 @@
             <button class="toy-char-btn" data-toychar="naryong" title="나룡이"><img src="./assets/naryong.png" alt="나룡이" /></button>
           </div>
           <div class="toy-nav-dock">
+            <button class="toy-nav-pill toy-nav-card" id="btnToyToMemory">🃏 카드</button>
             <button class="toy-nav-pill toy-nav-color" id="btnToyToColor">🎨 색칠</button>
             <button class="toy-nav-pill toy-nav-world" id="btnToyToWorld">🗺️ 마을</button>
             <button class="toy-nav-pill toy-nav-icon" id="btnToyBgm" title="음악">🎵</button>
@@ -175,23 +176,48 @@
       </div>
     </section>
 
-    <!-- VIEW 8: MEMORY PAIR MATCH GAME (우리 집 카드 뒤집기) -->
+    <!-- VIEW 8: 100dvh FULL-SCREEN SUPER MEMORY CARD FLIP STUDIO (꼬룡이 짝꿍 카드 뒤집기 v16) -->
     <section id="viewMemoryPlay" class="view">
-      <div class="sub-header">
-        <button class="back-btn" data-nav="home">⬅ 동화 마을 · Bản đồ</button>
-        <div style="font-size:19px;font-weight:900;">🏠 우리 집 · 꼬룡이 짝꿍 카드 뒤집기! (Lật Thẻ Nhớ)</div>
-        <button class="lang-btn" id="btnSwitchToRoom" style="background:#FEF3C7;border-color:#F59E0B;color:#92400E;">🛋️ 내 방 꾸미기로 가기!</button>
-      </div>
-      <div class="arena-wrap">
-        <div class="memory-controls">
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="lang-btn" data-memlevel="3">🌱 쉬움 (6장)</button>
-            <button class="lang-btn" data-memlevel="4">🌼 보통 (8장)</button>
-            <button class="lang-btn" data-memlevel="6">👑 도전 (12장)</button>
+      <div class="mem-fullscreen-shell theme-brothers" id="memShell">
+        <div class="mem-top-bar">
+          <div class="mem-top-left">
+            <button class="mem-nav-pill mem-nav-home" id="btnMemBackPlay">⬅ 놀이터</button>
+            <button class="mem-nav-pill mem-nav-map" data-nav="home">🗺️ 마을</button>
           </div>
-          <div class="arena-status" id="memoryProgressInfo">🃏 짝꿍 0 / 4</div>
+          <div class="mem-top-center">
+            <div class="mem-stat-pill" id="memoryProgressInfo">🃏 0 / 4</div>
+            <div class="mem-combo-pill" id="memoryComboBadge" style="display:none;">🔥 2연속!</div>
+          </div>
+          <div class="mem-top-right">
+            <button class="mem-nav-pill mem-nav-hint" id="btnMemHint">✨ 힌트</button>
+            <button class="mem-nav-pill mem-nav-retry" id="btnMemRestart" title="새 판">🔄</button>
+          </div>
         </div>
-        <div class="memory-grid" id="memoryGrid"></div>
+
+        <div class="mem-theme-strip" id="memoryThemeStrip">
+          <button class="mem-theme-btn active" data-memtheme="brothers">🦕 4형제</button>
+          <button class="mem-theme-btn" data-memtheme="animals">🐾 동물</button>
+          <button class="mem-theme-btn" data-memtheme="bakery">🍰 간식</button>
+          <button class="mem-theme-btn" data-memtheme="space">🚀 우주</button>
+          <button class="mem-theme-btn" data-memtheme="numbers">🔢 숫자짝</button>
+          <button class="mem-theme-btn" data-memtheme="colors">🎨 색깔짝</button>
+          <button class="mem-theme-btn" data-memtheme="mix">🌈 랜덤</button>
+        </div>
+
+        <div class="mem-level-strip" id="memoryLevelStrip">
+          <button class="mem-lvl-btn" data-memlevel="2">🐣 4장</button>
+          <button class="mem-lvl-btn" data-memlevel="3">🌱 6장</button>
+          <button class="mem-lvl-btn active" data-memlevel="4">🌼 8장</button>
+          <button class="mem-lvl-btn" data-memlevel="6">👑 12장</button>
+          <button class="mem-lvl-btn" data-memlevel="8">🏆 16장</button>
+        </div>
+
+        <div class="mem-banner" id="memoryBanner">👀 카드가 어디 있는지 반짝 기억해봐요!</div>
+
+        <div class="mem-board-stage" id="memoryBoardStage">
+          <div class="memory-grid" id="memoryGrid"></div>
+          <div class="mem-fx-layer" id="memoryFxLayer"></div>
+        </div>
       </div>
     </section>
 
@@ -548,7 +574,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./data.js?v=15"></script>
-  <script src="./app.js?v=15"></script>
+  <script src="./data.js?v=16"></script>
+  <script src="./app.js?v=16"></script>
 </body>
 </html>

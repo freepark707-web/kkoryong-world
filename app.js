@@ -303,6 +303,7 @@
     const target = document.getElementById(id);
     if (target) target.classList.add("active");
     document.body.classList.toggle("toy-landing", id === "viewPlayground");
+    document.body.classList.toggle("memory-fullscreen", id === "viewMemoryPlay");
     switchBgm(id === "viewDefensePlay" || id === "viewBubblePlay" || id === "viewRunnerPlay" || id === "viewSlicePlay" ? "defense" : "village");
     refreshHUD();
     if (id === "viewHome") startWorldMapLoop();
@@ -3139,55 +3140,361 @@
     });
   }
 
-  // ==================== MINI-GAME 4: MEMORY PAIR FLIP CARDS (우리 집 · 짝꿍 카드 뒤집기!) ====================
-  let memState = null;
+  // ==================== MINI-GAME 4: v16 SUPER MEMORY CARD FLIP STUDIO (100dvh Zero-Scroll + 7 Themes!) ====================
+  const MEMORY_THEMES = {
+    brothers: {
+      name: "🦕 꼬룡이 4형제",
+      backIcon: "🦕",
+      cards: [
+        { key: "kkoryong",   ko: "꼬룡이",   vi: "Kkoryong",   img: "./assets/kkoryong.png",         sayWord: "kkoryong" },
+        { key: "gwiryeong",  ko: "귀룡이",   vi: "Gwiryeong",  img: "./assets/gwiryeong.png",        sayWord: "gwiryeong" },
+        { key: "ttungryong", ko: "뚱룡이",   vi: "Ttungryong", img: "./assets/ttungryong.png",       sayWord: "ttungryong" },
+        { key: "naryong",    ko: "나룡이",   vi: "Naryong",    img: "./assets/naryong.png",          sayWord: "naryong" },
+        { key: "heart_egg",  ko: "하트알",   vi: "Trứng tim",  img: "./assets/sprite_heart_egg.png", sayReact: "react_egg" },
+        { key: "tiara",      ko: "보석왕관", vi: "Vương miện", img: "./assets/prop_tiara_3d.png",    sayReact: "react_transform" },
+        { key: "wand",       ko: "마법봉",   vi: "Đũa phép",   img: "./assets/prop_wand_3d.png",     sayReact: "react_transform" },
+        { key: "teddy",      ko: "곰돌이",   vi: "Gấu bông",   img: "./assets/furn_teddy.png",       sayReact: "react_giggle" },
+      ],
+    },
+    animals: {
+      name: "🐾 귀여운 동물",
+      backIcon: "🐾",
+      cards: [
+        { key: "butterfly", ko: "나비",   vi: "Con bướm",  emoji: "🦋", tint: "#FCE7F3", sayWord: "butterfly" },
+        { key: "duck",      ko: "오리",   vi: "Con vịt",   emoji: "🦆", tint: "#FEF3C7", sayWord: "duck" },
+        { key: "rabbit",    ko: "토끼",   vi: "Con thỏ",   emoji: "🐰", tint: "#FFE4E6", sayWord: "rabbit" },
+        { key: "fish",      ko: "물고기", vi: "Con cá",    emoji: "🐠", tint: "#E0F2FE", sayWord: "fish" },
+        { key: "whale",     ko: "고래",   vi: "Cá voi",    emoji: "🐳", tint: "#DBEAFE", sayWord: "whale" },
+        { key: "crab",      ko: "꽃게",   vi: "Con cua",   img: "./assets/monster_crab.png", sayWord: "crab" },
+        { key: "turtle",    ko: "거북이", vi: "Con rùa",   emoji: "🐢", tint: "#DCFCE7", sayWord: "turtle" },
+        { key: "octopus",   ko: "문어",   vi: "Bạch tuộc", emoji: "🐙", tint: "#F3E8FF", sayWord: "octopus" },
+      ],
+    },
+    bakery: {
+      name: "🍰 달콤 간식",
+      backIcon: "🍰",
+      cards: [
+        { key: "donut",    ko: "도넛",       vi: "Bánh donut", emoji: "🍩", tint: "#FCE7F3", sayWord: "donut" },
+        { key: "cake",     ko: "케이크",     vi: "Bánh kem",   emoji: "🎂", tint: "#FFE4E6", sayWord: "cake" },
+        { key: "icecream", ko: "아이스크림", vi: "Kem",        emoji: "🍦", tint: "#E0F2FE", sayWord: "icecream" },
+        { key: "pizza",    ko: "피자",       vi: "Bánh pizza", emoji: "🍕", tint: "#FEF3C7", sayWord: "pizza" },
+        { key: "cookie",   ko: "쿠키",       vi: "Bánh quy",   emoji: "🍪", tint: "#FFEDD5", sayWord: "cookie" },
+        { key: "apple",    ko: "사과",       vi: "Quả táo",    emoji: "🍎", tint: "#FEE2E2", sayWord: "apple" },
+        { key: "cupcake",  ko: "컵케이크",   vi: "Bánh nhỏ",   img: "./assets/monster_cupcake.png",   sayReact: "react_yummy" },
+        { key: "palace",   ko: "도넛성",     vi: "Lâu đài",    img: "./assets/bldg_donut_palace.png", sayReact: "react_yummy" },
+      ],
+    },
+    space: {
+      name: "🚀 우주 & 무지개",
+      backIcon: "⭐",
+      cards: [
+        { key: "rocket",  ko: "로켓",   vi: "Tên lửa",   img: "./assets/bldg_rocket_pad.png", sayWord: "rocket" },
+        { key: "planet",  ko: "행성",   vi: "Hành tinh", emoji: "🪐", tint: "#EDE9FE", sayWord: "planet" },
+        { key: "moon",    ko: "달",     vi: "Mặt trăng", emoji: "🌙", tint: "#FEF9C3", sayWord: "moon" },
+        { key: "ufo",     ko: "우주선", vi: "Đĩa bay",   img: "./assets/monster_alien.png", sayWord: "ufo" },
+        { key: "star",    ko: "별",     vi: "Ngôi sao",  emoji: "⭐", tint: "#FEF3C7", sayWord: "star" },
+        { key: "rainbow", ko: "무지개", vi: "Cầu vồng",  emoji: "🌈", tint: "#E0F2FE", sayWord: "rainbow" },
+        { key: "flower",  ko: "꽃",     vi: "Bông hoa",  emoji: "🌸", tint: "#FCE7F3", sayWord: "flower" },
+        { key: "airship", ko: "열기구", vi: "Khinh khí", img: "./assets/sprite_airship.png", sayReact: "react_transform" },
+      ],
+    },
+    numbers: {
+      name: "🔢 숫자 짝꿍",
+      backIcon: "🔢",
+      pairMode: "number_dots",
+      pairs: [
+        { key: "n1", num: 1, ko: "하나 (1)", vi: "Một",  emoji: "🍓" },
+        { key: "n2", num: 2, ko: "둘 (2)",   vi: "Hai",  emoji: "🍎" },
+        { key: "n3", num: 3, ko: "셋 (3)",   vi: "Ba",   emoji: "🍩" },
+        { key: "n4", num: 4, ko: "넷 (4)",   vi: "Bốn",  emoji: "⭐" },
+        { key: "n5", num: 5, ko: "다섯 (5)", vi: "Năm",  emoji: "🦋" },
+        { key: "n6", num: 6, ko: "여섯 (6)", vi: "Sáu",  emoji: "🍰" },
+        { key: "n7", num: 7, ko: "일곱 (7)", vi: "Bảy",  emoji: "💖" },
+        { key: "n8", num: 8, ko: "여덟 (8)", vi: "Tám",  emoji: "🌸" },
+      ],
+    },
+    colors: {
+      name: "🎨 색깔 짝꿍",
+      backIcon: "🎨",
+      pairMode: "color_match",
+      pairs: [
+        { key: "red",    colorId: "red",    hex: "#EF4444", ko: "빨강", vi: "Đỏ",        emoji: "🍎" },
+        { key: "orange", colorId: "orange", hex: "#F97316", ko: "주황", vi: "Cam",       emoji: "🍊" },
+        { key: "yellow", colorId: "yellow", hex: "#FACC15", ko: "노랑", vi: "Vàng",      emoji: "⭐" },
+        { key: "green",  colorId: "green",  hex: "#22C55E", ko: "초록", vi: "Xanh lá",   emoji: "🐸" },
+        { key: "blue",   colorId: "blue",   hex: "#3B82F6", ko: "파랑", vi: "Xanh biển", emoji: "🐳" },
+        { key: "purple", colorId: "purple", hex: "#A855F7", ko: "보라", vi: "Tím",       emoji: "🍇" },
+        { key: "pink",   colorId: "pink",   hex: "#EC4899", ko: "분홍", vi: "Hồng",      emoji: "🌸" },
+        { key: "sky",    colorId: "sky",    hex: "#38BDF8", ko: "하늘", vi: "Xanh trời", emoji: "☁️" },
+      ],
+    },
+    mix: {
+      name: "🌈 랜덤 믹스",
+      backIcon: "🌈",
+      cards: [],
+    },
+  };
 
-  function openMemoryGame(pairCount = 4) {
-    showView("viewMemoryPlay");
-    const chosen = [...DATA.coloringWords].sort(() => Math.random() - 0.5).slice(0, pairCount);
+  let memState = null;
+  let memCurrentTheme = "brothers";
+  let memCurrentPairs = 4;
+  let memPeekTimer = null;
+
+  function getMemoryGridDims(pairCount) {
+    const isPortrait = window.innerHeight > window.innerWidth;
+    if (pairCount <= 2) return { cols: 2, rows: 2 };
+    if (pairCount === 3) return isPortrait ? { cols: 2, rows: 3 } : { cols: 3, rows: 2 };
+    if (pairCount === 4) return isPortrait ? { cols: 2, rows: 4 } : { cols: 4, rows: 2 };
+    if (pairCount === 6) return isPortrait ? { cols: 3, rows: 4 } : { cols: 4, rows: 3 };
+    return { cols: 4, rows: 4 }; // 8 pairs = 16 cards (4x4 fits 100dvh!)
+  }
+
+  function applyMemoryGridLayout() {
+    if (!memState) return;
+    const grid = document.getElementById("memoryGrid");
+    if (!grid) return;
+    const { cols, rows } = getMemoryGridDims(memState.pairCount);
+    grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+    grid.classList.toggle("dense-16", memState.pairCount >= 8);
+  }
+
+  function buildMemoryDeck(themeId, pairCount) {
+    const tDef = MEMORY_THEMES[themeId] || MEMORY_THEMES.brothers;
     const deck = [];
-    chosen.forEach((w, idx) => {
-      deck.push({ uid: `${w.id}_a`, word: w, flipped: false, matched: false });
-      deck.push({ uid: `${w.id}_b`, word: w, flipped: false, matched: false });
-    });
+
+    if (tDef.pairMode === "number_dots") {
+      const chosen = [...tDef.pairs].sort(() => Math.random() - 0.5).slice(0, pairCount);
+      chosen.forEach((p) => {
+        deck.push({ uid: `${p.key}_num`, matchKey: p.key, kind: "num", num: p.num, ko: p.ko, vi: p.vi, sayNum: p.num, flipped: false, matched: false });
+        deck.push({ uid: `${p.key}_dots`, matchKey: p.key, kind: "dots", num: p.num, emoji: p.emoji, ko: `${p.num}개!`, vi: p.vi, sayNum: p.num, flipped: false, matched: false });
+      });
+    } else if (tDef.pairMode === "color_match") {
+      const chosen = [...tDef.pairs].sort(() => Math.random() - 0.5).slice(0, pairCount);
+      chosen.forEach((p) => {
+        deck.push({ uid: `${p.key}_c`, matchKey: p.key, kind: "color_blob", hex: p.hex, emoji: "🎨", ko: p.ko, vi: p.vi, sayColor: p.colorId, flipped: false, matched: false });
+        deck.push({ uid: `${p.key}_o`, matchKey: p.key, kind: "color_obj",  hex: p.hex, emoji: p.emoji, ko: p.ko, vi: p.vi, sayColor: p.colorId, flipped: false, matched: false });
+      });
+    } else {
+      let pool = [];
+      if (themeId === "mix") {
+        pool = [
+          ...MEMORY_THEMES.brothers.cards,
+          ...MEMORY_THEMES.animals.cards,
+          ...MEMORY_THEMES.bakery.cards,
+          ...MEMORY_THEMES.space.cards,
+        ];
+      } else {
+        pool = tDef.cards || [];
+      }
+      const chosen = [...pool].sort(() => Math.random() - 0.5).slice(0, pairCount);
+      chosen.forEach((c) => {
+        deck.push({ uid: `${c.key}_a`, matchKey: c.key, kind: "img", ...c, flipped: false, matched: false });
+        deck.push({ uid: `${c.key}_b`, matchKey: c.key, kind: "img", ...c, flipped: false, matched: false });
+      });
+    }
+
     deck.sort(() => Math.random() - 0.5);
+    return deck;
+  }
+
+  function speakMemoryCard(card) {
+    if (card.sayNum) speakNumber(card.sayNum);
+    else if (card.sayColor) speakColor(card.sayColor);
+    else if (card.sayWord) speakWord(card.sayWord);
+    else if (card.sayReact) speakReact(card.sayReact);
+  }
+
+  function setMemoryBanner(msg) {
+    const el = document.getElementById("memoryBanner");
+    if (el) el.textContent = msg;
+  }
+
+  function spawnMemoryCardSparkles(cardIndex) {
+    const layer = document.getElementById("memoryFxLayer");
+    const stage = document.getElementById("memoryBoardStage");
+    const grid = document.getElementById("memoryGrid");
+    if (!layer || !stage || !grid) return;
+    const cardEl = grid.children[cardIndex];
+    if (!cardEl) return;
+    const sr = stage.getBoundingClientRect();
+    const cr = cardEl.getBoundingClientRect();
+    const cx = cr.left - sr.left + cr.width / 2;
+    const cy = cr.top - sr.top + cr.height / 2;
+    const icons = ["💖", "⭐", "✨", "🎉", "🌟"];
+    for (let i = 0; i < 6; i++) {
+      const sp = document.createElement("div");
+      sp.className = "mem-sparkle-pop";
+      sp.textContent = icons[i % icons.length];
+      sp.style.left = `${cx}px`;
+      sp.style.top = `${cy}px`;
+      const ang = (Math.PI * 2 * i) / 6 + Math.random() * 0.4;
+      const dist = 34 + Math.random() * 34;
+      sp.style.setProperty("--tx", `${Math.round(Math.cos(ang) * dist)}px`);
+      sp.style.setProperty("--ty", `${Math.round(Math.sin(ang) * dist)}px`);
+      layer.appendChild(sp);
+      setTimeout(() => sp.remove(), 880);
+    }
+  }
+
+  function openMemoryGame(pairCount = memCurrentPairs || 4, themeId = memCurrentTheme || "brothers") {
+    clearTimeout(memPeekTimer);
+    memCurrentPairs = [2, 3, 4, 6, 8].includes(pairCount) ? pairCount : 4;
+    memCurrentTheme = MEMORY_THEMES[themeId] ? themeId : "brothers";
+    showView("viewMemoryPlay");
+
+    const shell = document.getElementById("memShell");
+    if (shell) {
+      shell.className = `mem-fullscreen-shell theme-${memCurrentTheme}`;
+    }
+    document.querySelectorAll("[data-memtheme]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-memtheme") === memCurrentTheme);
+    });
+    document.querySelectorAll("[data-memlevel]").forEach((b) => {
+      b.classList.toggle("active", Number(b.getAttribute("data-memlevel")) === memCurrentPairs);
+    });
+
+    const deck = buildMemoryDeck(memCurrentTheme, memCurrentPairs);
+    // Start with brief opening peek so 4~6yo child sees all cards & focuses immediately!
+    deck.forEach((c) => { c.flipped = true; });
 
     memState = {
-      pairCount,
+      themeId: memCurrentTheme,
+      pairCount: memCurrentPairs,
       deck,
       picked: [],
       matchedPairs: 0,
-      locked: false,
+      combo: 0,
+      locked: true,
     };
-    renderMemoryBoard();
+
+    const tDef = MEMORY_THEMES[memCurrentTheme];
+    setMemoryBanner(`👀 ${tDef.name} — 어디 있는지 반짝 기억해봐요!`);
+    buildMemoryBoardDOM();
+    syncMemoryCardClasses();
+
+    const peekMs = memCurrentPairs >= 6 ? 1900 : 1350;
+    memPeekTimer = setTimeout(() => {
+      if (!memState) return;
+      memState.deck.forEach((c) => { if (!c.matched) c.flipped = false; });
+      memState.locked = false;
+      syncMemoryCardClasses();
+      playSfx("pop", 0.45, 0.92);
+      setMemoryBanner(
+        tDef.pairMode === "number_dots"
+          ? "🔢 숫자와 같은 개수 그림을 짝지어 보세요!"
+          : tDef.pairMode === "color_match"
+          ? "🎨 같은 색깔 짝꿍 카드를 찾아보세요!"
+          : "🃏 똑같은 짝꿍 카드 2장을 찾아 뒤집어 보세요!"
+      );
+    }, peekMs);
   }
 
-  function renderMemoryBoard() {
+  function buildMemoryBoardDOM() {
     if (!memState) return;
-    document.getElementById("memoryProgressInfo").textContent =
-      `🃏 짝꿍 ${memState.matchedPairs} / ${memState.pairCount}`;
     const grid = document.getElementById("memoryGrid");
-    grid.style.gridTemplateColumns = memState.pairCount === 3 ? "repeat(3, 1fr)" : "repeat(4, 1fr)";
+    if (!grid) return;
+    applyMemoryGridLayout();
     grid.innerHTML = "";
+    const tDef = MEMORY_THEMES[memState.themeId] || MEMORY_THEMES.brothers;
 
     memState.deck.forEach((card, idx) => {
       const btn = document.createElement("button");
-      const showFace = card.flipped || card.matched;
-      btn.className = `mem-card ${card.matched ? "matched" : showFace ? "flipped" : ""}`;
-      if (showFace) {
-        const faceVisual = card.word.thumbImg
-          ? `<img src="${card.word.thumbImg}" alt="${card.word.ko}" style="width:68px;height:68px;object-fit:contain;" />`
-          : `<div class="mem-emoji">${card.word.emoji}</div>`;
-        btn.innerHTML = `
-          ${faceVisual}
-          <div class="mem-ko">${card.word.ko}</div>
-          <div class="mem-vi">${card.word.vi}</div>
+      btn.className = "mem-card";
+      btn.type = "button";
+
+      let frontContent = "";
+      if (card.kind === "num") {
+        frontContent = `
+          <div class="mem-num-big">${card.num}</div>
+          <div class="mem-ko-lbl">${card.ko}</div>
+          <div class="mem-vi-lbl">${card.vi}</div>
+        `;
+      } else if (card.kind === "dots") {
+        const dots = Array.from({ length: card.num }, () => `<span>${card.emoji}</span>`).join("");
+        frontContent = `
+          <div class="mem-dots-grid">${dots}</div>
+          <div class="mem-ko-lbl">${card.ko}</div>
+        `;
+      } else if (card.kind === "color_blob" || card.kind === "color_obj") {
+        frontContent = `
+          <div class="mem-color-blob" style="background:${card.hex};">${card.emoji}</div>
+          <div class="mem-ko-lbl">${card.ko}</div>
+          <div class="mem-vi-lbl">${card.vi}</div>
         `;
       } else {
-        btn.innerHTML = `<div class="mem-back-icon">🦕</div>`;
+        const art = card.img
+          ? `<img class="mem-art-img" src="${card.img}" alt="${card.ko}" />`
+          : `<div class="mem-color-blob" style="background:${card.tint || "#FEF3C7"};">${card.emoji || "⭐"}</div>`;
+        frontContent = `
+          ${art}
+          <div class="mem-ko-lbl">${card.ko}</div>
+          <div class="mem-vi-lbl">${card.vi || ""}</div>
+        `;
       }
+
+      btn.innerHTML = `
+        <div class="mem-card-inner">
+          <div class="mem-face mem-face-back">
+            <div class="mem-back-pattern">${tDef.backIcon || "🦕"}</div>
+          </div>
+          <div class="mem-face mem-face-front">
+            ${frontContent}
+          </div>
+        </div>
+      `;
       btn.onclick = () => onFlipMemoryCard(idx);
       grid.appendChild(btn);
+    });
+  }
+
+  function syncMemoryCardClasses() {
+    if (!memState) return;
+    const prog = document.getElementById("memoryProgressInfo");
+    if (prog) prog.textContent = `🃏 ${memState.matchedPairs} / ${memState.pairCount}`;
+    const comboEl = document.getElementById("memoryComboBadge");
+    if (comboEl) {
+      if (memState.combo >= 2) {
+        comboEl.style.display = "inline-flex";
+        comboEl.textContent = `🔥 ${memState.combo}연속!`;
+      } else {
+        comboEl.style.display = "none";
+      }
+    }
+    const grid = document.getElementById("memoryGrid");
+    if (!grid) return;
+    memState.deck.forEach((card, idx) => {
+      const btn = grid.children[idx];
+      if (!btn) return;
+      btn.classList.toggle("flipped", !!card.flipped);
+      btn.classList.toggle("matched", !!card.matched);
+    });
+  }
+
+  function triggerMemoryHint() {
+    if (!memState || memState.locked) return;
+    const grid = document.getElementById("memoryGrid");
+    if (!grid) return;
+    let targetKey = null;
+    if (memState.picked.length === 1) {
+      targetKey = memState.deck[memState.picked[0]].matchKey;
+    } else {
+      const firstUnmatched = memState.deck.find((c) => !c.matched);
+      if (firstUnmatched) targetKey = firstUnmatched.matchKey;
+    }
+    if (!targetKey) return;
+    playSfx("sparkle", 0.65, 1.15);
+    setMemoryBanner("✨ 반짝반짝 황금 카드를 뒤집어 보세요!");
+    memState.deck.forEach((c, idx) => {
+      if (c.matchKey === targetKey && !c.matched) {
+        const el = grid.children[idx];
+        if (el) {
+          el.classList.remove("hint-wiggle");
+          void el.offsetWidth;
+          el.classList.add("hint-wiggle");
+          setTimeout(() => el.classList.remove("hint-wiggle"), 1200);
+        }
+      }
     });
   }
 
@@ -3196,11 +3503,12 @@
     const card = memState.deck[idx];
     if (card.flipped || card.matched) return;
 
+    ensureBgmPlaying();
     card.flipped = true;
-    playSfx("pop", 0.52, 1.05);
-    speakWord(card.word.id);
+    playSfx("pop", 0.55, 1.04 + memState.picked.length * 0.12);
+    speakMemoryCard(card);
     memState.picked.push(idx);
-    renderMemoryBoard();
+    syncMemoryCardClasses();
 
     if (memState.picked.length === 2) {
       memState.locked = true;
@@ -3208,16 +3516,26 @@
       const c1 = memState.deck[i1];
       const c2 = memState.deck[i2];
 
-      if (c1.word.id === c2.word.id) {
+      if (c1.matchKey === c2.matchKey) {
         setTimeout(() => {
+          if (!memState) return;
           c1.matched = true;
           c2.matched = true;
           memState.matchedPairs += 1;
+          memState.combo += 1;
           memState.picked = [];
           memState.locked = false;
-          playSfx("sparkle", 0.65);
-          playSfx("coin", 0.5);
-          renderMemoryBoard();
+          const comboPitch = Math.min(1.4, 1.0 + (memState.combo - 1) * 0.1);
+          playSfx("sparkle", 0.68, comboPitch);
+          playSfx("coin", 0.52, comboPitch);
+          spawnMemoryCardSparkles(i1);
+          spawnMemoryCardSparkles(i2);
+          syncMemoryCardClasses();
+          setMemoryBanner(
+            memState.combo >= 2
+              ? `🔥 우와 ${memState.combo}연속 성공!! ${c1.ko} 짝꿍 찾았어요! 💖`
+              : `🎉 야호! ${c1.ko} 짝꿍을 찾았어요! ✨`
+          );
 
           if (memState.matchedPairs >= memState.pairCount) {
             const reward = memState.pairCount + 2;
@@ -3225,34 +3543,55 @@
             state.memoryWins = (state.memoryWins || 0) + 1;
             saveState();
             refreshHUD();
+            const themeKeys = Object.keys(MEMORY_THEMES);
+            const nextTheme = themeKeys[(themeKeys.indexOf(memCurrentTheme) + 1) % themeKeys.length];
+            const nextLevel = memCurrentPairs === 2 ? 3 : memCurrentPairs === 3 ? 4 : memCurrentPairs === 4 ? 6 : memCurrentPairs === 6 ? 8 : 8;
             setTimeout(() => {
               playSfx("fanfare", 0.72);
-              setTimeout(() => speakPraise(false), 520);
+              setTimeout(() => speakPraise(false), 500);
               openRewardModal({
-                img: "./assets/ttungryong.png",
+                img: "./assets/gwiryeong.png",
                 title: "🃏 짝꿍 카드 모두 찾았어요! 🎉",
-                desc: `기억력 최고! 마법 물감 🎨 +${reward}개를 선물로 드려요!`,
+                desc: `집중력 최고!! 마법 물감 🎨 +${reward}개를 선물로 드려요!\n다른 테마나 더 많은 카드에도 도전해 볼까요?`,
                 buttons: [
-                  { label: "🃏 한 판 더 뒤집기!", cls: "candy-btn", onClick: () => openMemoryGame(memState.pairCount) },
-                  { label: "🎨 색칠 공방 가기!", cls: "candy-btn candy-pink", onClick: () => openColorMenu() },
-                  { label: "🗺️ 동화 마을로", cls: "back-btn", onClick: () => showView("viewHome") },
+                  { label: `✨ ${MEMORY_THEMES[nextTheme].name} 도전!`, cls: "candy-btn candy-pink", onClick: () => openMemoryGame(memCurrentPairs, nextTheme) },
+                  { label: nextLevel > memCurrentPairs ? `👑 ${nextLevel * 2}장 도전!` : "🃏 한 판 더!", cls: "candy-btn candy-green", onClick: () => openMemoryGame(nextLevel, memCurrentTheme) },
+                  { label: "💖 마법 놀이터로", cls: "back-btn", onClick: () => showView("viewPlayground") },
                 ],
               });
-            }, 420);
+            }, 460);
           }
-        }, 320);
+        }, 300);
       } else {
+        const grid = document.getElementById("memoryGrid");
+        if (grid) {
+          [i1, i2].forEach((ci) => {
+            if (grid.children[ci]) grid.children[ci].classList.add("mismatch");
+          });
+        }
+        memState.combo = 0;
         setTimeout(() => {
+          if (!memState) return;
           c1.flipped = false;
           c2.flipped = false;
+          if (grid) {
+            [i1, i2].forEach((ci) => {
+              if (grid.children[ci]) grid.children[ci].classList.remove("mismatch");
+            });
+          }
           memState.picked = [];
           memState.locked = false;
-          playSfx("pop", 0.32, 0.82);
-          renderMemoryBoard();
-        }, 850);
+          playSfx("pop", 0.30, 0.80);
+          syncMemoryCardClasses();
+          setMemoryBanner("괜찮아요! 다시 한 번 톡! 찾아봐요 💪💖");
+        }, 780);
       }
     }
   }
+
+  window.addEventListener("resize", () => {
+    if (document.body.classList.contains("memory-fullscreen")) applyMemoryGridLayout();
+  });
 
   // ==================== STEP 2: PET CARE & MAGIC EGG HATCH EVOLUTION ROOM (My Talking Tom + Pokémon) ====================
   let currentPetId = "kkoryong";
@@ -5291,9 +5630,21 @@
   document.querySelectorAll("[data-memlevel]").forEach((btn) => {
     btn.onclick = () => {
       playSfx("pop", 0.5);
-      openMemoryGame(Number(btn.getAttribute("data-memlevel")) || 4);
+      openMemoryGame(Number(btn.getAttribute("data-memlevel")) || 4, memCurrentTheme);
     };
   });
+  document.querySelectorAll("[data-memtheme]").forEach((btn) => {
+    btn.onclick = () => {
+      playSfx("pop", 0.55, 1.12);
+      openMemoryGame(memCurrentPairs, btn.getAttribute("data-memtheme") || "brothers");
+    };
+  });
+  const btnMemHint = document.getElementById("btnMemHint");
+  if (btnMemHint) btnMemHint.onclick = triggerMemoryHint;
+  const btnMemRestart = document.getElementById("btnMemRestart");
+  if (btnMemRestart) btnMemRestart.onclick = () => { playSfx("pop", 0.5); openMemoryGame(memCurrentPairs, memCurrentTheme); };
+  const btnMemBackPlay = document.getElementById("btnMemBackPlay");
+  if (btnMemBackPlay) btnMemBackPlay.onclick = () => { playSfx("pop", 0.5); showView("viewPlayground"); };
 
   document.querySelectorAll("[data-nav]").forEach((el) => {
     el.onclick = () => {
@@ -6983,6 +7334,8 @@
       };
     });
 
+    const bMem = document.getElementById("btnToyToMemory");
+    if (bMem) bMem.onclick = () => { playSfx("pop", 0.55, 1.1); openMemoryGame(memCurrentPairs, memCurrentTheme); };
     const bCol = document.getElementById("btnToyToColor");
     if (bCol) bCol.onclick = () => { playSfx("pop", 0.55); openColorMenu(); };
     const bWld = document.getElementById("btnToyToWorld");
