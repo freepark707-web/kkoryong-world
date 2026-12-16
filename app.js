@@ -6111,29 +6111,29 @@
   // ==================== 100% FULL-SCREEN LIVING CHARACTER PLAYGROUND (v15) ====================
   // Real 2nd-Order Spring Physics + 24-Strip Live2D Spine Mesh Deformation + Autonomous Roaming + 4-Brother Personalities!
   const TOY_ACCESSORIES = [
-    { id: "tiara",  icon: "👑", img: "./assets/prop_tiara_3d.png", label: "왕관" },
-    { id: "wand",   icon: "🪄", img: "./assets/prop_wand_3d.png",  label: "마법봉" },
-    { id: "bow",    icon: "🎀", label: "리본" },
-    { id: "shades", icon: "🕶️", label: "선글라스" },
-    { id: "aura",   icon: "🌈", label: "무지개오라" },
+    { id: "tiara",  icon: "👑", img: "./assets/prop_tiara_3d.png", label: "왕관",       labelVi: "Vương miện" },
+    { id: "wand",   icon: "🪄", img: "./assets/prop_wand_3d.png",  label: "마법봉",     labelVi: "Đũa phép" },
+    { id: "bow",    icon: "🎀", label: "리본",       labelVi: "Nơ xinh" },
+    { id: "shades", icon: "🕶️", label: "선글라스",   labelVi: "Kính mát" },
+    { id: "aura",   icon: "🌈", label: "무지개오라", labelVi: "Cầu vồng" },
   ];
 
   const TOY_SNACKS = [
-    { id: "donut",    icon: "🍩", label: "도넛",       react: "yummy" },
-    { id: "cake",     icon: "🍰", label: "케이크",     react: "yummy" },
-    { id: "icecream", icon: "🍦", label: "아이스크림", react: "cold"  },
-    { id: "milk",     icon: "🥛", label: "우유",       react: "milk"  },
-    { id: "chili",    icon: "🌶️", label: "매운고추🔥", react: "spicy" },
-    { id: "fart",     icon: "💨", label: "배 간지럼",  react: "fart"  },
+    { id: "donut",    icon: "🍩", label: "도넛",       labelVi: "Donut",    react: "yummy" },
+    { id: "cake",     icon: "🍰", label: "케이크",     labelVi: "Bánh kem", react: "yummy" },
+    { id: "icecream", icon: "🍦", label: "아이스크림", labelVi: "Kem",      react: "cold"  },
+    { id: "milk",     icon: "🥛", label: "우유",       labelVi: "Sữa",      react: "milk"  },
+    { id: "chili",    icon: "🌶️", label: "매운고추🔥", labelVi: "Ớt cay🔥", react: "spicy" },
+    { id: "fart",     icon: "💨", label: "배 간지럼",  labelVi: "Cù bụng",  react: "fart"  },
   ];
 
   const TOY_CARE_TOOLS = [
-    { id: "bubbles", icon: "🫧", label: "비눗방울", mode: "tap"  },
-    { id: "brush",   icon: "🪥", label: "칫솔",     mode: "drag" },
-    { id: "soap",    icon: "🧼", label: "비누",     mode: "drag" },
-    { id: "shower",  icon: "🚿", label: "샤워",     mode: "drag" },
-    { id: "comb",    icon: "🪮", label: "빗질",     mode: "drag" },
-    { id: "book",    icon: "📖", label: "그림책",   mode: "drag" },
+    { id: "bubbles", icon: "🫧", label: "비눗방울", labelVi: "Bong bóng", mode: "tap"  },
+    { id: "brush",   icon: "🪥", label: "칫솔",     labelVi: "Đánh răng", mode: "drag" },
+    { id: "soap",    icon: "🧼", label: "비누",     labelVi: "Xà phòng",  mode: "drag" },
+    { id: "shower",  icon: "🚿", label: "샤워",     labelVi: "Tắm sen",   mode: "drag" },
+    { id: "comb",    icon: "🪮", label: "빗질",     labelVi: "Chải tóc",  mode: "drag" },
+    { id: "book",    icon: "📖", label: "그림책",   labelVi: "Đọc sách",  mode: "drag" },
   ];
 
   // Official 4-Brother Lore Lines (Rule 16 — 100% authentic personalities!)
@@ -6188,6 +6188,53 @@
     },
   };
 
+  const CHAR_LORE_LINES_VI = {
+    gwiryeong: {
+      yummy: "Ôi~ Hợp khẩu vị Gwiryeong xinh đẹp quá! Nháy mắt nè! 😉🍰💖",
+      milk: "Uống sữa để xinh đẹp hơn nào! Gương đâu rồi ta? 🪞🥛✨",
+      spicy: "Ối trời ơi!! Cay quá đi! Đỏ cả môi Gwiryeong rồi!! 🔥🌶️",
+      cold: "Ui da~ Lạnh quá! Nhưng Gwiryeong vẫn ăn thật xinh nhé! ❄️🍦",
+      brush: "Chải răng sạch bóng lấp lánh! Soi gương nháy mắt nè! 😁🪞✨",
+      soap: "Bọt xà phòng thơm quá! Giờ tắm công chúa đến rồi! 🧼🫧💖",
+      shower: "Mát quá đi~ Gwiryeong bóng mượt xinh đẹp hoàn hảo! 🚿✨",
+      comb: "Gương kia ngự ở trên tường, Gwiryeong xinh nhất phải không? 😉🪮💖",
+      book: "Truyện công chúa xinh đẹp nè! Giống mình ghê~ 📖✨",
+    },
+    kkoryong: {
+      yummy: "Ha ha ha! Ngon tuyệt cú mèo! Cho thêm miếng nữa đi~ 😆🍩💚",
+      milk: "Ừng ực! Khỏe re rồi! Giờ đi bày trò nghịch ngợm thôi nào? 🥛😆",
+      spicy: "Á á!! Ha ha phun ra lửa luôn rồi nè!! Lửa!! 🔥🌶️😆",
+      cold: "Brrr!! Ha ha ha lạnh quá tự nhiên muốn nhảy múa luôn! ❄️🍦",
+      brush: "Đánh răng xèo xèo! Ha ha ha buồn cười quá đi~ 😁🪥💚",
+      soap: "Nghịch bọt xà phòng! Mọc râu bọt rồi nè ha ha ha! 🧼🫧😆",
+      shower: "Woa mát quá!! Nghịch nước là vui nhất luôn!! 🚿💦💚",
+      comb: "Ha ha nhột quá! Kkoryong đẹp trai quá trời luôn! 🪮😆✨",
+      book: "Woa truyện phiêu lưu hấp dẫn quá! Đọc cùng nhau đi!! 📖💚",
+    },
+    ttungryong: {
+      yummy: "Nhai nhai~ Tuyệt đỉnh!! Donut, bánh kem, sô-cô-la đều thích hết! 🍩🍰🩷",
+      milk: "Nhai nhai ừng ực! Uống sữa ăn kèm donut càng ngon hơn! 🥛🍩🩷",
+      spicy: "Nhai... Á!! Cay quá cay quá! Cho mình donut ngọt mau lên!! 🔥🌶️🍩",
+      cold: "Nhai nhai~ Lạnh mà vẫn ngon! Cho thêm một cây kem nữa!! 🍦🩷",
+      brush: "Đánh răng xong rồi! Giờ ăn thêm bánh nữa được không? 😁🍩",
+      soap: "Bong bóng~ Bọt trông giống kẹo bông quá! Không ăn được nhỉ? 🧼🫧🩷",
+      shower: "Mát quá~ Tắm xong rồi! Giờ đi ăn bánh thôi nào! 🚿✨🍩",
+      comb: "Nhai nhai~ Chải tóc đã quá! Cảm ơn bé nha~ 🪮🩷",
+      book: "Woa! Trong sách có bao nhiêu hình bánh donut với bánh kem ngon quá! 📖🍩",
+    },
+    naryong: {
+      yummy: "Ừm... Từ từ thôi~ Nhai... Buồn ngủ nhưng vẫn ăn ngon hết nhé... 💤🍰💛",
+      milk: "Sữa ấm quá... Ừng ực... Thấy ấm áp và buồn ngủ thêm rồi... 🥛💤💛",
+      spicy: "Ngáp... Á!! Cay quá!! Tỉnh cả ngủ luôn rồi!! 🔥🌶️😳",
+      cold: "Ui... Lạnh làm mắt mở to lấp lánh... ❄️🍦💛",
+      brush: "Chậm rãi... Đánh răng... Buồn ngủ vẫn phải đánh răng thật kỹ... 🪥💤💛",
+      soap: "Bong bóng... Tắm bọt ấm áp... Dễ chịu quá đi... 🧼🫧💤",
+      shower: "Nước mát quá... Sảng khoái thật... Ngáp~ 🚿✨💛",
+      comb: "Chải nhẹ nhàng quá... Lim dim buồn ngủ mất rồi... 🪮💤💛",
+      book: "Gật gù... Buồn ngủ nhưng mình sẽ đọc chăm chỉ đến trang cuối... 📖💤💛",
+    },
+  };
+
   let toyCareCount = 0;
   let toySoapLevel = 0;
 
@@ -6201,16 +6248,17 @@
       playSfx("fanfare", 0.65, 1.1);
       spawnToyParticles(fx, fy - 40, "heart", 36);
       spawnToyParticles(fx, fy - 60, "star", 28);
-      toy.floats.push({ x: fx, y: fy - 125, text: "💖 최고의 돌봄이! 🎨 +3!", life: 2.0 });
-      showToast("💖 정성껏 돌봐줘서 마법 물감 🎨 +3개 선물!");
+      const isVi = state.langMode === "vi";
+      toy.floats.push({ x: fx, y: fy - 125, text: isVi ? "💖 Chăm sóc tuyệt vời! 🎨 +3!" : "💖 최고의 돌봄이! 🎨 +3!", life: 2.0 });
+      showToast(isVi ? "💖 Bé chăm sóc thật giỏi! Tặng 🎨 +3 màu phép!" : "💖 정성껏 돌봐줘서 마법 물감 🎨 +3개 선물!");
     }
   }
 
   const CHAR_MOTION_PROFILE = {
-    gwiryeong: { breathRate: 2.55, breathAmp: 1.0,  walkSpeed: 0.48, hopPower: 1.55, sigName: "idol_twirl",  greeting: "안녕! 예쁜 귀룡이랑 반짝반짝 놀자! 💖✨" },
-    kkoryong:  { breathRate: 3.15, breathAmp: 1.15, walkSpeed: 0.62, hopPower: 1.72, sigName: "playful_hop", greeting: "야호! 꼬룡이랑 신나게 뛰어놀자! 💚😆" },
-    ttungryong:{ breathRate: 2.35, breathAmp: 1.25, walkSpeed: 0.42, hopPower: 1.45, sigName: "happy_chew",  greeting: "우물우물~ 뚱룡이한테 맛있는 간식 줘요! 🍩🩷" },
-    naryong:   { breathRate: 1.65, breathAmp: 0.92, walkSpeed: 0.30, hopPower: 1.32, sigName: "sleepy_nod",  greeting: "흐암~ 나룡이랑 포근하게 놀아요... 💤💛" },
+    gwiryeong: { breathRate: 2.55, breathAmp: 1.0,  walkSpeed: 0.48, hopPower: 1.55, sigName: "idol_twirl",  greeting: "안녕! 예쁜 귀룡이랑 반짝반짝 놀자! 💖✨", greetingVi: "Chào bé! Cùng Gwiryeong xinh đẹp chơi nhé! 💖✨" },
+    kkoryong:  { breathRate: 3.15, breathAmp: 1.15, walkSpeed: 0.62, hopPower: 1.72, sigName: "playful_hop", greeting: "야호! 꼬룡이랑 신나게 뛰어놀자! 💚😆", greetingVi: "Yay! Cùng Kkoryong tinh nghịch nhảy chơi nhé! 💚😆" },
+    ttungryong:{ breathRate: 2.35, breathAmp: 1.25, walkSpeed: 0.42, hopPower: 1.45, sigName: "happy_chew",  greeting: "우물우물~ 뚱룡이한테 맛있는 간식 줘요! 🍩🩷", greetingVi: "Ngon quá~ Cho Ttungryong ăn bánh donut nhé! 🍩🩷" },
+    naryong:   { breathRate: 1.65, breathAmp: 0.92, walkSpeed: 0.30, hopPower: 1.32, sigName: "sleepy_nod",  greeting: "흐암~ 나룡이랑 포근하게 놀아요... 💤💛", greetingVi: "Ngáp~ Cùng Naryong chơi nhẹ nhàng nhé... 💤💛" },
   };
 
   // Pixel-exact normalized (0..1) anatomical rig coordinates measured directly from each sprite PNG!
@@ -6510,7 +6558,9 @@
     }
   }
 
-  function triggerToyTransformFx(msg = "짜잔! 반짝반짝 마법 변신! 💖✨") {
+  function triggerToyTransformFx(msg) {
+    const isVi = state.langMode === "vi";
+    const finalMsg = msg || (isVi ? "Ta-da! Biến hình phép thuật lấp lánh! 💖✨" : "짜잔! 반짝반짝 마법 변신! 💖✨");
     const A = toy.anim;
     const fx = A.lastCenterX;
     const fy = A.lastCenterY;
@@ -6530,11 +6580,12 @@
     playSfx("fanfare", 0.62, 1.08);
     playSfx("sparkle", 0.72, 1.15);
     speakReact("react_transform");
-    setToySpeech(msg);
+    setToySpeech(finalMsg);
   }
 
   function triggerToySnack(snack) {
     ensureBgmPlaying();
+    const isVi = state.langMode === "vi";
     const { H } = getToyLayout();
     const A = toy.anim;
     const fx = A.lastCenterX;
@@ -6544,7 +6595,8 @@
     A.sx.v = 1.10;
     A.sy.v = 0.92;
     toy.flyingFood = { icon: snack.icon, x: fx, y: H - 90, tx: fx, ty: fy - 18, p: 0, react: snack.react };
-    const lore = CHAR_LORE_LINES[toy.charId] || CHAR_LORE_LINES.gwiryeong;
+    const loreMap = isVi ? CHAR_LORE_LINES_VI : CHAR_LORE_LINES;
+    const lore = loreMap[toy.charId] || loreMap.gwiryeong;
     if (snack.react === "spicy") {
       toy.reactType = "spicy";
       toy.reactTimer = 2.6;
@@ -6554,7 +6606,7 @@
       playSfx("hit", 0.65, 1.15);
       speakReact("react_spicy");
       setToySpeech(lore.spicy);
-      toy.floats.push({ x: fx, y: fy - 110, text: "🔥🔥 매워!! 🔥🔥", life: 1.5 });
+      toy.floats.push({ x: fx, y: fy - 110, text: isVi ? "🔥🔥 Cay quá!! 🔥🔥" : "🔥🔥 매워!! 🔥🔥", life: 1.5 });
     } else if (snack.react === "cold") {
       toy.reactType = "cold";
       toy.reactTimer = 2.6;
@@ -6565,7 +6617,7 @@
       spawnToyParticles(fx, fy - 30, "ice", 34);
       speakReact("react_cold");
       setToySpeech(lore.cold);
-      toy.floats.push({ x: fx, y: fy - 110, text: "❄️ 덜덜 추워!! ❄️", life: 1.5 });
+      toy.floats.push({ x: fx, y: fy - 110, text: isVi ? "❄️ Lạnh quá!! ❄️" : "❄️ 덜덜 추워!! ❄️", life: 1.5 });
       recordToyCareAction(fx, fy);
     } else if (snack.react === "fart") {
       toy.reactType = "fart";
@@ -6577,8 +6629,8 @@
       playSfx("boing", 0.75, 0.72);
       spawnToyParticles(fx + 42, fy + 38, "fart", 30);
       speakReact("react_fart");
-      setToySpeech("어머! 방귀 뽕~! 부끄러워요! 💨🙈");
-      toy.floats.push({ x: fx + 44, y: fy - 30, text: "💨 뽕~!! 🌈", life: 1.4 });
+      setToySpeech(isVi ? "Ôi! Xì hơi rồi~! Ngại quá đi! 💨🙈" : "어머! 방귀 뽕~! 부끄러워요! 💨🙈");
+      toy.floats.push({ x: fx + 44, y: fy - 30, text: isVi ? "💨 Bủm~!! 🌈" : "💨 뽕~!! 🌈", life: 1.4 });
     } else if (snack.react === "milk") {
       toy.reactType = "yummy";
       toy.reactTimer = 2.2;
@@ -6591,7 +6643,7 @@
       spawnToyParticles(fx, fy - 24, "heart", 28);
       speakWord("milk");
       setToySpeech(lore.milk);
-      toy.floats.push({ x: fx, y: fy - 110, text: "🥛 꿀꺽꿀꺽! 💖", life: 1.4 });
+      toy.floats.push({ x: fx, y: fy - 110, text: isVi ? "🥛 Ừng ực ngon! 💖" : "🥛 꿀꺽꿀꺽! 💖", life: 1.4 });
       recordToyCareAction(fx, fy);
     } else {
       toy.reactType = "yummy";
@@ -6608,22 +6660,31 @@
       spawnToyParticles(fx, fy - 20, "heart", toy.charId === "ttungryong" ? 50 : 32);
       speakReact("react_yummy");
       setToySpeech(lore.yummy);
-      toy.floats.push({ x: fx, y: fy - 110, text: toy.charId === "ttungryong" ? "🍩 우물우물 최고!! 💖" : "😍 맛있어! 💖", life: 1.5 });
+      toy.floats.push({
+        x: fx,
+        y: fy - 110,
+        text: isVi
+          ? (toy.charId === "ttungryong" ? "🍩 Nhai ngon tuyệt!! 💖" : "😍 Ngon quá! 💖")
+          : (toy.charId === "ttungryong" ? "🍩 우물우물 최고!! 💖" : "😍 맛있어! 💖"),
+        life: 1.5,
+      });
       recordToyCareAction(fx, fy);
     }
   }
 
   function spawnSurpriseHeartEgg() {
     ensureBgmPlaying();
+    const isVi = state.langMode === "vi";
     toy.eggActive = true;
     toy.eggTaps = 0;
     toy.eggWobble = 0.85;
     playSfx("sparkle", 0.68, 1.1);
-    setToySpeech("하트 알을 3번 톡! 톡! 톡! 두드려 봐요! 🥚💖", true);
+    setToySpeech(isVi ? "Chạm 3 lần vào trứng tim để mở quà nhé! 🥚💖" : "하트 알을 3번 톡! 톡! 톡! 두드려 봐요! 🥚💖", true);
   }
 
   function tapSurpriseHeartEgg() {
     if (!toy.eggActive) return;
+    const isVi = state.langMode === "vi";
     const { cx, cy } = getToyLayout();
     toy.eggTaps += 1;
     toy.eggWobble = 1.0;
@@ -6631,7 +6692,12 @@
       playSfx("pop", 0.72, 0.95 + toy.eggTaps * 0.16);
       playSfx("chime", 0.55, 1.0 + toy.eggTaps * 0.14);
       spawnToyParticles(cx, cy, "star", 18);
-      setToySpeech(toy.eggTaps === 1 ? "금이 갔어요! 두 번 더 톡! ✨" : "우와 빛이 나와요! 마지막 한 번 톡!! 💥", true);
+      setToySpeech(
+        isVi
+          ? (toy.eggTaps === 1 ? "Nứt rồi nè! Chạm thêm 2 lần nữa! ✨" : "Ánh sáng tỏa ra rồi! Chạm lần cuối nào!! 💥")
+          : (toy.eggTaps === 1 ? "금이 갔어요! 두 번 더 톡! ✨" : "우와 빛이 나와요! 마지막 한 번 톡!! 💥"),
+        true
+      );
     } else {
       toy.eggActive = false;
       toy.flashAlpha = 0.92;
@@ -6645,6 +6711,7 @@
       const unequipped = TOY_ACCESSORIES.filter((a) => !toy.equipped.has(a.id));
       const pool = unequipped.length ? unequipped : TOY_ACCESSORIES;
       const prize = pool[Math.floor(Math.random() * pool.length)];
+      const prizeLbl = isVi ? (prize.labelVi || prize.label) : prize.label;
       toy.equipped.add(prize.id);
       state.paint += 2;
       saveState();
@@ -6656,13 +6723,14 @@
       toy.reactType = "transform";
       toy.reactTimer = 2.0;
       toy.reactDuration = 2.0;
-      toy.floats.push({ x: cx, y: cy - 115, text: `🎉 ${prize.icon} ${prize.label} + 🎨2!`, life: 1.9 });
-      setToySpeech(`우와!! ${prize.icon} ${prize.label} 당첨!! 바로 장착했어요! 💖`);
+      toy.floats.push({ x: cx, y: cy - 115, text: `🎉 ${prize.icon} ${prizeLbl} + 🎨2!`, life: 1.9 });
+      setToySpeech(isVi ? `Woa!! Trúng ${prize.icon} ${prizeLbl} rồi!! Đeo ngay thôi! 💖` : `우와!! ${prize.icon} ${prize.label} 당첨!! 바로 장착했어요! 💖`);
       renderToyActionTray();
     }
   }
 
   function setToyMode(mode) {
+    const isVi = state.langMode === "vi";
     toy.mode = mode;
     document.querySelectorAll("[data-toymode]").forEach((b) => {
       b.classList.toggle("active", b.getAttribute("data-toymode") === mode);
@@ -6674,7 +6742,7 @@
     }
     if (mode === "bubble") {
       playSfx("pop", 0.52, 1.12);
-      setToySpeech("칫솔·비누·빗을 끌어 문질러 돌봐주세요! 🪥🧼🫧");
+      setToySpeech(isVi ? "Kéo bàn chải, xà phòng, lược để chăm sóc bé rồng nhé! 🪥🧼🫧" : "칫솔·비누·빗을 끌어 문질러 돌봐주세요! 🪥🧼🫧");
     }
     if (mode === "dance") {
       toy.danceOn = true;
@@ -6683,26 +6751,28 @@
       switchBgm("defense");
       playSfx("fanfare", 0.55, 1.12);
       speakReact("react_dance");
-      setToySpeech("신나는 댄스 파티! 같이 춤추고 폭죽도 쏴요! 🎵🎉");
+      setToySpeech(isVi ? "Tiệc nhảy sôi động! Cùng nhảy và bắn pháo hoa nào! 🎵🎉" : "신나는 댄스 파티! 같이 춤추고 폭죽도 쏴요! 🎵🎉");
     } else {
       toy.danceOn = false;
       switchBgm("village");
     }
     if (mode === "magic") {
-      setToySpeech("왕관·마법봉·리본으로 반짝반짝 꾸며봐요! 💖👑");
+      setToySpeech(isVi ? "Trang điểm lấp lánh với vương miện, đũa phép và nơ xinh nhé! 💖👑" : "왕관·마법봉·리본으로 반짝반짝 꾸며봐요! 💖👑");
     }
     if (mode === "snack") {
-      setToySpeech("간식을 손가락으로 끌어 입에 쏙! 먹여줘요! 🍩🍰");
+      setToySpeech(isVi ? "Kéo bánh ngon vào miệng cho bé rồng ăn nhé! 🍩🍰" : "간식을 손가락으로 끌어 입에 쏙! 먹여줘요! 🍩🍰");
     }
     renderToyActionTray();
   }
 
   function triggerToyCareTool(tool, fromScrub = false) {
     ensureBgmPlaying();
+    const isVi = state.langMode === "vi";
     const A = toy.anim;
     const fx = A.lastCenterX;
     const fy = A.lastCenterY;
-    const lore = CHAR_LORE_LINES[toy.charId] || CHAR_LORE_LINES.gwiryeong;
+    const loreMap = isVi ? CHAR_LORE_LINES_VI : CHAR_LORE_LINES;
+    const lore = loreMap[toy.charId] || loreMap.gwiryeong;
     toy.eggActive = false;
 
     if (tool.id === "brush") {
@@ -6711,7 +6781,7 @@
       playSfx("sparkle", 0.65, 1.25);
       spawnToyParticles(fx, fy - 42, "star", 26);
       setToySpeech(lore.brush);
-      toy.floats.push({ x: fx, y: fy - 110, text: "😁 치카치카 반짝! ✨", life: 1.5 });
+      toy.floats.push({ x: fx, y: fy - 110, text: isVi ? "😁 Răng sạch bóng! ✨" : "😁 치카치카 반짝! ✨", life: 1.5 });
       if (!fromScrub) queueCharJump(0.7, false);
       recordToyCareAction(fx, fy);
     } else if (tool.id === "soap") {
@@ -6722,7 +6792,7 @@
       spawnToyBubbles(4);
       spawnToyParticles(fx, fy - 10, "star", 16);
       setToySpeech(lore.soap);
-      toy.floats.push({ x: fx, y: fy - 105, text: "🧼 보글보글~ 🫧", life: 1.4 });
+      toy.floats.push({ x: fx, y: fy - 105, text: isVi ? "🧼 Bọt thơm quá~ 🫧" : "🧼 보글보글~ 🫧", life: 1.4 });
       recordToyCareAction(fx, fy);
     } else if (tool.id === "shower") {
       toySoapLevel = 0;
@@ -6733,7 +6803,7 @@
       spawnToyParticles(fx, fy - 35, "ice", 34);
       spawnToyParticles(fx, fy - 30, "star", 24);
       setToySpeech(lore.shower);
-      toy.floats.push({ x: fx, y: fy - 115, text: "🚿 반짝반짝 깨끗! ✨", life: 1.5 });
+      toy.floats.push({ x: fx, y: fy - 115, text: isVi ? "🚿 Sạch sẽ lấp lánh! ✨" : "🚿 반짝반짝 깨끗! ✨", life: 1.5 });
       recordToyCareAction(fx, fy);
     } else if (tool.id === "comb") {
       A.blush = 1.0;
@@ -6742,7 +6812,14 @@
       playSfx("sparkle", 0.68, 1.18);
       spawnToyParticles(fx, fy - 55, "heart", 28);
       setToySpeech(lore.comb);
-      toy.floats.push({ x: fx, y: fy - 115, text: toy.charId === "gwiryeong" ? "😉 윙크 반짝!! 💖" : "🪮 멋쟁이! ✨", life: 1.5 });
+      toy.floats.push({
+        x: fx,
+        y: fy - 115,
+        text: isVi
+          ? (toy.charId === "gwiryeong" ? "😉 Nháy mắt xinh!! 💖" : "🪮 Đẹp quá đi! ✨")
+          : (toy.charId === "gwiryeong" ? "😉 윙크 반짝!! 💖" : "🪮 멋쟁이! ✨"),
+        life: 1.5,
+      });
       recordToyCareAction(fx, fy);
     } else if (tool.id === "book") {
       A.blush = 0.7;
@@ -6755,7 +6832,14 @@
       }
       spawnToyParticles(fx, fy - 45, "star", 22);
       setToySpeech(lore.book);
-      toy.floats.push({ x: fx, y: fy - 112, text: toy.charId === "naryong" ? "📖 꾸벅꾸벅~ 💤" : "📖 재밌다!! ✨", life: 1.5 });
+      toy.floats.push({
+        x: fx,
+        y: fy - 112,
+        text: isVi
+          ? (toy.charId === "naryong" ? "📖 Gật gù đọc sách~ 💤" : "📖 Hay quá đi!! ✨")
+          : (toy.charId === "naryong" ? "📖 꾸벅꾸벅~ 💤" : "📖 재밌다!! ✨"),
+        life: 1.5,
+      });
       recordToyCareAction(fx, fy);
     }
   }
@@ -6876,13 +6960,15 @@
   function renderToyActionTray() {
     const tray = document.getElementById("toyActionTray");
     if (!tray) return;
+    const isVi = state.langMode === "vi";
     tray.innerHTML = "";
     if (toy.mode === "magic") {
       TOY_ACCESSORIES.forEach((acc) => {
+        const lbl = isVi ? (acc.labelVi || acc.label) : acc.label;
         const b = document.createElement("button");
         b.className = `toy-item-btn ${toy.equipped.has(acc.id) ? "equipped" : ""}`;
         const ico = acc.img ? `<img src="${acc.img}" alt="" />` : acc.icon;
-        b.innerHTML = `<span class="ti-ico">${ico}</span><span>${acc.label}</span>`;
+        b.innerHTML = `<span class="ti-ico">${ico}</span><span>${lbl}</span>`;
         b.onclick = () => {
           ensureBgmPlaying();
           if (toy.equipped.has(acc.id)) {
@@ -6891,7 +6977,7 @@
             toy.anim.jelly = Math.max(toy.anim.jelly, 0.5);
           } else {
             toy.equipped.add(acc.id);
-            triggerToyTransformFx(`짜잔! ${acc.icon} ${acc.label} 반짝 변신! ✨`);
+            triggerToyTransformFx(isVi ? `Ta-da! ${acc.icon} ${lbl} lấp lánh quá! ✨` : `짜잔! ${acc.icon} ${acc.label} 반짝 변신! ✨`);
           }
           renderToyActionTray();
         };
@@ -6899,16 +6985,16 @@
       });
       const fullBtn = document.createElement("button");
       fullBtn.className = `toy-item-btn ${toy.equipped.size === TOY_ACCESSORIES.length ? "equipped" : ""}`;
-      fullBtn.innerHTML = `<span class="ti-ico">✨</span><span>풀 변신!</span>`;
+      fullBtn.innerHTML = `<span class="ti-ico">✨</span><span>${isVi ? "Biến hình hết!" : "풀 변신!"}</span>`;
       fullBtn.onclick = () => {
         ensureBgmPlaying();
         if (toy.equipped.size === TOY_ACCESSORIES.length) {
           toy.equipped.clear();
           playSfx("pop", 0.52, 0.85);
-          setToySpeech("깔끔한 원래 모습으로 변신! 💖");
+          setToySpeech(isVi ? "Quay lại dáng vẻ đáng yêu ban đầu! 💖" : "깔끔한 원래 모습으로 변신! 💖");
         } else {
           TOY_ACCESSORIES.forEach((a) => toy.equipped.add(a.id));
-          triggerToyTransformFx("반짝반짝 풀 마법 변신 완료!! 💖👑🪄");
+          triggerToyTransformFx(isVi ? "Biến hình phép thuật hoàn tất!! 💖👑🪄" : "반짝반짝 풀 마법 변신 완료!! 💖👑🪄");
         }
         renderToyActionTray();
       };
@@ -6917,7 +7003,10 @@
       const b = document.createElement("button");
       b.className = "toy-item-btn equipped";
       b.style.padding = "8px 20px";
-      b.innerHTML = `<span class="ti-ico"><img src="./assets/sprite_heart_egg.png" alt="" /></span><span>${toy.eggActive ? "하트 알 톡! 두드리기!" : "새 하트 알 뽑기!"}</span>`;
+      const eggLbl = isVi
+        ? (toy.eggActive ? "Chạm mở trứng tim!" : "Chọn trứng tim mới!")
+        : (toy.eggActive ? "하트 알 톡! 두드리기!" : "새 하트 알 뽑기!");
+      b.innerHTML = `<span class="ti-ico"><img src="./assets/sprite_heart_egg.png" alt="" /></span><span>${eggLbl}</span>`;
       b.onclick = () => {
         if (toy.eggActive) tapSurpriseHeartEgg();
         else spawnSurpriseHeartEgg();
@@ -6926,9 +7015,10 @@
       tray.appendChild(b);
     } else if (toy.mode === "snack") {
       TOY_SNACKS.forEach((sn) => {
+        const lbl = isVi ? (sn.labelVi || sn.label) : sn.label;
         const b = document.createElement("button");
         b.className = "toy-item-btn draggable-toy-btn";
-        b.innerHTML = `<span class="ti-ico">${sn.icon}</span><span>${sn.label}</span>`;
+        b.innerHTML = `<span class="ti-ico">${sn.icon}</span><span>${lbl}</span>`;
         b.addEventListener("pointerdown", (ev) => {
           startToyDirectDrag({
             ev,
@@ -6943,16 +7033,17 @@
       });
     } else if (toy.mode === "bubble") {
       TOY_CARE_TOOLS.forEach((tool) => {
+        const lbl = isVi ? (tool.labelVi || tool.label) : tool.label;
         const b = document.createElement("button");
         b.className = `toy-item-btn ${tool.mode === "drag" ? "draggable-toy-btn" : "equipped"}`;
-        b.innerHTML = `<span class="ti-ico">${tool.icon}</span><span>${tool.label}</span>`;
+        b.innerHTML = `<span class="ti-ico">${tool.icon}</span><span>${lbl}</span>`;
         if (tool.mode === "tap") {
           b.onclick = () => {
             ensureBgmPlaying();
             spawnToyBubbles(10);
             playSfx("bubble", 0.68, 1.12);
             queueCharJump(0.75, false);
-            setToySpeech("둥실둥실 무지개 비눗방울을 톡톡 터트려요! 🫧✨");
+            setToySpeech(isVi ? "Chạm vỡ bong bóng cầu vồng bay lơ lửng nhé! 🫧✨" : "둥실둥실 무지개 비눗방울을 톡톡 터트려요! 🫧✨");
           };
         } else {
           b.addEventListener("pointerdown", (ev) => {
@@ -6972,7 +7063,7 @@
       const b1 = document.createElement("button");
       b1.className = "toy-item-btn equipped";
       b1.style.padding = "8px 20px";
-      b1.innerHTML = `<span class="ti-ico">🎆</span><span>무지개 폭죽 팡팡!</span>`;
+      b1.innerHTML = `<span class="ti-ico">🎆</span><span>${isVi ? "Pháo hoa cầu vồng!" : "무지개 폭죽 팡팡!"}</span>`;
       b1.onclick = () => {
         const { W, H } = getToyLayout();
         spawnToyParticles(W * (0.25 + Math.random() * 0.5), H * (0.2 + Math.random() * 0.25), "heart", 34);
@@ -8016,7 +8107,7 @@
     queueCharJump(0.85, false);
     renderToyActionTray();
     const prof = CHAR_MOTION_PROFILE[toy.charId] || CHAR_MOTION_PROFILE.gwiryeong;
-    setToySpeech(prof.greeting);
+    setToySpeech(state.langMode === "vi" ? (prof.greetingVi || prof.greeting) : prof.greeting);
     toyRaf = requestAnimationFrame(toyTick);
   }
 
@@ -8172,7 +8263,7 @@
         toy.anim.aiState = "idle";
         toy.anim.aiTimer = 1.6;
         const prof = CHAR_MOTION_PROFILE[toy.charId] || CHAR_MOTION_PROFILE.gwiryeong;
-        triggerToyTransformFx(prof.greeting);
+        triggerToyTransformFx(state.langMode === "vi" ? (prof.greetingVi || prof.greeting) : prof.greeting);
       };
     });
 
@@ -8955,7 +9046,10 @@
     setTxt("btnOpenRoomDeco", "🛋️ 방", "🛋️ Phòng");
     setTxt("btnOpenPetRoom",  "💖 알", "💖 Trứng");
     const skyBtn = document.getElementById("btnSkyToggle"); if (skyBtn) { const sk = state.skyMode || "day"; skyBtn.textContent = isVi ? (sk === "night" ? "🌙 Đêm" : sk === "sunset" ? "🌅 Chiều" : "☀️ Ngày") : (sk === "night" ? "🌙 밤" : sk === "sunset" ? "🌅 노을" : "☀️ 낮"); }
-    const bub = document.getElementById("toySpeechBubble"); if (bub) bub.textContent = isVi ? "Chào bé! Chạm vào mình chơi nhé! 💖" : "안녕! 나를 톡톡 만져봐! 💖";
+    const activeProf = CHAR_MOTION_PROFILE[toy.charId] || CHAR_MOTION_PROFILE.gwiryeong;
+    const bub = document.getElementById("toySpeechBubble");
+    if (bub) bub.textContent = isVi ? (activeProf.greetingVi || "Chào bé! Chạm vào mình chơi nhé! 💖") : activeProf.greeting;
+    renderToyActionTray();
     const w = getCurrentWorld();
     const wHint = document.getElementById("worldHintText");
     if (wHint && w) {
