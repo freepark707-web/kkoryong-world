@@ -3058,3 +3058,883 @@ body.memory-fullscreen .app-shell {
   .mem-banner { font-size: 12px; padding: 3px 10px; }
   #viewMemoryPlay .memory-grid { gap: 7px; }
 }
+
+
+/* ============================================================================
+   v20: ALL-VIEW 100dvh NATIVE APP UNIFIED DESIGN SYSTEM (Zero Webpage Feel!)
+   Unifies all 16 views into the same sleek native mobile game shell as
+   #viewPlayground and #viewMemoryPlay — zero .topbar, zero vertical walls,
+   zero backdrop-filter flicker!
+   ============================================================================ */
+
+html, body {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.topbar {
+  display: none !important;
+}
+
+.app-shell {
+  max-width: none !important;
+  width: 100% !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Unified 100dvh Flex Shell for all non-playground/non-memory views */
+.view:not(#viewPlayground):not(#viewMemoryPlay) {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.view.active:not(#viewPlayground):not(#viewMemoryPlay) {
+  display: flex !important;
+  flex-direction: column;
+  padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+  gap: 8px;
+}
+
+/* Vibrant Pastel Storybook Full-Bleed Backgrounds per View */
+#viewHome { background: linear-gradient(170deg, #BAE6FD 0%, #DCFCE7 52%, #FEF9C3 100%); }
+#viewColorMenu, #viewColorPlay { background: linear-gradient(165deg, #FFF7ED 0%, #FCE7F3 52%, #FEF3C7 100%); }
+#viewRoomDeco { background: linear-gradient(165deg, #FEF3C7 0%, #FFEDD5 50%, #FCE7F3 100%); }
+#viewPetRoom { background: linear-gradient(165deg, #FCE7F3 0%, #EDE9FE 52%, #FFF1F2 100%); }
+#viewBubblePlay, #viewComparePlay { background: linear-gradient(165deg, #BAE6FD 0%, #CCFBF1 52%, #E0F2FE 100%); }
+#viewPatternPlay, #viewSlicePlay { background: linear-gradient(165deg, #FFE4E6 0%, #FEF3C7 52%, #FCE7F3 100%); }
+#viewClockPlay { background: linear-gradient(165deg, #E0E7FF 0%, #F3E8FF 52%, #DBEAFE 100%); }
+#viewRunnerPlay, #viewDefenseMenu, #viewDefensePlay, #viewShop { background: linear-gradient(165deg, #DCFCE7 0%, #E0F2FE 52%, #FEF9C3 100%); }
+
+/* Unified Floating Candy Game Header (Replaces old webpage .sub-header) */
+.view:not(#viewPlayground):not(#viewMemoryPlay) .sub-header {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: nowrap;
+  padding: 6px 8px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 5px 14px rgba(30, 27, 75, 0.09);
+  min-height: 48px;
+}
+
+.view:not(#viewPlayground):not(#viewMemoryPlay) .sub-header > div:not(.nav-group-left):not(.nav-group-right) {
+  font-size: clamp(14px, 3.6vw, 19px) !important;
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.nav-group-left,
+.nav-group-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.sub-title {
+  font-size: clamp(15px, 4vw, 20px);
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+.view:not(#viewPlayground):not(#viewMemoryPlay) .back-btn {
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 900;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FEF3C7 100%);
+  border: 2px solid #FDE68A;
+  color: #92400E;
+  box-shadow: 0 3px 0 #F59E0B;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.view:not(#viewPlayground):not(#viewMemoryPlay) .back-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #F59E0B;
+}
+
+.sub-mini-pill {
+  padding: 7px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 900;
+  background: linear-gradient(180deg, #FFFFFF 0%, #E0F2FE 100%);
+  border: 2px solid #7DD3FC;
+  color: #0369A1;
+  box-shadow: 0 3px 0 #38BDF8;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.compact-paint-pill {
+  padding: 6px 11px !important;
+  font-size: 13px !important;
+  white-space: nowrap;
+}
+
+.icon-circle-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  background: #FFFFFF;
+  border: 2px solid #E2E8F0;
+  box-shadow: 0 3px 0 #CBD5E1;
+  transition: transform 0.08s;
+  flex-shrink: 0;
+}
+
+.icon-circle-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #CBD5E1;
+}
+
+/* Internal Safe Scroll Container for Menu Grids */
+.view-scroll-body {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 2px 14px;
+}
+
+/* ==================== 1. COLORING MENU (#viewColorMenu) ==================== */
+.color-cat-strip {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 4px;
+}
+.color-cat-strip::-webkit-scrollbar { display: none; }
+
+.color-cat-btn {
+  flex: 0 0 auto;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #475569;
+  background: rgba(255, 255, 255, 0.9);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 3px 0 rgba(30, 27, 75, 0.1);
+  white-space: nowrap;
+  transition: transform 0.1s;
+}
+
+.color-cat-btn.active {
+  background: linear-gradient(180deg, #FB7185 0%, #EC4899 100%);
+  color: #FFFFFF;
+  border-color: #FFFFFF;
+  box-shadow: 0 3px 0 #BE185D;
+}
+
+#viewColorMenu .stage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 10px;
+}
+
+#viewColorMenu .stage-card {
+  padding: 10px 8px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 6px 14px rgba(30, 27, 75, 0.09);
+}
+
+#viewColorMenu .stage-card.cleared {
+  border-color: #FACC15;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FEF9C3 100%);
+}
+
+/* ==================== 2. ZERO-SCROLL COLORING STUDIO (#viewColorPlay) ==================== */
+#viewColorPlay .color-play-bar {
+  gap: 6px;
+}
+
+.compact-word-banner {
+  margin: 0 !important;
+  padding: 5px 12px !important;
+  gap: 6px !important;
+  border-width: 2px !important;
+  min-width: 0;
+  max-width: 54vw;
+  overflow: hidden;
+  flex: 0 1 auto;
+}
+
+.compact-word-banner .word-spk-ico { font-size: 17px; flex-shrink: 0; }
+.compact-word-banner .word-ko { font-size: clamp(14px, 3.8vw, 20px); white-space: nowrap; }
+.compact-word-banner .word-vi { font-size: clamp(11px, 3vw, 15px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+#viewColorPlay .coloring-layout {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 12px;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+#viewColorPlay .canvas-card {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.94);
+  overflow: hidden;
+}
+
+#viewColorPlay .svg-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: min(62dvh, 520px);
+  aspect-ratio: 1 / 1;
+  border-radius: 22px;
+  border-width: 3px;
+  padding: 4px;
+}
+
+.color-prog-row {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.color-prog-row .progress-bar-wrap {
+  height: 10px;
+  margin: 0;
+}
+
+.color-prog-text {
+  font-size: 12px;
+  font-weight: 900;
+  color: #64608A;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#viewColorPlay .palette-card {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 3px solid #FFFFFF;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+#viewColorPlay .tool-strip {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+#viewColorPlay .tool-btn {
+  padding: 9px 6px;
+  font-size: 13px;
+  border-radius: 16px;
+  white-space: nowrap;
+}
+
+.palette-scroll-box {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (max-width: 860px) {
+  #viewColorPlay .coloring-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  #viewColorPlay .canvas-card {
+    flex: 1 1 0;
+    padding: 8px;
+    gap: 6px;
+  }
+
+  #viewColorPlay .svg-stage {
+    max-height: none;
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+  }
+
+  #viewColorPlay .palette-card {
+    flex: 0 0 auto;
+    padding: 8px 10px;
+    gap: 7px;
+    border-radius: 22px;
+  }
+
+  #viewColorPlay .tool-strip {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+
+  #viewColorPlay .tool-btn {
+    padding: 7px 3px;
+    font-size: 11.5px;
+    border-radius: 14px;
+  }
+
+  #viewColorPlay .palette-scroll-box {
+    flex: 0 0 auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    padding: 3px 1px;
+  }
+  #viewColorPlay .palette-scroll-box::-webkit-scrollbar { display: none; }
+
+  #viewColorPlay .swatch-grid {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    width: max-content;
+  }
+
+  #viewColorPlay .swatch {
+    width: 40px !important;
+    height: 40px !important;
+    flex: 0 0 40px;
+    border-width: 3px !important;
+  }
+
+  #viewColorPlay .sticker-tray {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    width: max-content;
+  }
+
+  #viewColorPlay .sticker-btn {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    font-size: 22px;
+    padding: 0;
+  }
+}
+
+/* ==================== 3. 100dvh WORLD MAP (#viewHome) ==================== */
+.native-view-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  gap: 8px;
+}
+
+#viewHome .world-top-bar {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#viewHome .world-top-bar::-webkit-scrollbar { display: none; }
+
+#viewHome .sky-toggle-btn {
+  padding: 6px 10px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#viewHome .world-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  margin: 0;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.94);
+  overflow: hidden;
+}
+
+#viewHome .world-hint-bar {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0 4px;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+#viewHome .world-hint-text {
+  font-size: clamp(12px, 3.2vw, 15px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.world-progress-pill {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  border: 2px solid #FDE68A;
+  font-size: 12px;
+  font-weight: 900;
+  color: #92400E;
+  white-space: nowrap;
+}
+
+.world-canvas-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #BAE6FD 0%, #DCFCE7 100%);
+  border-radius: 20px;
+  overflow: hidden;
+  padding: 4px;
+}
+
+#worldMapCanvas {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto !important;
+  height: auto !important;
+  aspect-ratio: 960 / 490;
+  display: block;
+  border-radius: 16px;
+}
+
+#viewHome .map-dock {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.map-shortcuts-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 1px;
+}
+.map-shortcuts-wrap::-webkit-scrollbar { display: none; }
+
+#viewHome .map-shortcuts {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.map-shortcut-chip {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  border: 2px solid #FFFFFF;
+}
+
+.action-chip-run {
+  background: linear-gradient(135deg, #DCFCE7, #FEF08A);
+  border-color: #22C55E;
+  color: #166534;
+}
+
+.action-chip-slice {
+  background: linear-gradient(135deg, #FFE4E6, #FDE68A);
+  border-color: #EC4899;
+  color: #9D174D;
+}
+
+#viewHome .enter-loc-btn {
+  width: 100%;
+  padding: 11px 18px;
+  font-size: 17px;
+  border-radius: 18px;
+}
+
+/* ==================== 4. 100dvh ROOM DECORATOR (#viewRoomDeco) ==================== */
+#viewRoomDeco .room-layout {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  overflow: hidden;
+  align-items: stretch;
+}
+
+#viewRoomDeco .room-stage-card {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border-radius: 24px;
+}
+
+#viewRoomDeco .room-stage {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 18px;
+}
+
+#viewRoomDeco .room-tray-card {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  border-radius: 24px;
+  overflow-y: auto;
+}
+
+@media (max-width: 860px) {
+  #viewRoomDeco .room-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  #viewRoomDeco .room-stage-card {
+    flex: 1 1 58%;
+  }
+
+  #viewRoomDeco .room-tray-card {
+    flex: 0 0 auto;
+    max-height: 36dvh;
+    padding: 8px 10px;
+    overflow: hidden;
+  }
+
+  #viewRoomDeco .room-tray-tabs {
+    margin-bottom: 6px;
+  }
+
+  #viewRoomDeco #roomFurniturePanel,
+  #viewRoomDeco #roomPaintPanel {
+    overflow-x: auto;
+    overflow-y: auto;
+  }
+
+  #viewRoomDeco .room-furn-grid {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  #viewRoomDeco .room-furn-card {
+    flex: 0 0 96px;
+    padding: 6px;
+  }
+}
+
+/* ==================== 5. UNIFIED 100dvh ARENAS & PET/SHOP/DEFENSE ==================== */
+#viewPetRoom .pet-tabs,
+#viewPetRoom .pet-room-card,
+#viewShop .stage-grid,
+#viewDefenseMenu .stage-grid,
+#viewBubblePlay .arena-wrap,
+#viewComparePlay .arena-wrap,
+#viewPatternPlay .arena-wrap,
+#viewClockPlay .arena-wrap,
+#viewRunnerPlay .arena-wrap,
+#viewSlicePlay .arena-wrap,
+#viewDefensePlay .arena-wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+#viewShop .stage-grid,
+#viewDefenseMenu .stage-grid,
+#viewPetRoom .pet-room-card {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#viewBubblePlay .arena-wrap,
+#viewComparePlay .arena-wrap,
+#viewPatternPlay .arena-wrap,
+#viewClockPlay .arena-wrap,
+#viewRunnerPlay .arena-wrap,
+#viewSlicePlay .arena-wrap,
+#viewDefensePlay .arena-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.94);
+  overflow-y: auto;
+  gap: 8px;
+}
+
+#bubbleCanvas,
+#runnerCanvas,
+#sliceCanvas,
+#defenseCanvas {
+  width: 100% !important;
+  height: auto !important;
+  max-height: 56dvh;
+  object-fit: contain;
+  border-radius: 18px;
+}
+
+@media (max-width: 680px) {
+  .view:not(#viewPlayground):not(#viewMemoryPlay) .sub-header {
+    padding: 5px 6px;
+    min-height: 44px;
+    border-radius: 18px;
+  }
+  .view:not(#viewPlayground):not(#viewMemoryPlay) .back-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  #viewColorMenu .stage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+
+/* ==================== v20.1 VISUAL QA POLISH PATCHES ==================== */
+/* 1. World Map: Fix enter-loc-btn margin-left:auto leak & mobile vertical tile dock */
+#viewHome .enter-loc-btn {
+  margin-left: 0 !important;
+  width: 100% !important;
+  padding: 12px 16px !important;
+  font-size: clamp(14px, 4vw, 17px) !important;
+  border-radius: 18px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 720px) {
+  #viewHome .world-top-bar {
+    gap: 4px;
+    padding: 5px 6px;
+  }
+  #viewHome .sky-toggle-btn {
+    padding: 5px 8px;
+    font-size: 11.5px;
+  }
+  #viewHome .world-card {
+    padding: 8px;
+    gap: 8px;
+  }
+  #viewHome .world-canvas-stage {
+    flex: 0 0 auto;
+    padding: 3px;
+  }
+  #worldMapCanvas {
+    width: 100% !important;
+    height: auto !important;
+  }
+  #viewHome .map-dock {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #viewHome .map-shortcuts-wrap {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 7px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 2px;
+  }
+  #viewHome .map-shortcuts {
+    display: contents;
+  }
+  #viewHome .map-chip,
+  #viewHome .map-shortcut-chip {
+    width: 100%;
+    padding: 10px 8px;
+    border-radius: 16px;
+    font-size: 12.5px;
+    text-align: center;
+    justify-content: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 3px 8px rgba(30, 27, 75, 0.08);
+  }
+}
+
+/* 2. Coloring Play Mobile: Crisp KO/VI stacking & Chunkier 46px Crayon Swatches */
+@media (max-width: 520px) {
+  .compact-word-banner {
+    padding: 4px 10px !important;
+    gap: 5px !important;
+  }
+  .compact-word-banner .word-vi {
+    display: none;
+  }
+  #viewColorPlay .swatch {
+    width: 46px !important;
+    height: 46px !important;
+    flex: 0 0 46px;
+    border-radius: 16px !important;
+  }
+}
+
+/* 3. Room Decorator: Clean Garland + Window Spacing */
+#viewRoomDeco .room-garland {
+  top: 16px;
+  font-size: 15px;
+  letter-spacing: 7px;
+  white-space: nowrap;
+}
+#viewRoomDeco .room-window {
+  top: 44px;
+}
+
+/* 4. Pet Room Mobile 100dvh Zero-Cutoff Fit */
+@media (max-width: 720px) {
+  #viewPetRoom .pet-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    margin: 0 !important;
+    flex: 0 0 auto;
+  }
+  #viewPetRoom .pet-tab-btn {
+    padding: 6px 4px !important;
+    font-size: 11.5px !important;
+    border-radius: 14px !important;
+    flex-direction: column;
+    gap: 2px !important;
+  }
+  #viewPetRoom .pet-room-card {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 10px !important;
+    gap: 8px !important;
+    border-radius: 24px !important;
+    overflow: hidden !important;
+  }
+  #viewPetRoom .pet-stage-area {
+    flex: 1 1 0;
+    min-height: 150px !important;
+    max-height: 40dvh;
+    padding: 8px !important;
+    border-radius: 20px !important;
+  }
+  #viewPetRoom .pet-speech {
+    font-size: 12.5px !important;
+    padding: 6px 10px !important;
+    margin-bottom: 4px !important;
+  }
+  #viewPetRoom .pet-avatar-wrap {
+    width: 140px !important;
+    height: 140px !important;
+  }
+  #viewPetRoom .pet-info-panel {
+    flex: 0 0 auto;
+  }
+  #viewPetRoom #petNameTitle {
+    font-size: 18px !important;
+  }
+  #viewPetRoom #petStageBadge {
+    font-size: 12px !important;
+  }
+  #viewPetRoom .progress-bar-wrap {
+    margin: 6px 0 8px !important;
+    height: 10px !important;
+  }
+  #viewPetRoom .pet-care-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+  #viewPetRoom .pet-care-actions .candy-btn {
+    padding: 10px 8px !important;
+    font-size: 14px !important;
+    border-radius: 16px !important;
+  }
+}

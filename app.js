@@ -396,6 +396,8 @@
     const stPill = document.getElementById("hudStreak");
     if (stPill) stPill.textContent = `🔥 ${Math.max(1, (state.streak && state.streak.count) || 1)}일`;
     document.getElementById("hudPaint").textContent = `🎨 물감 ${state.paint}`;
+    const cmp = document.getElementById("colorMenuPaintPill");
+    if (cmp) cmp.textContent = `🎨 ${state.paint}`;
     document.getElementById("hudTowers").textContent = `🛡️ ${unlocked.length}/${DATA.towers.length}`;
     const brandSub = document.getElementById("brandWorldSub");
     if (brandSub && curW) brandSub.textContent = `Thế Giới Kkoryong · World ${curW.num} ${curW.ko}`;
@@ -414,15 +416,14 @@
     const bgmBtn = document.getElementById("btnBgmToggle");
     if (bgmBtn) bgmBtn.textContent = state.bgmEnabled ? "🎵 BGM ON" : "🔇 BGM OFF";
     const skyBtn = document.getElementById("btnSkyToggle");
-    const skyLabels = { day: "☀️ 낮 · Ngày", sunset: "🌇 노을 · Hoàng hôn", night: "🌙 밤 · Đêm" };
-    if (skyBtn) skyBtn.textContent = skyLabels[state.skyMode || "day"] || "☀️ 낮 · Ngày";
+    const skyLabels = { day: "☀️ 낮", sunset: "🌇 노을", night: "🌙 밤" };
+    if (skyBtn) skyBtn.textContent = skyLabels[state.skyMode || "day"] || "☀️ 낮";
     const langLabels = { both: "🇰🇷+🇻🇳 한·베", ko: "🇰🇷 한국어", vi: "🇻🇳 Tiếng Việt" };
     document.getElementById("btnLangToggle").textContent = langLabels[state.langMode] || "🇰🇷+🇻🇳 한·베";
 
-    const totalStages = getAllDefenseStages().length;
     const wp = document.getElementById("homeWorldProgress");
     if (wp) {
-      wp.textContent = `🌈 복원 ${getVillageRestorationPct()}% · 🌟 스티커 ${getTotalStickers()}/${totalStages * 3} · 🎨 ${state.completedWords.length}/${DATA.coloringWords.length}`;
+      wp.textContent = `🎨 ${state.completedWords.length}/${DATA.coloringWords.length} · 🌟 ${getTotalStickers()}`;
     }
 
     renderTowerSquad();
@@ -1296,11 +1297,26 @@
   let selectedColor = DATA.colors[0];
   const COLOR_SIZE = 512;
 
-  function openColorMenu(worldPref = null) {
+  let activeColorCat = "all";
+  const BROTHER_WORD_IDS = new Set(["kkoryong", "gwiryeong", "ttungryong", "naryong"]);
+
+  function openColorMenu(worldPref = null, catOverride = null) {
+    if (catOverride) activeColorCat = catOverride;
     const grid = document.getElementById("coloringWordGrid");
     grid.innerHTML = "";
     const pref = worldPref || state.currentWorld || "world_1";
-    const sortedWords = [...DATA.coloringWords].sort((a, b) => {
+    document.querySelectorAll("#colorCatStrip .color-cat-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-colorcat") === activeColorCat);
+    });
+    const filteredWords = DATA.coloringWords.filter((w) => {
+      if (activeColorCat === "all") return true;
+      if (activeColorCat === "brothers") return BROTHER_WORD_IDS.has(w.id);
+      return (w.world || "world_1") === activeColorCat;
+    });
+    const sortedWords = [...filteredWords].sort((a, b) => {
+      const aBro = BROTHER_WORD_IDS.has(a.id) ? 0 : 1;
+      const bBro = BROTHER_WORD_IDS.has(b.id) ? 0 : 1;
+      if (activeColorCat === "all" && aBro !== bBro) return aBro - bBro;
       const aMatch = (a.world || "world_1") === pref ? 0 : 1;
       const bMatch = (b.world || "world_1") === pref ? 0 : 1;
       return aMatch - bMatch;
@@ -1322,7 +1338,7 @@
       const worldTag = worldEmojiMap[w.world] || "";
       card.innerHTML = `
         ${visual}
-        <div class="stage-num">${isDone ? "⭐ 완성!" : isUnlocked ? `${worldTag}🎨 열림` : `🔒 물감 ${w.cost}개`}</div>
+        <div class="stage-num">${isDone ? "👑 완성!" : isUnlocked ? `${worldTag}🎨 열림` : `🔒 물감 ${w.cost}개`}</div>
         <div class="stage-ko">${w.ko}</div>
         <div class="stage-vi">${w.vi}</div>
       `;
@@ -1343,8 +1359,9 @@
           openRewardModal({
             img: "./assets/kkoryong.png",
             title: `물감이 ${w.cost - state.paint}개 더 필요해요! 🎨`,
-            desc: "숫자 디펜스를 한 판 놀면 마법 물감을 5개 이상 받을 수 있어요!",
+            desc: "카드 뒤집기나 숫자 놀이를 한 판 놀면 마법 물감을 받을 수 있어요!",
             buttons: [
+              { label: "🃏 카드 뒤집기로 물감 모으기!", cls: "candy-btn candy-pink", onClick: () => openMemoryGame(memCurrentPairs, memCurrentTheme) },
               { label: "🛡️ 숫자 디펜스로 물감 모으기!", cls: "candy-btn candy-green", onClick: () => openDefenseMenu() },
               { label: "닫기", cls: "back-btn", onClick: null },
             ],
@@ -5646,9 +5663,18 @@
   const btnMemBackPlay = document.getElementById("btnMemBackPlay");
   if (btnMemBackPlay) btnMemBackPlay.onclick = () => { playSfx("pop", 0.5); showView("viewPlayground"); };
 
+  document.querySelectorAll("#colorCatStrip .color-cat-btn").forEach((btn) => {
+    btn.onclick = () => {
+      playSfx("pop", 0.45, 1.1);
+      openColorMenu(null, btn.getAttribute("data-colorcat") || "all");
+    };
+  });
+
   document.querySelectorAll("[data-nav]").forEach((el) => {
     el.onclick = () => {
       const dest = el.getAttribute("data-nav");
+      playSfx("pop", 0.45);
+      if (dest === "playground") showView("viewPlayground");
       if (dest === "home") showView("viewHome");
       if (dest === "colorMenu") openColorMenu();
     };
