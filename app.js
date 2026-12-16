@@ -5791,6 +5791,66 @@
     naryong:   { breathRate: 1.65, breathAmp: 0.92, walkSpeed: 0.30, hopPower: 1.32, sigName: "sleepy_nod",  greeting: "흐암~ 나룡이랑 포근하게 놀아요... 💤💛" },
   };
 
+  // Pixel-exact normalized (0..1) anatomical rig coordinates measured directly from each sprite PNG!
+  const CHAR_RIGS = {
+    gwiryeong: {
+      spriteScale: 1.0,
+      tiaraX: 0.495, tiaraY: 0.132, tiaraScale: 0.34, tiaraRot: -0.04,
+      eyeX: 0.462,   eyeY: 0.280,   eyeSpan: 0.188,   eyeRot: 0.04,
+      bowX: 0.335,   bowY: 0.185,   bowRot: -0.42,
+      handX: 0.365,  handY: 0.625,  wandFlip: -1,     wandRot: -0.24, wandScale: 0.42,
+      cheekX: 0.462, cheekY: 0.360, cheekSpan: 0.17,
+    },
+    kkoryong: {
+      spriteScale: 1.0,
+      tiaraX: 0.495, tiaraY: 0.136, tiaraScale: 0.33, tiaraRot: 0.0,
+      eyeX: 0.492,   eyeY: 0.276,   eyeSpan: 0.188,   eyeRot: 0.0,
+      bowX: 0.635,   bowY: 0.185,   bowRot: 0.42,
+      handX: 0.595,  handY: 0.628,  wandFlip: 1,      wandRot: 0.24,  wandScale: 0.42,
+      cheekX: 0.492, cheekY: 0.350, cheekSpan: 0.17,
+    },
+    ttungryong: {
+      spriteScale: 1.0,
+      tiaraX: 0.490, tiaraY: 0.102, tiaraScale: 0.35, tiaraRot: 0.0,
+      eyeX: 0.485,   eyeY: 0.250,   eyeSpan: 0.205,   eyeRot: 0.03,
+      bowX: 0.648,   bowY: 0.158,   bowRot: 0.42,
+      handX: 0.725,  handY: 0.545,  wandFlip: 1,      wandRot: 0.18,  wandScale: 0.42,
+      cheekX: 0.485, cheekY: 0.330, cheekSpan: 0.18,
+    },
+    naryong: {
+      spriteScale: 1.0,
+      tiaraX: 0.515, tiaraY: 0.098, tiaraScale: 0.33, tiaraRot: 0.06,
+      eyeX: 0.452,   eyeY: 0.342,   eyeSpan: 0.178,   eyeRot: 0.06,
+      bowX: 0.675,   bowY: 0.182,   bowRot: 0.42,
+      handX: 0.660,  handY: 0.680,  wandFlip: 1,      wandRot: 0.20,  wandScale: 0.42,
+      cheekX: 0.452, cheekY: 0.405, cheekSpan: 0.16,
+    },
+    kkoryong_run1: {
+      spriteScale: 0.86,
+      tiaraX: 0.675, tiaraY: 0.060, tiaraScale: 0.38, tiaraRot: 0.06,
+      eyeX: 0.745,   eyeY: 0.240,   eyeSpan: 0.215,   eyeRot: 0.04,
+      bowX: 0.530,   bowY: 0.115,   bowRot: -0.32,
+      handX: 0.735,  handY: 0.585,  wandFlip: 1,      wandRot: 0.18,  wandScale: 0.44,
+      cheekX: 0.745, cheekY: 0.330, cheekSpan: 0.19,
+    },
+    kkoryong_run2: {
+      spriteScale: 0.86,
+      tiaraX: 0.685, tiaraY: 0.060, tiaraScale: 0.38, tiaraRot: 0.06,
+      eyeX: 0.755,   eyeY: 0.240,   eyeSpan: 0.215,   eyeRot: 0.04,
+      bowX: 0.535,   bowY: 0.115,   bowRot: -0.32,
+      handX: 0.875,  handY: 0.515,  wandFlip: 1,      wandRot: 0.16,  wandScale: 0.44,
+      cheekX: 0.755, cheekY: 0.330, cheekSpan: 0.19,
+    },
+    kkoryong_jump: {
+      spriteScale: 0.86,
+      tiaraX: 0.575, tiaraY: 0.060, tiaraScale: 0.38, tiaraRot: 0.02,
+      eyeX: 0.640,   eyeY: 0.220,   eyeSpan: 0.215,   eyeRot: 0.02,
+      bowX: 0.435,   bowY: 0.110,   bowRot: -0.34,
+      handX: 0.845,  handY: 0.395,  wandFlip: 1,      wandRot: 0.22,  wandScale: 0.44,
+      cheekX: 0.640, cheekY: 0.310, cheekSpan: 0.19,
+    },
+  };
+
   const toyBgLand = new Image(); toyBgLand.src = "./assets/bg_magic_stage.jpg";
   const toyBgPort = new Image(); toyBgPort.src = "./assets/bg_magic_stage_portrait.jpg";
   const toyEggImg = new Image(); toyEggImg.src = "./assets/sprite_heart_egg.png";
@@ -6623,25 +6683,33 @@
   // ==================== LIVE2D-STYLE 24-STRIP ORGANIC SPINE MESH RENDERER ====================
   // Keeps 100% of our official 4-brother master artwork while giving real squishy spine bending,
   // belly breathing, secondary head-lag follow-through, and elastic jelly physics!
-  function drawLivingCharacterMesh(ctx, spr, pose, charSize) {
+  function drawLivingCharacterMesh(ctx, spr, pose, charSize, rigKey = "gwiryeong") {
+    const rig = CHAR_RIGS[rigKey] || CHAR_RIGS.gwiryeong;
+    const effSize = charSize * (rig.spriteScale || 1.0);
     const { footX, footY, sx, sy, bend, headLag, tilt, facingScale, breath, jelly, chewPulse } = pose;
     const sw = spr.naturalWidth;
     const sh = spr.naturalHeight;
-    const drawH = charSize * sy;
+    const drawH = effSize * sy;
     const STRIPS = 16;
     const facingSign = facingScale >= 0 ? 1 : -1;
     const absFace = Math.max(0.12, Math.abs(facingScale));
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
-    // Helper: compute horizontal curve offset at normalized vertical position u (0 = crown, 1 = feet)
+    // Horizontal spine curve at normalized sprite Y (u = 0 top, u = 1 bottom/feet)
     function sliceCurveX(u) {
-      const inv = 1 - u; // 0 at feet (pinned!), 1 at crown
-      const spineCurve = bend * (inv * inv) * (charSize * 0.20);
+      const inv = 1 - u;
+      const spineCurve = bend * (inv * inv) * (effSize * 0.20);
       const upperFactor = Math.max(0, 1 - u / 0.65);
-      const secondaryLag = (headLag - bend) * Math.pow(upperFactor, 1.7) * (charSize * 0.22);
-      const jellyWave = jelly * Math.sin(u * 5.8 - toy.t * 23) * inv * (charSize * 0.042);
+      const secondaryLag = (headLag - bend) * Math.pow(upperFactor, 1.7) * (effSize * 0.22);
+      const jellyWave = jelly * Math.sin(u * 5.8 - toy.t * 23) * inv * (effSize * 0.042);
       return spineCurve + secondaryLag + jellyWave;
+    }
+
+    function localScaleAt(u) {
+      const bellyBell = Math.exp(-Math.pow((u - 0.60) / 0.24, 2));
+      const chewBell = Math.exp(-Math.pow((u - 0.42) / 0.16, 2));
+      return sx * (1 + breath * 0.042 * bellyBell + chewPulse * 0.068 * chewBell);
     }
 
     ctx.save();
@@ -6657,11 +6725,8 @@
     for (let i = 0; i < STRIPS; i++) {
       const u = (i + 0.5) / STRIPS;
       const offsetX = sliceCurveX(u);
-      // Organic breathing belly expansion around torso (u ~= 0.60) + mouth chew around u ~= 0.42
-      const bellyBell = Math.exp(-Math.pow((u - 0.60) / 0.24, 2));
-      const chewBell = Math.exp(-Math.pow((u - 0.42) / 0.16, 2));
-      const localSx = sx * (1 + breath * 0.042 * bellyBell + chewPulse * 0.068 * chewBell);
-      const dw = charSize * localSx * absFace;
+      const localSx = localScaleAt(u);
+      const dw = effSize * localSx * absFace;
       const dy = -drawH + i * stripDestH;
       const sySrc = i * stripSrcH;
 
@@ -6675,13 +6740,14 @@
 
     ctx.filter = "none";
 
-    // Subtle soft rosy cheek blush when happy/petted/shy (never obscures eyes or artwork!)
+    // Subtle soft rosy cheek blush mapped directly to this character's exact cheek coordinates!
     if (toy.anim.blush > 0.06) {
-      const cheekU = 0.40;
-      const cxLocal = sliceCurveX(cheekU);
+      const cheekU = rig.cheekY || 0.36;
+      const localSx = localScaleAt(cheekU);
+      const cxLocal = sliceCurveX(cheekU) + ((rig.cheekX || 0.5) - 0.5) * effSize * localSx * facingScale;
       const cyLocal = -drawH * (1 - cheekU);
-      const cheekSpread = charSize * 0.17 * sx * absFace;
-      const cheekR = charSize * 0.068;
+      const cheekSpread = effSize * (rig.cheekSpan || 0.17) * localSx * absFace;
+      const cheekR = effSize * 0.064;
       ctx.save();
       ctx.globalAlpha = Math.min(0.52, toy.anim.blush * 0.48);
       [-cheekSpread, cheekSpread].forEach((ox) => {
@@ -6698,34 +6764,42 @@
 
     ctx.restore();
 
-    // Transform key anchor points (crown, center, side-hand) back into canvas world coordinates
+    // Exact World-Space Rig Point Mapper (transforms any sprite (uX, uY) identically to the Live2D mesh!)
     const cosT = Math.cos(tilt);
     const sinT = Math.sin(tilt);
-    function toWorld(lx, ly) {
-      return {
-        x: footX + lx * cosT - ly * sinT,
-        y: footY + lx * sinT + ly * cosT,
-      };
+    function mapSpritePoint(uX, uY) {
+      const localSx = localScaleAt(uY);
+      const lx = sliceCurveX(uY) + (uX - 0.5) * effSize * localSx * facingScale;
+      const ly = -drawH * (1 - uY);
+      const wx = footX + lx * cosT - ly * sinT;
+      const wy = footY + lx * sinT + ly * cosT;
+      const uTop = Math.max(0, uY - 0.11);
+      const uBot = Math.min(1, uY + 0.11);
+      const dxSlope = sliceCurveX(uTop) - sliceCurveX(uBot);
+      const localRot = tilt + Math.atan2(dxSlope, Math.max(10, drawH * (uBot - uTop))) * 0.85;
+      return { x: wx, y: wy, rot: localRot, localSx };
     }
 
-    const headU = 0.06;
-    const headLocalX = sliceCurveX(headU);
-    const headLocalY = -drawH * (1 - headU);
-    const headW = toWorld(headLocalX, headLocalY);
-    const midW = toWorld(sliceCurveX(0.50), -drawH * 0.50);
-    const handW = toWorld(sliceCurveX(0.54) + facingSign * charSize * 0.46, -drawH * 0.48);
-    // Estimate local tangent angle at the head so Tiara/Bow tilt organically with the curving spine!
-    const dxSlope = sliceCurveX(0.02) - sliceCurveX(0.24);
-    const headRot = tilt + Math.atan2(dxSlope, drawH * 0.22) * 0.85;
+    const tiaraPt = mapSpritePoint(rig.tiaraX, rig.tiaraY);
+    const eyePt   = mapSpritePoint(rig.eyeX, rig.eyeY);
+    const bowPt   = mapSpritePoint(rig.bowX, rig.bowY);
+    const handPt  = mapSpritePoint(rig.handX, rig.handY);
+    const midPt   = mapSpritePoint(0.50, 0.50);
 
     return {
-      headX: headW.x,
-      headY: headW.y,
-      headRot,
-      centerX: midW.x,
-      centerY: midW.y,
-      handX: handW.x,
-      handY: handW.y,
+      rig,
+      effSize,
+      headX: tiaraPt.x,
+      headY: tiaraPt.y,
+      headRot: tiaraPt.rot,
+      tiaraPt,
+      eyePt,
+      bowPt,
+      handPt,
+      centerX: midPt.x,
+      centerY: midPt.y,
+      handX: handPt.x,
+      handY: handPt.y,
       footX,
       footY,
       drawH,
@@ -6767,85 +6841,170 @@
   }
 
   function drawToyAccessoriesFront(ctx, anchor, charSize, t, dt) {
-    const sc = charSize / 250;
-    const A = toy.anim;
+    const rig = anchor.rig || CHAR_RIGS.gwiryeong;
+    const effSize = anchor.effSize || charSize;
+    const sc = effSize / 250;
 
-    // 1. Real Pixar 3D Jeweled Golden Heart Tiara — locked smoothly to deformed head & tilt!
-    if (toy.equipped.has("tiara") && propTiaraImg.complete && propTiaraImg.naturalWidth > 0) {
-      const tw = charSize * 0.45 * Math.max(0.25, anchor.absFace);
-      const th = (charSize * 0.45) * (propTiaraImg.naturalHeight / propTiaraImg.naturalWidth);
-      const yOff = toy.charId === "naryong" ? -charSize * 0.04 : toy.charId === "gwiryeong" ? -charSize * 0.01 : charSize * 0.01;
+    // 1. Real Pixar 3D Jeweled Golden Heart Tiara — locked to exact crown pixel rig!
+    if (toy.equipped.has("tiara") && propTiaraImg.complete && propTiaraImg.naturalWidth > 0 && anchor.tiaraPt) {
+      const pt = anchor.tiaraPt;
+      const baseW = effSize * (rig.tiaraScale || 0.35);
+      const tw = baseW * Math.max(0.22, anchor.absFace);
+      const th = baseW * (propTiaraImg.naturalHeight / propTiaraImg.naturalWidth);
       ctx.save();
-      ctx.translate(anchor.headX, anchor.headY + yOff);
-      ctx.rotate(anchor.headRot);
-      ctx.shadowColor = "rgba(180, 83, 9, 0.35)";
-      ctx.shadowBlur = 10;
-      ctx.drawImage(propTiaraImg, -tw / 2, -th * 0.62, tw, th);
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rot + (rig.tiaraRot || 0) * anchor.facingSign);
+      ctx.shadowColor = "rgba(180, 83, 9, 0.34)";
+      ctx.shadowBlur = 9;
+      // Sit the base band of the tiara directly onto the crown contour
+      ctx.drawImage(propTiaraImg, -tw / 2, -th * 0.72, tw, th);
       ctx.restore();
     }
 
-    // 2. Cute Pink Ribbon Bow — head-tracked!
-    if (toy.equipped.has("bow")) {
+    // 2. Glossy 3D-Shaded Pink Ribbon Bow — locked neatly to side-of-head pixel rig!
+    if (toy.equipped.has("bow") && anchor.bowPt) {
+      const pt = anchor.bowPt;
+      const bsc = sc * 0.72;
       ctx.save();
-      ctx.translate(anchor.headX, anchor.headY);
-      ctx.rotate(anchor.headRot + 0.24 * anchor.facingSign);
-      ctx.translate(anchor.facingSign * 46 * sc * anchor.absFace, 12 * sc);
-      ctx.fillStyle = "#FF4D94";
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rot + (rig.bowRot || 0.36) * anchor.facingSign);
+      ctx.scale(Math.max(0.25, anchor.absFace), 1);
+      ctx.shadowColor = "rgba(190, 24, 93, 0.32)";
+      ctx.shadowBlur = 7;
+      // Left & right plump bow loops with glossy gradient
+      const loopGrad = ctx.createLinearGradient(0, -14 * bsc, 0, 14 * bsc);
+      loopGrad.addColorStop(0, "#F9A8D4");
+      loopGrad.addColorStop(0.5, "#EC4899");
+      loopGrad.addColorStop(1, "#BE185D");
+      ctx.fillStyle = loopGrad;
       ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 3 * sc;
+      ctx.lineWidth = 2.4 * bsc;
       ctx.beginPath();
-      ctx.ellipse(-20 * sc, 0, 22 * sc, 14 * sc, -0.25, 0, Math.PI * 2);
+      ctx.ellipse(-16 * bsc, 0, 17 * bsc, 11 * bsc, -0.22, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
       ctx.beginPath();
-      ctx.ellipse(20 * sc, 0, 22 * sc, 14 * sc, 0.25, 0, Math.PI * 2);
+      ctx.ellipse(16 * bsc, 0, 17 * bsc, 11 * bsc, 0.22, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#FDE047";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
       ctx.beginPath();
-      ctx.arc(0, 0, 9 * sc, 0, Math.PI * 2);
+      ctx.ellipse(-16 * bsc, -3.5 * bsc, 8 * bsc, 3.2 * bsc, -0.22, 0, Math.PI * 2);
+      ctx.ellipse(16 * bsc, -3.5 * bsc, 8 * bsc, 3.2 * bsc, 0.22, 0, Math.PI * 2);
+      ctx.fill();
+      const knotGrad = ctx.createRadialGradient(-2 * bsc, -2 * bsc, 1, 0, 0, 8.5 * bsc);
+      knotGrad.addColorStop(0, "#FEF9C3");
+      knotGrad.addColorStop(0.55, "#FACC15");
+      knotGrad.addColorStop(1, "#D97706");
+      ctx.fillStyle = knotGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 7.8 * bsc, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
       ctx.restore();
     }
 
-    // 3. Star Sunglasses — head-tracked!
-    if (toy.equipped.has("shades")) {
+    // 3. Glossy Pixar-Style Sunglasses — DEAD-CENTER ON EACH DRAGON'S REAL PUPILS!
+    if (toy.equipped.has("shades") && anchor.eyePt) {
+      const pt = anchor.eyePt;
+      const span = effSize * (rig.eyeSpan || 0.19) * pt.localSx;
+      const halfSpan = span * 0.5;
+      const lensRx = span * 0.43;
+      const lensRy = span * 0.36;
       ctx.save();
-      ctx.translate(anchor.headX, anchor.headY);
-      ctx.rotate(anchor.headRot);
-      ctx.translate(0, charSize * 0.25);
-      ctx.scale(Math.max(0.2, anchor.absFace), 1);
-      ctx.strokeStyle = "#FDE047";
-      ctx.lineWidth = 3.5 * sc;
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rot + (rig.eyeRot || 0) * anchor.facingSign);
+      ctx.scale(Math.max(0.18, anchor.absFace), 1);
+
+      // Subtle golden temple arms curving back toward sides of face
+      ctx.strokeStyle = "#F59E0B";
+      ctx.lineWidth = Math.max(2.2, 3.0 * sc);
+      ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(-20 * sc, 0);
-      ctx.lineTo(20 * sc, 0);
+      ctx.moveTo(-halfSpan - lensRx * 0.85, -lensRy * 0.15);
+      ctx.lineTo(-halfSpan - lensRx * 1.28, -lensRy * 0.32);
+      ctx.moveTo(halfSpan + lensRx * 0.85, -lensRy * 0.15);
+      ctx.lineTo(halfSpan + lensRx * 1.28, -lensRy * 0.32);
       ctx.stroke();
-      [-30 * sc, 30 * sc].forEach((ox) => {
-        ctx.fillStyle = "rgba(236, 72, 153, 0.86)";
-        drawStarShape(ctx, ox, 0, 21 * sc);
+
+      // Curved golden nose bridge
+      ctx.strokeStyle = "#FDE047";
+      ctx.lineWidth = Math.max(2.5, 3.6 * sc);
+      ctx.beginPath();
+      ctx.moveTo(-halfSpan + lensRx * 0.78, -lensRy * 0.18);
+      ctx.quadraticCurveTo(0, -lensRy * 0.55, halfSpan - lensRx * 0.78, -lensRy * 0.18);
+      ctx.stroke();
+
+      // Left & right rounded-cat-eye glossy tinted lenses directly over left & right eyes!
+      ctx.shadowColor = "rgba(30, 27, 75, 0.35)";
+      ctx.shadowBlur = 6;
+      [-halfSpan, halfSpan].forEach((ox, idx) => {
+        const tiltLens = idx === 0 ? -0.08 : 0.08;
+        ctx.save();
+        ctx.translate(ox, 0);
+        ctx.rotate(tiltLens);
+
+        // Dark glossy sunset-violet lens gradient
+        const lg = ctx.createLinearGradient(0, -lensRy, 0, lensRy);
+        lg.addColorStop(0, "rgba(30, 27, 75, 0.90)");
+        lg.addColorStop(0.55, "rgba(109, 40, 217, 0.82)");
+        lg.addColorStop(1, "rgba(236, 72, 153, 0.78)");
+        ctx.fillStyle = lg;
+
+        // Golden outer frame
+        const fg = ctx.createLinearGradient(0, -lensRy, 0, lensRy);
+        fg.addColorStop(0, "#FEF08A");
+        fg.addColorStop(0.5, "#F59E0B");
+        fg.addColorStop(1, "#F472B6");
+        ctx.strokeStyle = fg;
+        ctx.lineWidth = Math.max(2.6, 3.8 * sc);
+
+        ctx.beginPath();
+        ctx.ellipse(0, 0, lensRx, lensRy, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+
+        // Crisp diagonal specular sunlight reflection inside lens
+        ctx.shadowBlur = 0;
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(0, 0, lensRx * 0.88, lensRy * 0.88, 0, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.36)";
+        ctx.beginPath();
+        ctx.moveTo(-lensRx * 0.75, -lensRy);
+        ctx.lineTo(-lensRx * 0.15, -lensRy);
+        ctx.lineTo(-lensRx * 0.65, lensRy);
+        ctx.lineTo(-lensRx * 1.15, lensRy);
+        ctx.closePath();
+        ctx.fill();
+        // Tiny sparkling white glint dot
+        ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+        ctx.beginPath();
+        ctx.ellipse(-lensRx * 0.36, -lensRy * 0.34, lensRx * 0.18, lensRy * 0.11, -0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.restore();
       });
+
       ctx.restore();
     }
 
-    // 4. Real Pixar 3D Golden Heart Scepter Wand — gently spring-trails beside the moving dragon!
-    if (!A.wandInit) {
-      A.wandX.v = anchor.handX;
-      A.wandY.v = anchor.handY;
-      A.wandInit = true;
-    }
-    stepSpring(A.wandX, anchor.handX, dt, 75, 11);
-    stepSpring(A.wandY, anchor.handY + Math.sin(t * 3.8) * (10 * sc), dt, 75, 11);
-
-    if (toy.equipped.has("wand") && propWandImg.complete && propWandImg.naturalWidth > 0) {
-      const wh = charSize * 0.54;
+    // 4. Real Pixar 3D Golden Heart Scepter Wand — HELD DIRECTLY IN THE DRAGON'S REAL PAW!
+    if (toy.equipped.has("wand") && propWandImg.complete && propWandImg.naturalWidth > 0 && anchor.handPt) {
+      const pt = anchor.handPt;
+      const wh = effSize * (rig.wandScale || 0.42);
       const ww = wh * (propWandImg.naturalWidth / propWandImg.naturalHeight);
+      const wFlip = (rig.wandFlip || 1) * anchor.facingSign;
+      // Gentle living wrist wave (anchored right at the paw grip, NEVER drifting off into empty air!)
+      const wristWave = Math.sin(t * (toy.danceOn ? 8.5 : 3.4)) * (toy.danceOn ? 0.18 : 0.08);
+
       ctx.save();
-      ctx.translate(A.wandX.v, A.wandY.v);
-      ctx.rotate(Math.sin(t * 3.1) * 0.14 + (A.wandX.vel / 900) * 0.35);
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rot + (rig.wandRot || 0.16) * wFlip + wristWave);
+      ctx.scale(wFlip * Math.max(0.30, anchor.absFace), 1);
       ctx.shadowColor = "rgba(244, 114, 182, 0.42)";
-      ctx.shadowBlur = 14;
-      ctx.drawImage(propWandImg, -ww / 2, -wh / 2, ww, wh);
+      ctx.shadowBlur = 12;
+      // Pivot at exact golden shaft grip coordinate (0.24w, 0.72h) measured from prop_wand_3d.png!
+      ctx.drawImage(propWandImg, -ww * 0.24, -wh * 0.72, ww, wh);
       ctx.restore();
     }
   }
@@ -7004,15 +7163,22 @@
       ctx.fill();
       ctx.restore();
 
-      // Select character sprite (for Kkoryong, clean hysteresis prevents walk/jump frame flicker!)
+      // Select character sprite & matching pixel-exact rig key!
       let spr = toyCharImgs[toy.charId] || toyCharImgs.gwiryeong;
+      let rigKey = toy.charId;
       if (toy.charId === "kkoryong") {
         if (!toy.anim.onGround && pose.jumpHeight > charSize * 0.14 && toyKkJump.complete && toyKkJump.naturalWidth > 0) {
           spr = toyKkJump;
+          rigKey = "kkoryong_jump";
         } else if (pose.isWalkingNow || toy.danceOn || toy.reactType === "giggle" || toy.reactType === "spicy") {
           const strideIdx = Math.floor((pose.isWalkingNow ? toy.anim.stepPhase / Math.PI : toy.t * 5.2)) % 2;
-          if (strideIdx === 0 && toyKkRun1.complete && toyKkRun1.naturalWidth > 0) spr = toyKkRun1;
-          else if (toyKkRun2.complete && toyKkRun2.naturalWidth > 0) spr = toyKkRun2;
+          if (strideIdx === 0 && toyKkRun1.complete && toyKkRun1.naturalWidth > 0) {
+            spr = toyKkRun1;
+            rigKey = "kkoryong_run1";
+          } else if (toyKkRun2.complete && toyKkRun2.naturalWidth > 0) {
+            spr = toyKkRun2;
+            rigKey = "kkoryong_run2";
+          }
         }
       }
 
@@ -7022,7 +7188,7 @@
 
       let anchor = approxAnchor;
       if (spr && spr.complete && spr.naturalWidth > 0) {
-        anchor = drawLivingCharacterMesh(ctx, spr, pose, charSize);
+        anchor = drawLivingCharacterMesh(ctx, spr, pose, charSize, rigKey);
         toy.anim.lastCenterX = anchor.centerX;
         toy.anim.lastCenterY = anchor.centerY;
         toy.anim.lastFootX = anchor.footX;
