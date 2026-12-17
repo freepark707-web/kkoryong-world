@@ -24,20 +24,12 @@
       { cat: "vowels",     ko: "한글 모음 ㅏ~ㅣ 쓰기",   vi: "Tập viết nguyên âm",  emoji: "✨" },
     ];
     const focusGames = [
-      { kind: "ddr",    ko: "꼬룡이 DDR 리듬 댄스 1곡",  vi: "Nhảy DDR Kkoryong 1 bài", emoji: "🕺" },
       { kind: "shadow", ko: "그림자 짝맞추기 1판",       vi: "Tìm bóng đúng 1 vòng", emoji: "👤" },
       { kind: "memory", ko: "듣고 카드 찾기 1판",        vi: "Nghe tìm thẻ 1 vòng",  emoji: "🃏" },
       { kind: "puzzle", ko: "꼬룡이 조각 퍼즐 1판",      vi: "Xếp hình 1 bức tranh", emoji: "🧩" },
     ];
-    const storyBooks = [
-      { idx: 0, ko: "꼬룡이의 무지개 비눗방울 동화",     vi: "Truyện Bong Bóng Kkoryong",  emoji: "🫧" },
-      { idx: 1, ko: "뚱룡이의 무지개 도넛 동화",         vi: "Truyện Bánh Donut Ttungryong", emoji: "🍩" },
-      { idx: 2, ko: "나룡이의 밤하늘 별빛 동화",         vi: "Truyện Ngắm Sao Naryong",    emoji: "🌙" },
-      { idx: 3, ko: "귀룡이의 반짝 거울 동화",           vi: "Truyện Chiếc Gương Gwiryeong", emoji: "🪞" },
-    ];
     const tPick = traceCats[seed % traceCats.length];
     const fPick = focusGames[seed % focusGames.length];
-    const sPick = storyBooks[seed % storyBooks.length];
 
     return [
       {
@@ -73,15 +65,17 @@
       },
       {
         step: 3,
-        key: "story",
-        emoji: sPick.emoji,
-        titleKo: `3단계 · ${sPick.ko}`,
-        titleVi: `Bước 3 · ${sPick.vi}`,
-        subKo: "4형제 그림책을 끝까지 넘기며 읽어요!",
-        subVi: "Đọc hết cuốn truyện tranh 4 anh em nhé!",
+        key: "music",
+        emoji: "🕺",
+        titleKo: "3단계 · 꼬룡이 DDR 리듬 댄스 1곡",
+        titleVi: "Bước 3 · Nhảy DDR Kkoryong 1 bài",
+        subKo: "👶 아기 모드로 4형제와 신나게 춤춰요!",
+        subVi: "Nhảy thật vui cùng 4 anh em nhé!",
         color: "#EC4899",
         launch: () => {
-          if (window.KKORYONG_STORYBOOK) window.KKORYONG_STORYBOOK.open(sPick.idx);
+          const api = getApi();
+          if (api && api.openMusic) api.openMusic("ddr");
+          else if (window.KKORYONG_MUSIC) window.KKORYONG_MUSIC.open("ddr");
         },
       },
     ];
@@ -93,7 +87,7 @@
     const st = api.getState();
     const today = getTodayKey();
     if (!st.dailyAdventure || st.dailyAdventure.date !== today) {
-      st.dailyAdventure = { date: today, done: { trace: false, focus: false, story: false }, chestClaimed: false };
+      st.dailyAdventure = { date: today, done: { trace: false, focus: false, music: false }, chestClaimed: false };
       api.saveState();
     }
     return st.dailyAdventure;
@@ -101,7 +95,7 @@
 
   function getProgressCount() {
     const d = ensureDailyState();
-    return (d.done.trace ? 1 : 0) + (d.done.focus ? 1 : 0) + (d.done.story ? 1 : 0);
+    return (d.done.trace ? 1 : 0) + (d.done.focus ? 1 : 0) + (d.done.music ? 1 : 0);
   }
 
   function markStepDone(stepKey) {

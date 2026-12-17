@@ -581,7 +581,7 @@
       api.playSfx("fanfare", 0.78);
       if (stars >= 2) api.awardRandomSticker();
       if (window.KKORYONG_ADVENTURE && window.KKORYONG_ADVENTURE.markStepDone) {
-        window.KKORYONG_ADVENTURE.markStepDone("focus");
+        window.KKORYONG_ADVENTURE.markStepDone("music");
       }
     }
 

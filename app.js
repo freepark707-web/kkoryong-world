@@ -2429,15 +2429,7 @@
     traceChip.textContent = isVi ? "✏️ Tập Viết" : "✏️ 한글·숫자 쓰기";
     traceChip.onclick = () => { playSfx("pop", 0.52, 1.1); if (window.KKORYONG_TRACING) window.KKORYONG_TRACING.open(); };
     wrap.appendChild(traceChip);
-    // v25: Interactive Read-Along Storybook Theater chip!
-    const storyChip = document.createElement("button");
-    storyChip.className = "loc-chip";
-    storyChip.style.background = "linear-gradient(135deg,#FCE7F3,#FFEDD5)";
-    storyChip.style.borderColor = "#EC4899";
-    storyChip.style.color = "#9D174D";
-    storyChip.textContent = isVi ? "📖 Truyện Tranh" : "📖 꼬룡이 동화극장";
-    storyChip.onclick = () => { playSfx("sparkle", 0.55, 1.1); if (window.KKORYONG_STORYBOOK) window.KKORYONG_STORYBOOK.open(); };
-    wrap.appendChild(storyChip);
+    // (Storybook chip removed per user directive)
     const enterBtn = document.getElementById("btnEnterNearby");
     if (enterBtn && worldState.nearbyLoc) {
       enterBtn.textContent = isVi
@@ -8474,7 +8466,7 @@
     if (bAdv) bAdv.onclick = () => { playSfx("sparkle", 0.6, 1.15); if (window.KKORYONG_ADVENTURE) window.KKORYONG_ADVENTURE.open(); };
     const bMus = document.getElementById("btnToyToMusic");
     if (bMus) bMus.onclick = () => { playSfx("sparkle", 0.6, 1.15); if (window.KKORYONG_MUSIC) window.KKORYONG_MUSIC.open("ddr"); };
-    const bSty = document.getElementById("btnToyToStory");
+    const bSty = null; // Storybook removed
     if (bSty) bSty.onclick = () => { playSfx("sparkle", 0.58, 1.12); if (window.KKORYONG_STORYBOOK) window.KKORYONG_STORYBOOK.open(); };
     const bTrc = document.getElementById("btnToyToTrace");
     if (bTrc) bTrc.onclick = () => { playSfx("pop", 0.55, 1.15); if (window.KKORYONG_TRACING) window.KKORYONG_TRACING.open(); };
@@ -9192,7 +9184,7 @@
     setTxt("btnToyToMemory",   "🃏 카드",      "🃏 Thẻ nhớ");
     setTxt("btnToyToPuzzle",   "🧩 퍼즐",      "🧩 Xếp hình");
     setTxt("btnToyToColor",    "🎨 색칠",      "🎨 Tô màu");
-    setTxt("btnToyToStory",    "📖 동화",      "📖 Truyện");
+    // Storybook button removed
     setTxt("btnToyToStickers", "📒 스티커",    "📒 Sticker");
     setTxt("btnToyToWorld",    "🗺️ 마을",      "🗺️ Làng");
 
