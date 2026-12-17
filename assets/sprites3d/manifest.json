@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "cellSize": 256,
   "marginPx": 14,
   "characters": {
@@ -43,15 +43,15 @@
         "frames": 12,
         "fps": 11,
         "pingPong": true,
-        "footYRatio": 0.9436,
+        "footYRatio": 0.9358,
         "minMarginPx": 13
       },
       "dance": {
         "src": "./assets/sprites3d/gwiryeong_dance.webp",
         "frames": 12,
-        "fps": 11,
+        "fps": 10,
         "pingPong": true,
-        "footYRatio": 0.9445,
+        "footYRatio": 0.9446,
         "minMarginPx": 13
       }
     },

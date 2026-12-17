@@ -4,7 +4,7 @@
  * Supports: kkoryong, gwiryeong, ttungryong, naryong x (idle | walk | dance)
  */
 (function () {
-  const VERSION = "29";
+  const VERSION = "30";
   const CELL = 256;
 
   // Fallback static specs (instantly ready before manifest.json resolves, synced with manifest.json)
