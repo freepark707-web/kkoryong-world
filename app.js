@@ -3066,7 +3066,15 @@
     bubbleRaf = null;
   }
 
+  function getBubbleLogicalSize() {
+    const cv = document.getElementById("bubbleCanvas");
+    if (!cv) return { W: 380, H: 480 };
+    const r = cv.getBoundingClientRect();
+    return { W: Math.max(260, Math.round(r.width || 380)), H: Math.max(260, Math.round(r.height || 480)) };
+  }
+
   function pickBubbleRound() {
+    if (!bubbleGame) return;
     const wId = (bubbleGame && bubbleGame.worldId) || "world_1";
     const kkoryongs = DATA.coloringWords.filter((w) => ["kkoryong", "ttungryong", "gwiryeong", "naryong"].includes(w.id));
     let basePool = [...DATA.coloringWords];
@@ -3085,24 +3093,42 @@
     bubbleGame.target = target;
     bubbleGame.roundT = 0;
     bubbleGame.wrongs = 0;
+    bubbleGame.roundLocked = false;
     document.getElementById("bubbleTargetLabel").textContent = `${target.ko} · ${target.vi}`;
 
-    // Spawn 5 giant floating iridescent bubbles spaced nicely across canvas
-    const xs = [135, 305, 480, 655, 825];
-    bubbleGame.bubbles = choices.map((w, i) => ({
-      word: w,
-      x: xs[i] + (Math.random() * 24 - 12),
-      y: 340 + Math.random() * 95,
-      r: 58,
-      vy: 24 + Math.random() * 16,
-      phase: Math.random() * Math.PI * 2,
-      wobble: 0,
-      hue: [195, 330, 45, 145, 270][i % 5],
-    }));
+    // Responsive giant bubbles laid out neatly in exact logical screen space (ZERO letterbox, ZERO offset!)
+    const { W, H } = getBubbleLogicalSize();
+    const isPortrait = H > W * 0.95;
+    const r = Math.max(44, Math.min(64, Math.round(Math.min(W, H) * (isPortrait ? 0.145 : 0.13))));
+    const anchors = isPortrait
+      ? [
+          [0.26, 0.28], [0.74, 0.24],
+          [0.50, 0.50],
+          [0.28, 0.72], [0.74, 0.76],
+        ]
+      : [
+          [0.14, 0.58], [0.32, 0.34], [0.50, 0.62], [0.68, 0.36], [0.86, 0.58],
+        ];
+
+    bubbleGame.bubbles = choices.map((w, i) => {
+      const [fx, fy] = anchors[i % anchors.length];
+      return {
+        word: w,
+        fx,
+        x: W * fx,
+        y: H * fy,
+        r,
+        vy: 18 + Math.random() * 14,
+        phase: Math.random() * Math.PI * 2,
+        wobble: 0,
+        hue: [195, 330, 45, 145, 270][i % 5],
+      };
+    });
     speakWord(target.id);
   }
 
   function startBubbleGame(worldId = "world_1") {
+    stopBubbleLoop();
     showView("viewBubblePlay");
     bubbleGame = {
       worldId: worldId || state.currentWorld || "world_1",
@@ -3115,31 +3141,62 @@
       t: 0,
       roundT: 0,
       wrongs: 0,
+      cheerTimer: 0,
+      roundLocked: false,
       lastTs: performance.now(),
       finished: false,
     };
     document.getElementById("bubbleScoreInfo").textContent = `⭐ 0 / ${bubbleGame.goal}`;
     document.getElementById("bubblePaintInfo").textContent = "🎨 +0";
-    pickBubbleRound();
-    bubbleRaf = requestAnimationFrame(bubbleTick);
+    // Wait 1 frame so viewBubblePlay layout settles to exact real CSS dimensions before spawning bubbles
+    requestAnimationFrame(() => {
+      if (!bubbleGame) return;
+      pickBubbleRound();
+      bubbleGame.lastTs = performance.now();
+      bubbleRaf = requestAnimationFrame(bubbleTick);
+    });
   }
 
   function bubbleTick(ts) {
     if (!bubbleGame) return;
-    const dt = Math.min(0.05, (ts - bubbleGame.lastTs) / 1000);
+    const dt = Math.min(0.05, Math.max(0.001, (ts - bubbleGame.lastTs) / 1000));
     bubbleGame.lastTs = ts;
     bubbleGame.t += dt;
     bubbleGame.roundT = (bubbleGame.roundT || 0) + dt;
+    if (bubbleGame.cheerTimer > 0) bubbleGame.cheerTimer = Math.max(0, bubbleGame.cheerTimer - dt);
 
     const canvas = document.getElementById("bubbleCanvas");
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    const W = canvas.width;
-    const H = canvas.height;
+    const rect = canvas.getBoundingClientRect();
+    const W = Math.max(260, Math.round(rect.width || 380));
+    const H = Math.max(260, Math.round(rect.height || 480));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const targetCW = Math.round(W * dpr);
+    const targetCH = Math.round(H * dpr);
+    if (canvas.width !== targetCW || canvas.height !== targetCH) {
+      canvas.width = targetCW;
+      canvas.height = targetCH;
+      const isP = H > W * 0.95;
+      const newR = Math.max(44, Math.min(64, Math.round(Math.min(W, H) * (isP ? 0.145 : 0.13))));
+      bubbleGame.bubbles.forEach((b) => {
+        b.r = newR;
+        if (b.fx) b.x = W * b.fx;
+        b.y = Math.min(H - newR, Math.max(newR, b.y));
+      });
+    }
 
-    // Illustrated Fairytale Lotus Pond Background!
+    const ctx = canvas.getContext("2d");
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    // Illustrated Fairytale Lotus Pond Background (cover-crop cleanly with ZERO letterbox!)
     if (bgImgs.pond && bgImgs.pond.complete && bgImgs.pond.naturalWidth > 0) {
-      ctx.drawImage(bgImgs.pond, 0, 0, W, H);
+      const iw = bgImgs.pond.naturalWidth;
+      const ih = bgImgs.pond.naturalHeight;
+      const sc = Math.max(W / iw, H / ih);
+      const dw = iw * sc;
+      const dh = ih * sc;
+      ctx.drawImage(bgImgs.pond, (W - dw) * 0.5, (H - dh) * 0.5, dw, dh);
     } else {
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, "#E0F2FE");
@@ -3149,61 +3206,71 @@
       ctx.fillRect(0, 0, W, H);
     }
 
-    // Cute Kkoryong peeking in bottom-left cheering
-    const kim = towerImgs["kkoryong"];
-    if (kim && kim.complete) {
-      const bob = Math.sin(bubbleGame.t * 4) * 5;
-      ctx.drawImage(kim, 16, H - 122 + bob, 108, 108);
+    // Live 3D Animated Kkoryong peeking in bottom-left cheering!
+    const s3d = window.KkoryongSprites3D;
+    const cheerState = bubbleGame.cheerTimer > 0 ? "dance" : "idle";
+    const kkSize = Math.min(110, Math.round(Math.min(W, H) * 0.24));
+    const drawnKk = s3d && s3d.draw(ctx, "kkoryong", cheerState, bubbleGame.t, kkSize * 0.58, H - 6, kkSize, { sizeBoost: 1.15 });
+    if (!drawnKk) {
+      const kim = towerImgs["kkoryong"];
+      if (kim && kim.complete) {
+        const bob = Math.sin(bubbleGame.t * 4) * 5;
+        ctx.drawImage(kim, 12, H - kkSize - 8 + bob, kkSize, kkSize);
+      }
     }
 
-    // Float bubbles gently upward (wrap seamlessly at top so kid NEVER loses a bubble!)
+    // Float giant bubbles gently upward (wrap seamlessly at top so kid NEVER loses a bubble!)
     bubbleGame.bubbles.forEach((b) => {
       b.y -= b.vy * dt;
-      if (b.y < -b.r) b.y = H + b.r * 0.7;
+      if (b.y < -b.r * 0.9) b.y = H + b.r * 0.85;
       if (b.wobble > 0) b.wobble = Math.max(0, b.wobble - dt * 3);
-      const bx = b.x + Math.sin(bubbleGame.t * 2.2 + b.phase) * 16 + Math.sin(b.wobble * 24) * b.wobble * 10;
+      const sway = Math.min(14, W * 0.032);
+      const rawBx = b.x + Math.sin(bubbleGame.t * 2.1 + b.phase) * sway + Math.sin(b.wobble * 24) * b.wobble * 10;
+      const bx = Math.max(b.r + 8, Math.min(W - b.r - 8, rawBx));
       const by = b.y;
       b.drawX = bx;
       b.drawY = by;
 
       // Translucent iridescent soap bubble
-      const grad = ctx.createRadialGradient(bx - 18, by - 18, 8, bx, by, b.r);
-      grad.addColorStop(0, "rgba(255,255,255,0.92)");
-      grad.addColorStop(0.65, `hsla(${b.hue}, 85%, 78%, 0.48)`);
-      grad.addColorStop(1, `hsla(${b.hue}, 90%, 62%, 0.78)`);
+      const grad = ctx.createRadialGradient(bx - b.r * 0.3, by - b.r * 0.3, b.r * 0.14, bx, by, b.r);
+      grad.addColorStop(0, "rgba(255,255,255,0.94)");
+      grad.addColorStop(0.65, `hsla(${b.hue}, 85%, 78%, 0.50)`);
+      grad.addColorStop(1, `hsla(${b.hue}, 90%, 60%, 0.82)`);
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(bx, by, b.r, 0, Math.PI * 2);
       ctx.fill();
-      const showHintHalo = bubbleGame.target && b.word.id === bubbleGame.target.id && ((bubbleGame.roundT || 0) > 5.2 || (bubbleGame.wrongs || 0) >= 1);
+
+      const showHintHalo = bubbleGame.target && b.word.id === bubbleGame.target.id && ((bubbleGame.roundT || 0) > 4.5 || (bubbleGame.wrongs || 0) >= 1);
       if (showHintHalo) {
         ctx.save();
         ctx.strokeStyle = `rgba(250, 204, 21, ${0.65 + 0.35 * Math.sin(bubbleGame.t * 8)})`;
-        ctx.lineWidth = 8;
+        ctx.lineWidth = 7;
         ctx.beginPath();
-        ctx.arc(bx, by, b.r + 7, 0, Math.PI * 2);
+        ctx.arc(bx, by, b.r + 6, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
-      ctx.strokeStyle = showHintHalo ? "#FACC15" : "rgba(255,255,255,0.9)";
-      ctx.lineWidth = showHintHalo ? 5 : 4;
+      ctx.strokeStyle = showHintHalo ? "#FACC15" : "rgba(255,255,255,0.92)";
+      ctx.lineWidth = showHintHalo ? 4.5 : 3.5;
       ctx.stroke();
 
       // Gloss highlight
-      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fillStyle = "rgba(255,255,255,0.86)";
       ctx.beginPath();
-      ctx.ellipse(bx - 22, by - 22, 13, 8, -0.6, 0, Math.PI * 2);
+      ctx.ellipse(bx - b.r * 0.36, by - b.r * 0.36, b.r * 0.22, b.r * 0.13, -0.6, 0, Math.PI * 2);
       ctx.fill();
 
       // Official Kkoryong PNG OR crisp picture emoji inside bubble!
+      const iconSz = Math.round(b.r * 1.32);
       const charBubbleImg = b.word.thumbImg ? towerImgs[b.word.id] : null;
       if (charBubbleImg && charBubbleImg.complete && charBubbleImg.naturalWidth > 0) {
-        ctx.drawImage(charBubbleImg, bx - 40, by - 40, 80, 80);
+        ctx.drawImage(charBubbleImg, bx - iconSz * 0.5, by - iconSz * 0.5, iconSz, iconSz);
       } else {
-        ctx.font = "52px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+        ctx.font = `${Math.round(b.r * 0.88)}px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(b.word.emoji, bx, by + 4);
+        ctx.fillText(b.word.emoji, bx, by + 3);
       }
     });
 
@@ -3225,35 +3292,56 @@
       ctx.globalAlpha = 1;
     }
 
+    ctx.restore();
     if (!bubbleGame.finished) bubbleRaf = requestAnimationFrame(bubbleTick);
   }
 
   const bubbleCanvasEl = document.getElementById("bubbleCanvas");
   if (bubbleCanvasEl) {
     bubbleCanvasEl.addEventListener("pointerdown", (ev) => {
-      if (!bubbleGame || bubbleGame.finished) return;
+      if (!bubbleGame || bubbleGame.finished || bubbleGame.roundLocked) return;
+      ev.preventDefault();
+      // 1:1 exact logical CSS coordinates matching ctx.scale(dpr, dpr) — ZERO offset on any device!
       const rect = bubbleCanvasEl.getBoundingClientRect();
-      const x = ((ev.clientX - rect.left) / rect.width) * bubbleCanvasEl.width;
-      const y = ((ev.clientY - rect.top) / rect.height) * bubbleCanvasEl.height;
+      const x = ev.clientX - rect.left;
+      const y = ev.clientY - rect.top;
 
-      const hit = bubbleGame.bubbles.find((b) => Math.hypot(x - (b.drawX || b.x), y - (b.drawY || b.y)) <= b.r + 10);
+      // Pick the closest bubble within a generous toddler tap radius (b.r + 22px!)
+      let hit = null;
+      let bestDist = Infinity;
+      for (let i = 0; i < bubbleGame.bubbles.length; i++) {
+        const b = bubbleGame.bubbles[i];
+        const bx = b.drawX !== undefined ? b.drawX : b.x;
+        const by = b.drawY !== undefined ? b.drawY : b.y;
+        const dist = Math.hypot(x - bx, y - by);
+        if (dist <= b.r + 22 && dist < bestDist) {
+          bestDist = dist;
+          hit = b;
+        }
+      }
       if (!hit) return;
 
       if (hit.word.id === bubbleGame.target.id) {
+        bubbleGame.roundLocked = true;
+        bubbleGame.cheerTimer = 1.1;
         playSfx("bubble", 0.65, 1.05);
         playSfx("sparkle", 0.6);
-        for (let k = 0; k < 20; k++) {
-          const ang = (Math.PI * 2 * k) / 20;
+        const hx = hit.drawX !== undefined ? hit.drawX : hit.x;
+        const hy = hit.drawY !== undefined ? hit.drawY : hit.y;
+        for (let k = 0; k < 24; k++) {
+          const ang = (Math.PI * 2 * k) / 24;
           bubbleGame.pops.push({
-            x: hit.drawX,
-            y: hit.drawY,
-            vx: Math.cos(ang) * (2.5 + Math.random() * 4),
-            vy: Math.sin(ang) * (2.5 + Math.random() * 4),
-            r: 5 + Math.random() * 5,
-            color: `hsl(${(k * 24) % 360}, 90%, 62%)`,
+            x: hx,
+            y: hy,
+            vx: Math.cos(ang) * (2.5 + Math.random() * 4.5),
+            vy: Math.sin(ang) * (2.5 + Math.random() * 4.5),
+            r: 5 + Math.random() * 5.5,
+            color: `hsl(${(k * 22) % 360}, 92%, 62%)`,
             life: 1.0,
           });
         }
+        // Remove popped bubble immediately for crisp visual feedback!
+        bubbleGame.bubbles = bubbleGame.bubbles.filter((b) => b !== hit);
         bubbleGame.score += 1;
         bubbleGame.earnedPaint += 1;
         state.paint += 1;
@@ -3281,7 +3369,7 @@
             ],
           });
         } else {
-          setTimeout(pickBubbleRound, 380);
+          setTimeout(pickBubbleRound, 420);
         }
       } else {
         // Gentle bounce + speak tapped bubble word so kid learns even from wrong taps!

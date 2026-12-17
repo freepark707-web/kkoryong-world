@@ -3747,7 +3747,6 @@ html, body {
   gap: 8px;
 }
 
-#bubbleCanvas,
 #runnerCanvas,
 #sliceCanvas,
 #defenseCanvas {
@@ -3756,6 +3755,24 @@ html, body {
   max-height: 56dvh;
   object-fit: contain;
   border-radius: 18px;
+}
+#viewBubblePlay .arena-wrap {
+  justify-content: flex-start !important;
+  overflow: hidden !important;
+}
+#viewBubblePlay .bubble-prompt-bar {
+  margin-bottom: 4px !important;
+  flex-shrink: 0;
+}
+#bubbleCanvas {
+  width: 100% !important;
+  flex: 1 1 auto !important;
+  min-height: 320px !important;
+  height: 100% !important;
+  max-height: none !important;
+  object-fit: fill !important;
+  touch-action: none !important;
+  border-radius: 20px;
 }
 
 @media (max-width: 680px) {
