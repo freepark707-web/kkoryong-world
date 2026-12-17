@@ -799,7 +799,28 @@
       ctx.fill();
       ctx.restore();
 
-      if (img && img.complete && img.naturalWidth > 0) {
+      // Draw LIVE 3D Animated Sprite (0-clipping BRIA RMBG-1.4) with automatic fallback to original PNG!
+      const s3d = window.KkoryongSprites3D;
+      const animState =
+        ddr.broJump[i] > 0.05 || ddr.broSpin[i] > 0.05 || fever
+          ? "dance"
+          : ddr.playing
+          ? "walk"
+          : "idle";
+      const animSpeed = ddr.playing ? Math.max(0.85, ddr.bpm / 105) : 0.9;
+      const drawn3d =
+        s3d &&
+        s3d.draw(ctx, lane.charId, animState, ddr.t + i * 0.37, cx, stageH - 4 - jumpLift + idleBob * 0.5, broBaseSize, {
+          rotation: spinAngle * 0.55,
+          scaleX: sx,
+          scaleY: sy,
+          speedMult: animSpeed,
+          sizeBoost: 1.15,
+          shadowColor: ddr.laneFlash[i] > 0.15 ? lane.color : null,
+          shadowBlur: ddr.laneFlash[i] > 0.15 ? 18 : 0,
+        });
+
+      if (!drawn3d && img && img.complete && img.naturalWidth > 0) {
         ctx.save();
         ctx.translate(cx, stageH - 6 - jumpLift + idleBob);
         ctx.rotate(spinAngle);

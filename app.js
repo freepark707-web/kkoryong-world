@@ -917,7 +917,12 @@
       ctx.beginPath();
       ctx.ellipse(152, tStartY + idx * tStep + 84, 34, 10, 0, 0, Math.PI * 2);
       ctx.fill();
-      if (im && im.complete) {
+      const s3d = window.KkoryongSprites3D;
+      const st3d = defGame.cheerJump > 0.05 ? "dance" : "idle";
+      const drawn3d =
+        s3d &&
+        s3d.draw(ctx, tw.id, st3d, defGame.t + idx * 0.4, 152, by + 88, 92, { sizeBoost: 1.16 });
+      if (!drawn3d && im && im.complete) {
         ctx.drawImage(im, 106, by, 92, 92);
       }
     });
@@ -2813,19 +2818,34 @@
       }
       let im = towerImgs[tw.id];
       let flipX = 1;
-      if (tw.id === "kkoryong" && moving) {
-        const runFrame = Math.floor(worldState.t * 7.5) % 2 === 0 ? spriteImgs.k_run1 : spriteImgs.k_run2;
-        if (runFrame && runFrame.complete && runFrame.naturalWidth > 0) {
-          im = runFrame;
-          flipX = worldState.facing || 1;
+      const s3d = window.KkoryongSprites3D;
+      const drawn3d =
+        s3d &&
+        s3d.draw(
+          ctx,
+          tw.id,
+          moving ? "walk" : "idle",
+          worldState.t + idx * 0.45,
+          pt.x,
+          pt.y + sz * 0.36 - (moving ? hop * 0.45 : 0),
+          sz,
+          { flipX: moving ? (worldState.facing || 1) : 1, speedMult: moving ? 1.15 : 0.95, sizeBoost: 1.18 }
+        );
+      if (!drawn3d) {
+        if (tw.id === "kkoryong" && moving) {
+          const runFrame = Math.floor(worldState.t * 7.5) % 2 === 0 ? spriteImgs.k_run1 : spriteImgs.k_run2;
+          if (runFrame && runFrame.complete && runFrame.naturalWidth > 0) {
+            im = runFrame;
+            flipX = worldState.facing || 1;
+          }
         }
-      }
-      if (im && im.complete && im.naturalWidth > 0) {
-        ctx.save();
-        ctx.translate(pt.x, pt.y - sz * 0.12 - hop);
-        if (flipX < 0) ctx.scale(-1, 1);
-        ctx.drawImage(im, -sz / 2, -sz * 0.5, sz, sz);
-        ctx.restore();
+        if (im && im.complete && im.naturalWidth > 0) {
+          ctx.save();
+          ctx.translate(pt.x, pt.y - sz * 0.12 - hop);
+          if (flipX < 0) ctx.scale(-1, 1);
+          ctx.drawImage(im, -sz / 2, -sz * 0.5, sz, sz);
+          ctx.restore();
+        }
       }
       if (evo.hasCrown) {
         ctx.font = `${idx === 0 ? 24 : 18}px 'Segoe UI Emoji', sans-serif`;
@@ -5396,33 +5416,49 @@
       }
     }
 
-    // 6. Draw REAL ANIMATED KKORYONG (run1 <-> run2 limbs + airborne jump pose + 2nd jump flip!)
+    // 6. Draw REAL 3D ANIMATED DRAGON (ALL 4 BROTHERS playable! 12-frame 3D walk/run + airborne 3D jump!)
     const isAir = runGame.py < runGame.groundY - 4;
+    const activeRunnerChar = (typeof toy !== "undefined" && toy && toy.charId) ? toy.charId : "kkoryong";
     let kImg = isAir
       ? spriteImgs.k_jump
       : Math.floor(runGame.t * 9.5) % 2 === 0
       ? spriteImgs.k_run1
       : spriteImgs.k_run2;
-    if (!kImg || !kImg.complete || kImg.naturalWidth === 0) kImg = towerImgs.kkoryong;
+    if (!kImg || !kImg.complete || kImg.naturalWidth === 0) kImg = towerImgs[activeRunnerChar] || towerImgs.kkoryong;
 
-    // Ground shadow shrinks as Kkoryong jumps higher!
+    // Ground shadow shrinks as dragon jumps higher!
     const heightRatio = Math.max(0.35, 1 - (runGame.groundY - runGame.py) / 260);
     ctx.fillStyle = "rgba(0,0,0,0.22)";
     ctx.beginPath();
     ctx.ellipse(px, runGame.groundY + 18, 36 * heightRatio, 10 * heightRatio, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.save();
-    ctx.translate(px, runGame.py - 36);
-    if (runGame.invuln > 0 && Math.floor(runGame.t * 16) % 2 === 0) ctx.globalAlpha = 0.55;
-    if (runGame.spinAngle > 0) ctx.rotate(runGame.spinAngle);
+    const s3dRun = window.KkoryongSprites3D;
     const sx = 1 + runGame.squash * 0.18;
     const sy = 1 - runGame.squash * 0.16;
-    ctx.scale(sx, sy);
-    if (kImg && kImg.complete) {
-      ctx.drawImage(kImg, -54, -56, 108, 108);
+    const runAlpha = runGame.invuln > 0 && Math.floor(runGame.t * 16) % 2 === 0 ? 0.55 : 1.0;
+    const drawnRun3d =
+      s3dRun &&
+      s3dRun.draw(ctx, activeRunnerChar, isAir ? "dance" : "walk", runGame.t, px, runGame.py + 18, 114, {
+        scaleX: sx,
+        scaleY: sy,
+        rotation: runGame.spinAngle || 0,
+        alpha: runAlpha,
+        speedMult: isAir ? 1.15 : 1.45,
+        sizeBoost: 1.16,
+      });
+
+    if (!drawnRun3d) {
+      ctx.save();
+      ctx.translate(px, runGame.py - 36);
+      if (runAlpha < 1) ctx.globalAlpha = runAlpha;
+      if (runGame.spinAngle > 0) ctx.rotate(runGame.spinAngle);
+      ctx.scale(sx, sy);
+      if (kImg && kImg.complete) {
+        ctx.drawImage(kImg, -54, -56, 108, 108);
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
     // 7. Particles & Floating Text
     for (let i = runGame.particles.length - 1; i >= 0; i--) {
@@ -7432,12 +7468,16 @@
   // ==================== LIVE2D-STYLE 24-STRIP ORGANIC SPINE MESH RENDERER ====================
   // Keeps 100% of our official 4-brother master artwork while giving real squishy spine bending,
   // belly breathing, secondary head-lag follow-through, and elastic jelly physics!
-  function drawLivingCharacterMesh(ctx, spr, pose, charSize, rigKey = "gwiryeong") {
+  function drawLivingCharacterMesh(ctx, spr, pose, charSize, rigKey = "gwiryeong", srcRect = null) {
     const rig = CHAR_RIGS[rigKey] || CHAR_RIGS.gwiryeong;
-    const effSize = charSize * (rig.spriteScale || 1.0);
+    const padBoost = srcRect ? 1.12 : 1.0; // Compensate for 14px zero-clipping safety padding on 3D strips!
+    const effSize = charSize * (rig.spriteScale || 1.0) * padBoost;
     const { footX, footY, sx, sy, bend, headLag, tilt, facingScale, breath, jelly, chewPulse } = pose;
-    const sw = spr.naturalWidth;
-    const sh = spr.naturalHeight;
+    const srcX = srcRect ? srcRect.sx : 0;
+    const srcY = srcRect ? srcRect.sy : 0;
+    const sw = srcRect ? srcRect.sw : spr.naturalWidth;
+    const sh = srcRect ? srcRect.sh : spr.naturalHeight;
+    const bendScale = srcRect ? 0.35 : 1.0; // Keep real 3D animated frames crisp without over-shearing!
     const drawH = effSize * sy;
     const STRIPS = 16;
     const facingSign = facingScale >= 0 ? 1 : -1;
@@ -7448,10 +7488,10 @@
     // Horizontal spine curve at normalized sprite Y (u = 0 top, u = 1 bottom/feet)
     function sliceCurveX(u) {
       const inv = 1 - u;
-      const spineCurve = bend * (inv * inv) * (effSize * 0.20);
+      const spineCurve = bend * bendScale * (inv * inv) * (effSize * 0.20);
       const upperFactor = Math.max(0, 1 - u / 0.65);
-      const secondaryLag = (headLag - bend) * Math.pow(upperFactor, 1.7) * (effSize * 0.22);
-      const jellyWave = jelly * Math.sin(u * 5.8 - toy.t * 23) * inv * (effSize * 0.042);
+      const secondaryLag = (headLag - bend) * bendScale * Math.pow(upperFactor, 1.7) * (effSize * 0.22);
+      const jellyWave = jelly * bendScale * Math.sin(u * 5.8 - toy.t * 23) * inv * (effSize * 0.042);
       return spineCurve + secondaryLag + jellyWave;
     }
 
@@ -7477,13 +7517,13 @@
       const localSx = localScaleAt(u);
       const dw = effSize * localSx * absFace;
       const dy = -drawH + i * stripDestH;
-      const sySrc = i * stripSrcH;
+      const sySrc = srcY + i * stripSrcH;
 
       ctx.save();
       ctx.translate(offsetX, dy + stripDestH * 0.5);
       ctx.scale(facingSign, 1);
       // +1.6px overlap prevents any subpixel hairline seams or encoder shimmer
-      ctx.drawImage(spr, 0, sySrc, sw, stripSrcH, -dw * 0.5, -stripDestH * 0.5, dw, stripDestH + 1.6);
+      ctx.drawImage(spr, srcX, sySrc, sw, stripSrcH, -dw * 0.5, -stripDestH * 0.5, dw, stripDestH + 1.6);
       ctx.restore();
     }
 
@@ -7912,10 +7952,34 @@
       ctx.fill();
       ctx.restore();
 
-      // Select character sprite & matching pixel-exact rig key!
+      // Select REAL 3D Animated Sprite (ALL 4 BROTHERS: idle | walk | dance) with instant fallback to static PNG!
       let spr = toyCharImgs[toy.charId] || toyCharImgs.gwiryeong;
       let rigKey = toy.charId;
-      if (toy.charId === "kkoryong") {
+      let srcRect = null;
+      const s3dToy = window.KkoryongSprites3D;
+      if (s3dToy) {
+        let desiredState = "idle";
+        let speedMult = 1.0;
+        if (
+          (!toy.anim.onGround && pose.jumpHeight > charSize * 0.10) ||
+          toy.danceOn ||
+          toy.reactType === "giggle" ||
+          toy.reactType === "happy" ||
+          toy.reactType === "spicy"
+        ) {
+          desiredState = "dance";
+          speedMult = toy.danceOn ? 1.15 : 1.05;
+        } else if (pose.isWalkingNow) {
+          desiredState = "walk";
+          speedMult = 1.15;
+        }
+        const fInfo = s3dToy.getFrameInfo(toy.charId, desiredState, toy.t, speedMult);
+        if (fInfo) {
+          spr = fInfo.img;
+          srcRect = fInfo;
+        }
+      }
+      if (!srcRect && toy.charId === "kkoryong") {
         if (!toy.anim.onGround && pose.jumpHeight > charSize * 0.14 && toyKkJump.complete && toyKkJump.naturalWidth > 0) {
           spr = toyKkJump;
           rigKey = "kkoryong_jump";
@@ -7948,7 +8012,7 @@
 
       let anchor = approxAnchor;
       if (spr && spr.complete && spr.naturalWidth > 0) {
-        anchor = drawLivingCharacterMesh(ctx, spr, pose, charSize, rigKey);
+        anchor = drawLivingCharacterMesh(ctx, spr, pose, charSize, rigKey, srcRect);
         toy.anim.lastCenterX = anchor.centerX;
         toy.anim.lastCenterY = anchor.centerY;
         toy.anim.lastFootX = anchor.footX;

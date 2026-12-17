@@ -1,0 +1,111 @@
+{
+  "version": 2,
+  "cellSize": 256,
+  "marginPx": 14,
+  "characters": {
+    "kkoryong": {
+      "idle": {
+        "src": "./assets/sprites3d/kkoryong_idle.webp",
+        "frames": 10,
+        "fps": 8,
+        "pingPong": true,
+        "footYRatio": 0.9158,
+        "minMarginPx": 13
+      },
+      "walk": {
+        "src": "./assets/sprites3d/kkoryong_walk.webp",
+        "frames": 12,
+        "fps": 12,
+        "pingPong": false,
+        "footYRatio": 0.9316,
+        "minMarginPx": 13
+      },
+      "dance": {
+        "src": "./assets/sprites3d/kkoryong_dance.webp",
+        "frames": 12,
+        "fps": 12,
+        "pingPong": true,
+        "footYRatio": 0.9178,
+        "minMarginPx": 13
+      }
+    },
+    "gwiryeong": {
+      "idle": {
+        "src": "./assets/sprites3d/gwiryeong_idle.webp",
+        "frames": 10,
+        "fps": 8,
+        "pingPong": true,
+        "footYRatio": 0.9028,
+        "minMarginPx": 14
+      },
+      "walk": {
+        "src": "./assets/sprites3d/gwiryeong_walk.webp",
+        "frames": 12,
+        "fps": 11,
+        "pingPong": true,
+        "footYRatio": 0.9436,
+        "minMarginPx": 13
+      },
+      "dance": {
+        "src": "./assets/sprites3d/gwiryeong_dance.webp",
+        "frames": 12,
+        "fps": 11,
+        "pingPong": true,
+        "footYRatio": 0.9445,
+        "minMarginPx": 13
+      }
+    },
+    "ttungryong": {
+      "idle": {
+        "src": "./assets/sprites3d/ttungryong_idle.webp",
+        "frames": 10,
+        "fps": 8,
+        "pingPong": true,
+        "footYRatio": 0.9366,
+        "minMarginPx": 14
+      },
+      "walk": {
+        "src": "./assets/sprites3d/ttungryong_walk.webp",
+        "frames": 12,
+        "fps": 11,
+        "pingPong": true,
+        "footYRatio": 0.9439,
+        "minMarginPx": 14
+      },
+      "dance": {
+        "src": "./assets/sprites3d/ttungryong_dance.webp",
+        "frames": 12,
+        "fps": 11,
+        "pingPong": true,
+        "footYRatio": 0.9447,
+        "minMarginPx": 13
+      }
+    },
+    "naryong": {
+      "idle": {
+        "src": "./assets/sprites3d/naryong_idle.webp",
+        "frames": 10,
+        "fps": 7,
+        "pingPong": true,
+        "footYRatio": 0.9417,
+        "minMarginPx": 14
+      },
+      "walk": {
+        "src": "./assets/sprites3d/naryong_walk.webp",
+        "frames": 12,
+        "fps": 10,
+        "pingPong": true,
+        "footYRatio": 0.9421,
+        "minMarginPx": 13
+      },
+      "dance": {
+        "src": "./assets/sprites3d/naryong_dance.webp",
+        "frames": 12,
+        "fps": 11,
+        "pingPong": true,
+        "footYRatio": 0.9204,
+        "minMarginPx": 13
+      }
+    }
+  }
+}
