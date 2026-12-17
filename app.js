@@ -7291,39 +7291,33 @@
       }
     }
 
-    // 4. Multi-frequency organic breathing
+    // 4. Calm, natural Pixar breathing (no double-motion wobbling over 3D sprites!)
     const breath =
-      Math.sin(toy.t * prof.breathRate) * 0.72 +
-      Math.sin(toy.t * prof.breathRate * 0.47 + 1.1) * 0.28;
+      Math.sin(toy.t * prof.breathRate * 0.65) * 0.72 +
+      Math.sin(toy.t * prof.breathRate * 0.32 + 1.1) * 0.28;
 
-    let targetSx = 1 + breath * 0.026 * prof.breathAmp;
-    let targetSy = 1 - breath * 0.022 * prof.breathAmp;
-    let targetBend = Math.sin(toy.t * prof.breathRate * 0.55) * 0.10;
-    let targetTilt = Math.sin(toy.t * prof.breathRate * 0.55 - 0.5) * 0.035;
+    let targetSx = 1 + breath * 0.008 * prof.breathAmp;
+    let targetSy = 1 - breath * 0.008 * prof.breathAmp;
+    let targetBend = 0;
+    let targetTilt = 0;
     let stepBob = 0;
     let isWalkingNow = false;
 
-    // Crouch squash override during jump anticipation
+    // Gentle anticipation crouch only when child triggers a jump
     if (A.crouchTimer > 0) {
-      targetSy = 0.79;
-      targetSx = 1.19;
+      targetSy = 0.88;
+      targetSx = 1.10;
     }
 
-    // 5. Look-around idle curiosity
-    A.lookTimer -= dt;
-    if (A.lookTimer <= 0) {
-      A.lookTimer = 1.6 + Math.random() * 2.4;
-      A.lookOffset = (Math.random() - 0.5) * 0.42;
-    }
-    targetBend += A.lookOffset * 0.35;
+    // 5. Calm poise (real 3D sprites already look/blink/wink naturally — zero artificial twitch!)
+    A.lookOffset = 0;
 
-    // 6. Pointer/finger curiosity tracking (character leans & tilts curiously toward the child's finger!)
+    // 6. Subtle pointer curiosity (gentle facing turn only, no wild flopping!)
     if (A.pointerActive && !toy.eggActive) {
       const dxPtr = A.pointerX - (cx + A.x);
-      const normDx = Math.max(-1, Math.min(1, dxPtr / (charSize * 1.15)));
-      targetBend += normDx * 0.36;
-      targetTilt += normDx * 0.08;
-      if (Math.abs(dxPtr) > charSize * 0.35) {
+      const normDx = Math.max(-1, Math.min(1, dxPtr / (charSize * 1.35)));
+      targetTilt += normDx * 0.028;
+      if (Math.abs(dxPtr) > charSize * 0.45) {
         A.targetFacing = dxPtr >= 0 ? 1 : -1;
       }
     }
@@ -7353,26 +7347,22 @@
       }
 
       const groove = Math.sin(beatClock * Math.PI);
-      targetBend += groove * 0.42;
-      targetTilt += groove * 0.11;
-      stepBob = -Math.abs(Math.sin(beatClock * Math.PI)) * (charSize * 0.08);
+      targetTilt += groove * 0.045;
+      stepBob = -Math.abs(Math.sin(beatClock * Math.PI)) * (charSize * 0.032);
     } else if (toy.reactType) {
-      // Multi-phase expressive interactive reactions!
+      // Natural, charming interactive reactions (only when child taps/feeds!)
       const elap = Math.max(0, (toy.reactDuration || 1.8) - toy.reactTimer);
       if (toy.reactType === "giggle") {
-        const w = Math.sin(toy.t * 17);
-        targetBend += w * 0.38;
-        targetTilt += w * 0.12;
-        A.jelly = Math.max(A.jelly, 0.65);
-        A.blush = Math.max(A.blush, 0.85);
+        const w = Math.sin(toy.t * 9);
+        targetTilt += w * 0.045;
+        A.blush = Math.max(A.blush, 0.75);
       } else if (toy.reactType === "yummy") {
-        // 3 juicy chomp cycles + joyful sway
-        const chomp = Math.abs(Math.sin(elap * 11.5));
-        A.chewAmp = Math.max(A.chewAmp, elap < 1.3 ? 0.95 : 0.35);
-        targetSy = 1 - chomp * 0.10;
-        targetSx = 1 + chomp * 0.11;
-        targetBend += Math.sin(elap * 7.5) * 0.30;
-        A.blush = Math.max(A.blush, 0.95);
+        const chomp = Math.abs(Math.sin(elap * 7.5));
+        A.chewAmp = Math.max(A.chewAmp, elap < 1.2 ? 0.45 : 0.15);
+        targetSy = 1 - chomp * 0.045;
+        targetSx = 1 + chomp * 0.045;
+        targetTilt += Math.sin(elap * 5.0) * 0.03;
+        A.blush = Math.max(A.blush, 0.80);
       } else if (toy.reactType === "spicy") {
         // Comical frantic spicy shiver + hop!
         const shiv = Math.sin(toy.t * 42);
@@ -7398,116 +7388,52 @@
         A.blush = Math.max(A.blush, 0.8);
       }
     } else if (!toy.eggActive) {
-      // Autonomous Living Stage AI (Never feels frozen like a sticker!)
+      // Calm, Serene Living Stage AI (let the real 3D character poise shine without frantic fidgeting!)
       A.aiTimer -= dt;
       if (A.aiState === "idle" && A.aiTimer <= 0) {
         const roll = Math.random();
-        if (roll < 0.44) {
-          // Pick a cute spot on the stage pedestal to waddle-hop over to!
+        if (roll < 0.35) {
+          // Occasional leisurely small stroll on the pedestal (calm & natural!)
           A.aiState = "walk";
-          let nextX = (Math.random() * 2 - 1) * roamLimit;
-          if (Math.abs(nextX - A.x) < roamLimit * 0.45) {
-            nextX = A.x > 0 ? -roamLimit * 0.72 : roamLimit * 0.72;
-          }
+          let nextX = (Math.random() * 2 - 1) * (roamLimit * 0.55);
+          if (Math.abs(nextX - A.x) < roamLimit * 0.25) nextX = 0;
           A.targetX = nextX;
-          A.aiTimer = 3.2;
-        } else if (roll < 0.72) {
-          // Playful signature character personality behavior!
-          A.aiState = "signature";
-          A.sigKind = prof.sigName;
-          A.sigTimer = prof.sigName === "sleepy_nod" ? 2.6 : 1.7;
-          A.sigSubFlag = false;
-          A.aiTimer = A.sigTimer;
-          if (prof.sigName === "idol_twirl") {
-            triggerCharSpin(0.72);
-            A.blush = 0.7;
-            spawnToyParticles(cx + A.x, groundY - charSize * 0.55, "star", 10);
-          } else if (prof.sigName === "playful_hop") {
-            queueCharJump(0.88, true);
-          }
+          A.aiTimer = 5.0;
         } else {
-          // Joyful spontaneous mini-hop!
-          queueCharJump(0.76, true);
-          A.aiTimer = 2.0 + Math.random() * 1.6;
+          // Stay calmly centered & emit a gentle character mood icon (ZERO random jumping/spinning!)
+          const moodMap = { kkoryong: "💚", gwiryeong: "✨", ttungryong: "🍩", naryong: "💤" };
+          toy.floats.push({
+            x: cx + A.x + charSize * 0.20,
+            y: groundY - charSize * 0.86,
+            text: moodMap[toy.charId] || "✨",
+            life: 1.4,
+          });
+          A.aiTimer = 8.0 + Math.random() * 6.0;
         }
       } else if (A.aiState === "signature") {
-        A.sigTimer -= dt;
-        if (A.sigKind === "sleepy_nod") {
-          // Naryong: gently nods off like a sloth -> cute sudden "깜짝!" wake-up hop!
-          if (A.sigTimer > 0.65) {
-            A.nodDepth = Math.min(1, A.nodDepth + dt * 1.4);
-            targetSy = 0.91 - A.nodDepth * 0.05;
-            targetSx = 1.06;
-            targetTilt += 0.10 * A.nodDepth;
-            targetBend += 0.22 * A.nodDepth;
-            if (Math.random() < dt * 2.2) {
-              toy.floats.push({ x: cx + A.x + charSize * 0.22, y: groundY - charSize * 0.88, text: "💤", life: 1.25 });
-            }
-          } else if (!A.sigSubFlag) {
-            A.sigSubFlag = true;
-            A.nodDepth = 0;
-            queueCharJump(0.62, false);
-            A.blush = 0.8;
-          }
-        } else if (A.sigKind === "happy_chew") {
-          // Ttungryong: happy rhythmic snack chewing + tummy wiggle!
-          A.chewAmp = 0.9;
-          const chewBeat = Math.abs(Math.sin(toy.t * 10.5));
-          targetSy = 1 - chewBeat * 0.07;
-          targetSx = 1 + chewBeat * 0.08;
-          targetBend += Math.sin(toy.t * 5.2) * 0.22;
-          A.blush = Math.max(A.blush, 0.55);
-          if (Math.random() < dt * 1.6) {
-            toy.floats.push({ x: cx + A.x + (Math.random() - 0.5) * 40, y: groundY - charSize * 0.85, text: Math.random() < 0.5 ? "🍩" : "✨", life: 1.1 });
-          }
-        } else if (A.sigKind === "playful_hop") {
-          targetBend += Math.sin(toy.t * 11) * 0.25;
-          if (!A.sigSubFlag && A.sigTimer < 0.78 && A.onGround) {
-            A.sigSubFlag = true;
-            queueCharJump(0.75, false);
-          }
-        } else if (A.sigKind === "idol_twirl") {
-          targetBend += Math.sin(toy.t * 6.5) * 0.24;
-          targetTilt += Math.sin(toy.t * 6.5) * 0.07;
-        }
-        if (A.sigTimer <= 0) {
-          A.aiState = "idle";
-          A.aiTimer = 2.2 + Math.random() * 2.2;
-        }
+        A.aiState = "idle";
+        A.aiTimer = 8.0 + Math.random() * 5.0;
       }
     }
 
-    // 8. Smooth horizontal stage walking with cute waddle-hop gait!
+    // 8. Gentle natural stage strolling (no exaggerated rubbery waddling!)
     const distToTarget = A.targetX - A.x;
     if (Math.abs(distToTarget) > 4) {
       isWalkingNow = true;
       const dir = Math.sign(distToTarget);
       A.targetFacing = dir;
-      const spd = charSize * (toy.danceOn ? 0.68 : prof.walkSpeed);
+      const spd = charSize * (toy.danceOn ? 0.52 : prof.walkSpeed * 0.55);
       const step = Math.min(Math.abs(distToTarget), spd * dt);
       A.x += dir * step;
-      A.stepPhase += (step / Math.max(12, charSize * 0.14)) * Math.PI;
+      A.stepPhase += (step / Math.max(16, charSize * 0.18)) * Math.PI;
       const sinStep = Math.sin(A.stepPhase);
       if (A.onGround) {
-        stepBob = Math.min(stepBob, -Math.abs(sinStep) * (charSize * 0.078));
+        stepBob = Math.min(stepBob, -Math.abs(sinStep) * (charSize * 0.018));
       }
-      targetTilt += sinStep * 0.11;
-      targetBend += dir * 0.16 + sinStep * 0.14;
-      targetSy *= 1 + Math.abs(sinStep) * 0.055 - 0.025;
-      targetSx *= 1 - Math.abs(sinStep) * 0.045 + 0.02;
-
-      // Spawn tiny sparkle footstep puff on each footplant!
-      const curSign = sinStep >= 0 ? 1 : -1;
-      if (curSign !== A.stepDustSign && A.onGround) {
-        A.stepDustSign = curSign;
-        spawnToyParticles(cx + A.x, groundY, "dust", 3);
-      }
+      targetTilt += sinStep * 0.025;
     } else if (A.aiState === "walk") {
       A.aiState = "idle";
-      A.aiTimer = 2.0 + Math.random() * 2.4;
-      // Gentle settle bounce when stopping
-      A.sy.vel -= 1.2;
-      A.sx.vel += 1.0;
+      A.aiTimer = 8.5 + Math.random() * 5.5;
     }
 
     // 9. Advance all 2nd-order springs (gives true Pixar/Live2D fluid follow-through!)
@@ -7557,7 +7483,7 @@
     const srcY = srcRect ? srcRect.sy : 0;
     const sw = srcRect ? srcRect.sw : spr.naturalWidth;
     const sh = srcRect ? srcRect.sh : spr.naturalHeight;
-    const bendScale = srcRect ? 0.35 : 1.0; // Keep real 3D animated frames crisp without over-shearing!
+    const bendScale = srcRect ? 0.0 : 1.0; // 100% pure crisp 3D frames — ZERO rubbery 2D shearing!
     const drawH = effSize * sy;
     const STRIPS = 16;
     const facingSign = facingScale >= 0 ? 1 : -1;
@@ -7583,7 +7509,7 @@
 
     ctx.save();
     ctx.translate(footX, footY);
-    ctx.rotate(tilt);
+    ctx.rotate(srcRect ? tilt * 0.45 : tilt);
 
     if (toy.reactType === "spicy") ctx.filter = "sepia(0.50) saturate(3.0) hue-rotate(-36deg)";
     else if (toy.reactType === "cold") ctx.filter = "hue-rotate(150deg) saturate(1.35) brightness(1.12)";
@@ -8039,7 +7965,7 @@
       const s3dToy = window.KkoryongSprites3D;
       if (s3dToy) {
         let desiredState = "idle";
-        let speedMult = 1.0;
+        let speedMult = 0.46; // Calm, cozy natural breathing/blinking/winking (~3.5 FPS)
         if (
           (!toy.anim.onGround && pose.jumpHeight > charSize * 0.10) ||
           toy.danceOn ||
@@ -8048,10 +7974,10 @@
           toy.reactType === "spicy"
         ) {
           desiredState = "dance";
-          speedMult = toy.danceOn ? 1.15 : 1.05;
+          speedMult = toy.danceOn ? 0.82 : 0.72;
         } else if (pose.isWalkingNow) {
           desiredState = "walk";
-          speedMult = 1.15;
+          speedMult = 0.68;
         }
         const fInfo = s3dToy.getFrameInfo(toy.charId, desiredState, toy.t, speedMult);
         if (fInfo) {
