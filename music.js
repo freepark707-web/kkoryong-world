@@ -313,14 +313,16 @@
   // ==================== 4. MODULE STATE ====================
   let activeTab = "ddr"; // "ddr" | "xylo"
   let selectedSongIdx = 0;
-  let speedMode = "easy"; // "easy" | "fun"
+  let speedMode = "baby"; // "baby" (wait-for-me super slow!) | "easy" (slow) | "fun" (brisk)
   let ddrRaf = null;
 
   const ddr = {
     playing: false,
     finished: false,
     startTime: 0,      // performance.now() ms
-    bpm: 92,
+    curBeat: 0,        // Smooth frame-driven beat clock (supports Wait-for-Baby pause!)
+    waitingNote: null, // Active note gently waiting on target ring in Baby Mode
+    bpm: 58,
     notes: [],
     totalBeats: 30,
     bassCycle: [48, 53, 55, 48],
@@ -348,15 +350,48 @@
   let xyloSwipeDown = false;
   let xyloLastMidi = -1;
 
-  // ==================== 5. DDR GAME ENGINE (60fps Canvas!) ====================
+  // ==================== 5. DDR GAME ENGINE (60fps Toddler-Friendly Canvas!) ====================
+  function clearPadHints() {
+    document.querySelectorAll("#ddrPadsRow [data-ddrlane]").forEach((pad) => {
+      pad.classList.remove("hint-now");
+    });
+  }
+
   function resetDdrState() {
     const song = SONGS[selectedSongIdx] || SONGS[0];
     const built = song.build();
     ddr.playing = false;
     ddr.finished = false;
-    ddr.bpm = speedMode === "fun" ? song.bpmFun : song.bpmEasy;
-    ddr.notes = built.notes;
-    ddr.totalBeats = built.totalBeats;
+    ddr.curBeat = 0;
+    ddr.waitingNote = null;
+
+    // Toddler-calibrated tempo: Baby (~57-66 BPM), Easy (~66-78 BPM), Fun (~92-108 BPM)
+    if (speedMode === "baby") {
+      ddr.bpm = Math.round(song.bpmEasy * 0.62);
+    } else if (speedMode === "easy") {
+      ddr.bpm = Math.round(song.bpmEasy * 0.72);
+    } else {
+      ddr.bpm = song.bpmEasy;
+    }
+
+    // In Baby & Easy modes, gently smooth out rapid 0.5-beat double-notes so toddlers never feel rushed!
+    let notes = built.notes;
+    if (speedMode === "baby" || speedMode === "easy") {
+      const minGap = speedMode === "baby" ? 1.55 : 1.05;
+      let cursor = 2.0;
+      notes = built.notes.map((n, idx) => {
+        if (idx === 0) {
+          cursor = 2.0;
+        } else {
+          const origGap = Math.max(0.5, built.notes[idx].beat - built.notes[idx - 1].beat);
+          cursor += Math.max(minGap, origGap * (speedMode === "baby" ? 1.25 : 1.05));
+        }
+        return Object.assign({}, n, { beat: cursor });
+      });
+    }
+
+    ddr.notes = notes;
+    ddr.totalBeats = notes.length ? notes[notes.length - 1].beat + 2.4 : built.totalBeats;
     ddr.bassCycle = built.bassCycle;
     ddr.lastDrumBeat = -1;
     ddr.score = 0;
@@ -365,13 +400,14 @@
     ddr.perfects = 0;
     ddr.goods = 0;
     ddr.nices = 0;
-    ddr.totalNotes = built.notes.length;
+    ddr.totalNotes = notes.length;
     ddr.laneFlash = [0, 0, 0, 0];
     ddr.broJump = [0, 0, 0, 0];
     ddr.broSpin = [0, 0, 0, 0];
     ddr.judgeText = "";
     ddr.judgeTimer = 0;
     ddr.particles = [];
+    clearPadHints();
     hideDdrResultCard();
     updateDdrHeaderStats();
   }
@@ -382,6 +418,8 @@
     if (api && api.pauseBgm) api.pauseBgm();
     resetDdrState();
     ddr.playing = true;
+    ddr.curBeat = 0;
+    ddr.waitingNote = null;
     ddr.startTime = performance.now();
     ddr.lastDrumBeat = -1;
     playWoodTick(0, true);
@@ -392,6 +430,8 @@
     if (ddrRaf) cancelAnimationFrame(ddrRaf);
     ddrRaf = null;
     ddr.playing = false;
+    ddr.waitingNote = null;
+    clearPadHints();
     const api = getApi();
     if (api && api.resumeBgm) api.resumeBgm();
   }
@@ -403,9 +443,7 @@
   }
 
   function getCurrentBeat() {
-    if (!ddr.playing) return 0;
-    const elapsedSec = (performance.now() - ddr.startTime) / 1000;
-    return elapsedSec * (ddr.bpm / 60);
+    return ddr.playing ? ddr.curBeat : 0;
   }
 
   function spawnDdrParticles(x, y, color, count = 16) {
@@ -452,26 +490,32 @@
     }
 
     const curBeat = getCurrentBeat();
-    // Kid-friendly generous hit window (in beats)
-    const maxWin = speedMode === "easy" ? 0.72 : 0.52;
-    const perfWin = speedMode === "easy" ? 0.28 : 0.19;
-    const goodWin = speedMode === "easy" ? 0.50 : 0.36;
+    // Super kid-friendly generous hit windows (in beats)
+    const maxWin  = speedMode === "baby" ? 1.35 : speedMode === "easy" ? 0.95 : 0.58;
+    const perfWin = speedMode === "baby" ? 0.65 : speedMode === "easy" ? 0.36 : 0.22;
+    const goodWin = speedMode === "baby" ? 1.05 : speedMode === "easy" ? 0.65 : 0.40;
 
     let bestNote = null;
     let bestDiff = 999;
-    for (let i = 0; i < ddr.notes.length; i++) {
-      const n = ddr.notes[i];
-      if (n.hit || n.missed || n.lane !== laneIdx) continue;
-      const diff = Math.abs(n.beat - curBeat);
-      if (diff <= maxWin && diff < bestDiff) {
-        bestDiff = diff;
-        bestNote = n;
+    if (ddr.waitingNote && !ddr.waitingNote.hit && ddr.waitingNote.lane === laneIdx) {
+      bestNote = ddr.waitingNote;
+      bestDiff = 0;
+    } else {
+      for (let i = 0; i < ddr.notes.length; i++) {
+        const n = ddr.notes[i];
+        if (n.hit || n.missed || n.lane !== laneIdx) continue;
+        const diff = Math.abs(n.beat - curBeat);
+        if (diff <= maxWin && diff < bestDiff) {
+          bestDiff = diff;
+          bestNote = n;
+        }
       }
     }
 
     if (bestNote) {
       bestNote.hit = true;
       bestNote.ghostPlayed = true;
+      if (ddr.waitingNote === bestNote) ddr.waitingNote = null;
       playMarimba(bestNote.midi, 0, Math.max(0.35, bestNote.dur * (60 / ddr.bpm)), 0.48, true);
 
       let tier = "NICE";
@@ -617,42 +661,80 @@
       if (pt.life <= 0) ddr.particles.splice(i, 1);
     }
 
-    // Audio Beat & Auto-Melody Assist Update
+    // Audio Beat & Toddler Wait-For-Me Engine!
     let curBeat = 0;
+    const hintLanes = [false, false, false, false];
     if (ddr.playing) {
-      curBeat = getCurrentBeat();
+      const nextBeat = ddr.curBeat + dt * (ddr.bpm / 60);
+      if (speedMode === "baby") {
+        // Baby Mode: Hold gently right at target ring until baby taps the glowing button! (0% miss frustration!)
+        let blocker = null;
+        for (let i = 0; i < ddr.notes.length; i++) {
+          const n = ddr.notes[i];
+          if (!n.hit && !n.missed && n.beat <= nextBeat) {
+            blocker = n;
+            break;
+          }
+        }
+        if (blocker) {
+          ddr.curBeat = blocker.beat;
+          ddr.waitingNote = blocker;
+        } else {
+          ddr.curBeat = nextBeat;
+          ddr.waitingNote = null;
+        }
+      } else {
+        ddr.curBeat = nextBeat;
+        ddr.waitingNote = null;
+      }
+
+      curBeat = ddr.curBeat;
       const beatInt = Math.floor(curBeat);
-      if (beatInt >= 0 && beatInt > ddr.lastDrumBeat && curBeat < ddr.totalBeats - 0.5) {
+      if (!ddr.waitingNote && beatInt >= 0 && beatInt > ddr.lastDrumBeat && curBeat < ddr.totalBeats - 0.5) {
         ddr.lastDrumBeat = beatInt;
         if (beatInt % 2 === 0) {
-          playKick(0, 0.30);
+          playKick(0, 0.26);
           const bassMidi = ddr.bassCycle[Math.floor(beatInt / 2) % ddr.bassCycle.length];
-          playBassPulse(bassMidi, 0, 0.16);
+          playBassPulse(bassMidi, 0, 0.14);
         } else {
           playWoodTick(0, beatInt % 4 === 3);
         }
       }
 
-      // Check missed notes -> gentle ghost melody so song never breaks!
-      const missLimit = speedMode === "easy" ? 0.65 : 0.48;
+      // Highlight upcoming pad button(s) + gentle ghost assist in Easy/Fun modes
+      const missLimit = speedMode === "easy" ? 0.90 : 0.55;
+      const hintWin = speedMode === "baby" ? 1.15 : 0.78;
       for (let i = 0; i < ddr.notes.length; i++) {
         const n = ddr.notes[i];
         if (!n.hit && !n.missed) {
-          if (!n.ghostPlayed && curBeat >= n.beat + 0.22) {
-            n.ghostPlayed = true;
-            playMarimba(n.midi, 0, 0.28, 0.16, false);
+          const dB = n.beat - curBeat;
+          if (dB <= hintWin && dB >= -0.35) {
+            hintLanes[n.lane] = true;
           }
-          if (curBeat > n.beat + missLimit) {
-            n.missed = true;
-            ddr.combo = 0;
+          if (speedMode !== "baby") {
+            if (!n.ghostPlayed && curBeat >= n.beat + 0.26) {
+              n.ghostPlayed = true;
+              playMarimba(n.midi, 0, 0.28, 0.16, false);
+            }
+            if (curBeat > n.beat + missLimit) {
+              n.missed = true;
+              ddr.combo = 0;
+            }
           }
         }
       }
 
       if (curBeat >= ddr.totalBeats) {
+        clearPadHints();
         finishDdrSong();
       }
     }
+
+    // Sync golden pulsing guide highlight onto the 4 bottom pads!
+    document.querySelectorAll("#ddrPadsRow [data-ddrlane]").forEach((pad) => {
+      const li = Number(pad.getAttribute("data-ddrlane"));
+      pad.classList.toggle("hint-now", !!(ddr.playing && hintLanes[li]));
+    });
 
     drawDdrCanvas(curBeat);
   }
@@ -862,8 +944,8 @@
       }
     }
 
-    // Scrolling Beat Lines
-    const visibleBeats = speedMode === "easy" ? 3.8 : 3.0;
+    // Scrolling Beat Lines (super gentle slow glide for toddlers!)
+    const visibleBeats = speedMode === "baby" ? 5.2 : speedMode === "easy" ? 4.6 : 3.4;
     const travelPx = hitY - (stageH + 14);
     const pxPerBeat = travelPx / visibleBeats;
 
@@ -938,22 +1020,40 @@
 
         const cx = (n.lane + 0.5) * laneW;
         const lane = LANES[n.lane];
-        const nearHit = Math.abs(deltaBeat) < 0.28;
+        const isWaiting = ddr.waitingNote === n;
+        const nearHit = isWaiting || Math.abs(deltaBeat) < (speedMode === "baby" ? 0.55 : 0.34);
+        const waitPulse = isWaiting ? 1.14 + 0.12 * Math.sin(ddr.t * 9) : nearHit ? 1.1 : 1.0;
 
-        // Golden "TAP NOW!" halo ring when approaching receptor!
+        // Golden "TAP NOW!" halo ring when approaching or waiting on receptor!
         if (nearHit) {
           ctx.save();
           ctx.beginPath();
-          ctx.arc(cx, y, noteRadius + 9, 0, Math.PI * 2);
+          ctx.arc(cx, y, noteRadius + (isWaiting ? 12 : 9), 0, Math.PI * 2);
           ctx.strokeStyle = "#FDE047";
-          ctx.lineWidth = 3.5;
+          ctx.lineWidth = isWaiting ? 4.5 : 3.5;
           ctx.shadowColor = "#FDE047";
-          ctx.shadowBlur = 12;
+          ctx.shadowBlur = isWaiting ? 18 : 12;
           ctx.stroke();
           ctx.restore();
         }
 
-        drawDdrArrowShape(ctx, cx, y, noteRadius, n.lane, lane.color, lane.dark, nearHit ? 1.1 : 1.0);
+        drawDdrArrowShape(ctx, cx, y, noteRadius, n.lane, lane.color, lane.dark, waitPulse);
+
+        // Friendly bouncing "👇 톡!" cue above a waiting note in Baby Mode!
+        if (isWaiting) {
+          const bounceY = y - noteRadius - 22 + Math.sin(ddr.t * 8) * 5;
+          ctx.save();
+          ctx.font = "900 17px 'Nunito', 'Jua', sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = "#1E1B4B";
+          const cue = isVi() ? "👇 BẤM!" : "👇 톡!";
+          ctx.strokeText(cue, cx, bounceY);
+          ctx.fillStyle = "#FDE047";
+          ctx.fillText(cue, cx, bounceY);
+          ctx.restore();
+        }
       }
 
       // Countdown Banner ("3! 2! 1! GO!") during lead-in beats (0..2)
@@ -1216,9 +1316,13 @@
 
     const spd = document.getElementById("btnDdrSpeed");
     if (spd) {
-      spd.textContent = speedMode === "easy"
-        ? (vi ? "🐢 Dễ" : "🐢 쉬움")
-        : (vi ? "🐇 Nhanh" : "🐇 신나게");
+      if (speedMode === "baby") {
+        spd.textContent = vi ? "👶 Bé (Chờ)" : "👶 아기";
+      } else if (speedMode === "easy") {
+        spd.textContent = vi ? "🐢 Chậm" : "🐢 쉬움";
+      } else {
+        spd.textContent = vi ? "🐇 Vui" : "🐇 신남";
+      }
     }
   }
 
@@ -1301,7 +1405,7 @@
     const bSpd = document.getElementById("btnDdrSpeed");
     if (bSpd) {
       bSpd.onclick = () => {
-        speedMode = speedMode === "easy" ? "fun" : "easy";
+        speedMode = speedMode === "baby" ? "easy" : speedMode === "easy" ? "fun" : "baby";
         const wasPlaying = ddr.playing;
         resetDdrState();
         updatePlayBtnLabel();
@@ -1317,6 +1421,18 @@
         pressDdrLane(idx);
       });
     });
+
+    // Direct Canvas Tap: toddlers who poke the falling arrow itself also score 100%!
+    const ddrCv = document.getElementById("ddrCanvas");
+    if (ddrCv) {
+      ddrCv.addEventListener("pointerdown", (ev) => {
+        ev.preventDefault();
+        const r = ddrCv.getBoundingClientRect();
+        if (r.width <= 0) return;
+        const laneIdx = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * 4)));
+        pressDdrLane(laneIdx);
+      });
+    }
 
     // PC Keyboard support (Arrow Keys + D/F/J/K)
     window.addEventListener("keydown", (ev) => {

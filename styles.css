@@ -5588,6 +5588,13 @@ html, body {
 .ddr-pad-2 { background: linear-gradient(180deg, #F472B6, #DB2777); box-shadow: 0 6px 0 #831843, 0 8px 16px rgba(219, 39, 119, 0.45); }
 .ddr-pad-3 { background: linear-gradient(180deg, #FDE047, #EAB308); box-shadow: 0 6px 0 #854D0E, 0 8px 16px rgba(234, 179, 8, 0.45); }
 .ddr-pad-3 .ddr-pad-note { color: #713F12; text-shadow: none; }
+.ddr-pad.hint-now {
+  border-color: #FDE047;
+  transform: translateY(-3px) scale(1.06);
+  box-shadow: 0 0 0 4px rgba(253, 224, 71, 0.72), 0 0 22px rgba(250, 204, 21, 0.95), 0 6px 0 rgba(0, 0, 0, 0.25);
+  filter: brightness(1.14);
+  z-index: 2;
+}
 .ddr-pad.pressed, .ddr-pad:active {
   transform: translateY(4px) scale(0.96);
   filter: brightness(1.18);
